@@ -150,3 +150,16 @@ button, input { font: inherit; color: inherit; }
 .pick:first-child { border-top: 0; }
 .pick.on { font-weight: 700; }
 .pick small { display: block; color: var(--mut); font-size: .76rem; margin-top: .1rem; }
+/* Antes de subirte: tu próximo kart */
+#nkRank .fast { color: var(--fast, #4fc28a); }
+#nkRank .slow { color: var(--slow, #e5646b); }
+#nkBest b { color: #fff; font-weight: 700; }
+/* circuitos */
+.pickrow { display: flex; gap: .5rem; align-items: stretch; }
+.pickrow .pick { flex: 1; }
+.pickrow .rm { flex: none; }
+.fld { display: block; margin: .6rem 0; }
+.fld span { display: block; font-size: .8rem; opacity: .7; margin-bottom: .3rem; }
+.fld input { width: 100%; box-sizing: border-box; padding: .7rem .8rem; border-radius: 10px; border: 1px solid #2a2f37; background: #161a20; color: #fff; font-size: 1rem; }
+.s.err { color: #e8a7ab; min-height: 1.2em; }
+#toast { margin: .6rem 1rem 0; padding: .6rem .8rem; border-radius: .45rem; border: 1px solid var(--line2, #2a2f37); background: var(--panel2, #161a20); font-size: .85rem; }

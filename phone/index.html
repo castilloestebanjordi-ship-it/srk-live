@@ -20,11 +20,31 @@
     <div class="chip" id="chip">···</div>
   </header>
 
+  <div id="toast" class="hidden"></div>
   <div id="alerts"></div>
 
   <main id="panes">
-    <!-- TÚ -->
-    <section class="pane" id="paneYou">
+    <!-- ANTES -->
+    <section class="pane" id="panePre">
+      <div class="card big" id="nkCard">
+        <div class="lbl"><span id="nkLbl">Tu próximo kart</span> <span class="sub" id="nkSess"></span></div>
+        <div class="posrow">
+          <div class="pos" id="nkNum">#–</div>
+          <div class="posside">
+            <div id="nkRank" class="k">—</div>
+            <div id="nkBest" class="s">—</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="lbl"><span id="kartLbl">Karts rápidos y lentos</span> <span class="sub" id="kartSub"></span></div>
+        <div id="kartRows"></div>
+        <div class="advice" id="kartAdvice"></div>
+      </div>
+    </section>
+
+    <!-- CARRERA -->
+    <section class="pane hidden" id="paneRace">
       <div class="card big">
         <div class="lbl" id="youLbl">TU CARRERA</div>
         <div class="posrow">
@@ -63,21 +83,13 @@
       </div>
     </section>
 
-    <!-- KARTS -->
-    <section class="pane hidden" id="paneKarts">
-      <div class="card">
-        <div class="lbl"><span id="kartLbl">Karts rápidos y lentos</span> <span class="sub" id="kartSub"></span></div>
-        <div id="kartRows"></div>
-        <div class="advice" id="kartAdvice"></div>
-      </div>
-    </section>
-
     <!-- AJUSTES -->
     <section class="pane hidden" id="paneSet">
       <div class="card">
         <div class="lbl" id="setWho">TU PILOTO</div>
         <button class="row-btn" id="btnName"><span id="myName">—</span><i>›</i></button>
         <button class="row-btn" id="btnCircuit"><span id="myCircuit">—</span><i>›</i></button>
+        <button class="row-btn" id="btnAddCircuit"><span id="lblAddCircuit">Añadir circuito</span><i>+</i></button>
         <label class="row-sw"><span id="lblAwake">Pantalla siempre encendida</span><input type="checkbox" id="swAwake" checked></label>
         <label class="row-sw"><span id="lblNotify">Avisos</span><input type="checkbox" id="swNotify" checked></label>
         <label class="row-sw"><span id="lblHaptic">Vibración</span><input type="checkbox" id="swHaptic" checked></label>
@@ -87,6 +99,11 @@
         <div class="segs" id="langSegs">
           <button data-l="es">Castellano</button><button data-l="ca">Català</button><button data-l="en">English</button>
         </div>
+      </div>
+      <div class="card">
+        <div class="lbl" id="lblEvent">EVENTO</div>
+        <div class="s" id="eventInfo">—</div>
+        <div class="btns"><button class="btn" id="btnNewEvent">Empezar evento nuevo</button></div>
       </div>
       <div class="card">
         <div class="lbl" id="lblConn">CONEXIÓN</div>
@@ -102,9 +119,9 @@
   </main>
 
   <nav id="tabs">
-    <button data-p="You" class="on"><em><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/></svg></em><span id="tabYou">Tú</span></button>
+    <button data-p="Pre" class="on"><em><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></em><span id="tabPre">Antes</span></button>
+    <button data-p="Race"><em><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/></svg></em><span id="tabRace">Carrera</span></button>
     <button data-p="Live"><em><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></em><span id="tabLive">Directo</span></button>
-    <button data-p="Karts"><em><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></em><span id="tabKarts">Karts</span></button>
     <button data-p="Set"><em><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></em><span id="tabSet">Ajustes</span></button>
   </nav>
 

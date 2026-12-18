@@ -21,6 +21,10 @@ const bridge = {
     if (!IOS) { try { localStorage.setItem('srk:' + name, JSON.stringify(value)); } catch (e) {} return; }
     try { await fetch('/__data/' + name, { method: 'PUT', body: JSON.stringify(value) }); } catch (e) {}
   },
+  async setRaw(name, text) {
+    if (!IOS) { try { localStorage.setItem('srk:' + name, text); } catch (e) {} return; }
+    try { await fetch('/__data/' + name, { method: 'PUT', body: text }); } catch (e) {}
+  },
   // Leer una página de Apex: el iPhone la pide por su cuenta (el navegador no puede, por las reglas de origen).
   async text(url) {
     if (!IOS) { const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.text(); }
@@ -41,10 +45,11 @@ const CIRCUITS = [
   { id: 'osona', name: "Circuit d'Osona", url: 'https://live.apex-timing.com/circuitosona/' },
   { id: 'vendrell', name: 'Karting Vendrell', url: 'https://live.apex-timing.com/karting-vendrell/' },
 ];
-let cfg = { myName: 'JORDI CASTILLO ESTEBAN', circuitId: 'osona', lang: '', awake: true, notify: true, haptic: true, myKarts: {} };
+let cfg = { myName: 'JORDI CASTILLO ESTEBAN', circuitId: 'osona', lang: '', awake: true, notify: true, haptic: true, myKarts: {}, circuits: [] };
 let ranking = null, ctl = null, mode = 'off', client = null, dirty = true, lastPos = null, demoTimer = null;
 
-function circuit() { return CIRCUITS.find(c => c.id === cfg.circuitId) || CIRCUITS[0]; }
+function allCircuits() { return CIRCUITS.concat((cfg.circuits || []).filter(c => c && c.id && c.url)); }
+function circuit() { return allCircuits().find(c => c.id === cfg.circuitId) || CIRCUITS[0]; }
 function lang() { return cfg.lang || 'es'; }
 function saveCfg() { bridge.set('config.json', cfg); }
 
@@ -59,6 +64,14 @@ function lapStr(x) {
 }
 
 // ---------- conexión en directo ----------
+async function startLive() {
+  newController();
+  mode = 'live';
+  const n = await evlog.open(cfg.circuitId);
+  if (n) { const k = ctl.model.order.length; if (k) showToast(t('event_kept', { n: k })); }
+  dirty = true;
+  connect();
+}
 async function connect() {
   stopDemo();
   if (client) { client.stop = true; try { client.ws.close(); } catch (e) {} }
@@ -104,15 +117,59 @@ function open(c, plain) {
 }
 function feed(msg) {
   if (!ctl) return;
-  ctl.feed(msg, Date.now() / 1000);
+  const ts = Date.now() / 1000;
+  ctl.feed(msg, ts);
+  if (mode === 'live') evlog.add(ts, msg);
   dirty = true;
 }
+
+// ---------- el evento de hoy, guardado en el iPhone ----------
+// iOS puede cerrar la app en segundo plano a mitad de evento: sin esto se perderían las sesiones anteriores
+// (los karts aprendidos, Gold/Silver, los puntos). Se guarda todo lo que llega, en trozos, y al volver a
+// abrir la app se vuelve a pasar por el motor, igual que hace el ordenador con su grabación.
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const evlog = {
+  key: null, idx: 0, buf: [], bytes: 0, changed: false, sessions: 0,
+  dir() { return 'events/' + this.key + '/'; },
+  async open(circuitId) {
+    await this.flush();
+    this.key = today() + '_' + circuitId;
+    const meta = await bridge.get(this.dir() + 'meta.json');
+    this.idx = meta && meta.chunks ? meta.chunks : 0;
+    this.buf = []; this.bytes = 0; this.changed = false;
+    let n = 0;
+    for (let i = 0; i < this.idx; i++) {
+      const part = await bridge.get(this.dir() + 'c' + i + '.json');
+      if (Array.isArray(part)) for (const [ts, m] of part) { try { ctl.feed(m, ts); n++; } catch (e) {} }
+    }
+    return n;
+  },
+  add(ts, m) {
+    if (!this.key || !String(m).trim()) return;
+    this.buf.push([ts, m]); this.bytes += m.length; this.changed = true;
+  },
+  async flush() {
+    if (!this.key || !this.changed) return;
+    this.changed = false;
+    const i = this.idx, dir = this.dir(), body = JSON.stringify(this.buf);
+    if (this.bytes > 250000) { this.idx = i + 1; this.buf = []; this.bytes = 0; }   // trozo lleno: lo nuevo va a otro
+    await bridge.setRaw(dir + 'c' + i + '.json', body);
+    await bridge.set(dir + 'meta.json', { chunks: i + 1, circuit: cfg.circuitId, date: today() });
+  },
+  async clear() {
+    if (!this.key) return;
+    await bridge.set(this.dir() + 'meta.json', { chunks: 0, circuit: cfg.circuitId, date: today() });
+    this.idx = 0; this.buf = []; this.bytes = 0; this.changed = false;
+  },
+};
+setInterval(() => { evlog.flush(); }, 3000);
 
 // ---------- demo ----------
 function stopDemo() { if (demoTimer) { clearTimeout(demoTimer); demoTimer = null; } }
 function startDemo() {
   if (client) { client.stop = true; try { client.ws.close(); } catch (e) {} client = null; }
   stopDemo();
+  evlog.flush(); evlog.key = null;
   newController();
   mode = 'demo';
   setChip('demo', 'DEMO');
@@ -152,7 +209,7 @@ function newController() {
 function render() {
   if (!ctl) return;
   const v = ctl.view();
-  renderHead(v); renderAlerts(v); renderYou(v); renderLive(v); renderKarts(v);
+  renderHead(v); renderAlerts(v); renderPre(v); renderYou(v); renderLive(v); renderKarts(v); renderEventInfo(v);
 }
 function renderHead(v) {
   const cur = ctl.model.sessions[ctl.current];
@@ -179,7 +236,7 @@ function renderYou(v) {
   if (live && me) note = `${t('last_word')} ${lapStr(me.last)} · ${t('best_word')} ${lapStr(me.best)}`;
   else if (tg && f.mine) { const pr = f.mine.probs, top3 = pr.slice(0, 3).reduce((a, b) => a + b, 0); note = t('podium_win', { p: Math.round(top3 * 100), w: Math.round(pr[0] * 100) }); }
   else if (f.last) note = t('best_lap', { t: lapStr(f.last.best) });
-  else note = mode === 'off' ? t('connect_or_demo') : t('waiting_start');
+  else note = mode === 'off' ? t('connect_or_demo') : t('waiting_plain');
   $('#youKart').textContent = kartTxt;
   $('#youNote').textContent = note;
   if (pos && pos !== lastPos && live) { bridge.haptic('selection'); }
@@ -239,6 +296,36 @@ function renderYou(v) {
   $('#ptsVal').textContent = pts.total;
   $('#ptsSub').textContent = pts.rows.length ? pts.rows.map(r => `${r.pos}º · ${r.pts}`).join(' · ') : t('points_note');
 }
+// Lo que hace falta ANTES de subirte: tu próximo kart frente al mejor, y la lista de karts.
+function renderPre(v) {
+  const f = v.focus || {}, tg = f.target, cur = ctl.model.sessions[ctl.current];
+  const live = tg && tg.live;
+  const me = cur && cur.results && cur.results.find(r => r.key === v.meKey);
+  let k = null, sess = '';
+  if (live && me) { k = me.kart; sess = cur.label; }
+  else if (tg && f.mine) { k = f.mine.kart; sess = tg.label; }
+  $('#nkLbl').textContent = live && me ? t('kart_now_lbl') : t('next_kart_lbl');
+  $('#nkSess').textContent = sess;
+  const seen = (v.fit.karts || []).filter(x => x.nSes > 0).slice().sort((a, b) => a.eff - b.eff);
+  const kk = k != null ? seen.find(x => String(x.kart) === String(k)) : null;
+  $('#nkNum').textContent = k != null ? '#' + k : '#–';
+  const rank = $('#nkRank'), best = $('#nkBest');
+  if (k == null) { rank.textContent = t('kart_to_draw'); best.textContent = t('kart_next_hint'); return; }
+  if (!kk) { rank.textContent = t('kart_no_data'); best.textContent = ''; return; }
+  const pos = seen.indexOf(kk) + 1;
+  rank.innerHTML = `${esc(t('kart_rank', { n: pos, t: seen.length }))} · <span class="${kk.label === 'avion' ? 'fast' : kk.label === 'pote' ? 'slow' : ''}">${sgn(kk.eff, 2)} s</span>`;
+  const top = seen[0];
+  best.innerHTML = top === kk ? esc(t('is_best')) : t('to_best', { k: esc(top.kart), d: n2(kk.eff - top.eff, 2) });
+}
+function renderEventInfo(v) {
+  $('#eventInfo').textContent = mode === 'demo' ? 'DEMO' : t('ph_event_info', { n: v.sessions.length });
+}
+let toastTimer = null;
+function showToast(text) {
+  const el = $('#toast');
+  el.textContent = text; el.classList.remove('hidden');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hidden'), 5000);
+}
 function renderLive(v) {
   const cur = ctl.model.sessions[ctl.current];
   if (!cur || !cur.results.length) { $('#liveRows').innerHTML = `<div class="empty">${t('waiting_start')}</div>`; $('#liveSub').textContent = ''; }
@@ -276,13 +363,14 @@ function renderKarts(v) {
       <span class="v">${sgn(k.eff, 2)}</span><span class="tg ${k.label === 'avion' ? 'fast' : k.label === 'pote' ? 'slow' : ''}">${k.label === 'avion' ? t('tag_fast') : k.label === 'pote' ? t('tag_slow') : ''}</span></div>`;
   }).join('');
   const ad = v.advice;
-  $('#kartAdvice').innerHTML = ad && ad.good.length ? t('advice_pick', { good: '<b>' + ad.good.join(', ') + '</b>', bad: '<b>' + ad.bad.join(', ') + '</b>' }) : '';
+  $('#kartAdvice').innerHTML = ad && ad.best && ad.best.length ? t('advice_pick', { good: '<b>' + ad.best.map(k => esc(k.kart)).join(', ') + '</b>', bad: '<b>' + ad.worst.map(k => esc(k.kart)).join(', ') + '</b>' }) : '';
 }
 
 // ---------- textos fijos ----------
 function applyStatic() {
   const set = (id, k) => { const el = $(id); if (el) el.textContent = t(k); };
-  set('#tabYou', 'tab_you'); set('#tabLive', 'tab_live'); set('#tabKarts', 'tab_karts'); set('#tabSet', 'tab_settings');
+  set('#tabPre', 'tab_pre'); set('#tabRace', 'tab_race'); set('#tabLive', 'tab_live'); set('#tabSet', 'tab_settings');
+  set('#lblAddCircuit', 'ph_add_circuit'); set('#btnNewEvent', 'ph_new_event');
   set('#setWho', 'ph_driver'); set('#lblAwake', 'ph_awake'); set('#lblNotify', 'ph_notify'); set('#lblHaptic', 'ph_haptic');
   set('#lblLang', 'language'); set('#lblConn', 'ph_connection'); set('#btnReconnect', 'ph_reconnect'); set('#btnDemo', 'nav_demo');
   set('#sheetClose', 'close');
@@ -318,14 +406,42 @@ $('#btnName').onclick = () => {
   });
 };
 $('#btnCircuit').onclick = () => {
-  sheet(t('ph_circuit'), CIRCUITS.map(c => `<button class="pick ${c.id === cfg.circuitId ? 'on' : ''}" data-v="${c.id}">${esc(c.name)}<small>${esc(c.url)}</small></button>`).join(''), v => {
-    cfg.circuitId = v; saveCfg(); applyStatic(); newController(); connect();
+  const own = new Set((cfg.circuits || []).map(c => c.id));
+  sheet(t('ph_circuit'), allCircuits().map(c => `<div class="pickrow"><button class="pick ${c.id === cfg.circuitId ? 'on' : ''}" data-v="${esc(c.id)}">${esc(c.name)}<small>${esc(c.url)}</small></button>${own.has(c.id) ? `<button class="btn rm" data-rm="${esc(c.id)}">${esc(t('ph_remove'))}</button>` : ''}</div>`).join(''), v => {
+    cfg.circuitId = v; saveCfg(); applyStatic(); startLive();
   });
+  $('#sheetBody').addEventListener('click', e => {
+    const b = e.target.closest('[data-rm]'); if (!b) return;
+    e.stopPropagation();
+    cfg.circuits = (cfg.circuits || []).filter(c => c.id !== b.dataset.rm);
+    if (cfg.circuitId === b.dataset.rm) { cfg.circuitId = CIRCUITS[0].id; startLive(); }
+    saveCfg(); applyStatic(); $('#sheet').classList.add('hidden');
+  }, { once: true, capture: true });
 };
+// Un circuito nuevo: basta con el enlace de su live timing (live.apex-timing.com/<nombre>/)
+$('#btnAddCircuit').onclick = () => {
+  sheet(t('ph_add_circuit'), `<label class="fld"><span>${esc(t('ph_circuit_name'))}</span><input data-f="name" autocomplete="off"></label>
+    <label class="fld"><span>${esc(t('ph_circuit_url'))}</span><input data-f="url" autocomplete="off" autocapitalize="off" inputmode="url" placeholder="https://live.apex-timing.com/…"></label>
+    <div class="s err" data-f="err"></div>
+    <button class="btn wide primary" data-f="add">${esc(t('ph_add'))}</button>`, () => {});
+  const F = k => $('#sheetBody').querySelector(`[data-f="${k}"]`);
+  F('add').onclick = () => {
+    const name = F('name').value.trim();
+    let url = F('url').value.trim();
+    if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    const m = url.match(/^https?:\/\/live\.apex-timing\.com\/([a-z0-9_-]+)/i);
+    if (!m) { F('err').textContent = t('ph_bad_url'); return; }
+    const slug = m[1].toLowerCase();
+    const c = { id: 'u_' + slug, name: name || slug, url: 'https://live.apex-timing.com/' + slug + '/' };
+    cfg.circuits = (cfg.circuits || []).filter(x => x.id !== c.id).concat([c]);
+    cfg.circuitId = c.id; saveCfg(); applyStatic(); $('#sheet').classList.add('hidden'); startLive();
+  };
+};
+$('#btnNewEvent').onclick = async () => { await evlog.clear(); startLive(); };
 $('#swAwake').onchange = e => { cfg.awake = e.target.checked; saveCfg(); bridge.awake(cfg.awake); };
 $('#swNotify').onchange = e => { cfg.notify = e.target.checked; saveCfg(); };
 $('#swHaptic').onchange = e => { cfg.haptic = e.target.checked; saveCfg(); };
-$('#btnReconnect').onclick = () => { newController(); connect(); };
+$('#btnReconnect').onclick = () => { startLive(); };
 $('#btnDemo').onclick = () => startDemo();
 $('#langSegs').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -356,12 +472,11 @@ async function boot() {
   const rk = await (await fetch('ranking_base.json')).json().catch(() => null);
   ranking = new Ranking(rk);
   applyStatic();
-  newController();
   const info = await bridge.info();
   $('#verInfo').textContent = 'v' + (info.app || '—') + (info.shell && info.shell !== info.app ? ' · ' + t('ph_shell', { v: info.shell }) : '');
   bridge.awake(cfg.awake);
   if (IOS && cfg.notify) setTimeout(() => fetch('/__notify-ask').catch(() => {}), 1200);
-  connect();
+  await startLive();
   setInterval(() => { if (dirty) { dirty = false; render(); } }, 700);
   render();
   if (IOS) fetch('/__booted').catch(() => {});
@@ -371,3 +486,6 @@ boot().catch(e => {
   document.body.innerHTML = '<pre style="color:#e8a7ab;padding:1rem;font-size:.8rem">' + esc(e.stack || e.message) + '</pre>';
   if (IOS) fetch('/__bootfail', { method: 'POST', body: String(e && e.stack || e) }).catch(() => {});
 });
+
+document.addEventListener('visibilitychange', () => { if (document.hidden) evlog.flush(); });
+window.addEventListener('pagehide', () => { evlog.flush(); });
