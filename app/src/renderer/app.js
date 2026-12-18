@@ -223,6 +223,13 @@ function renderAlerts(v) {
     if (['good', 'bad'].includes(a.kind)) ipcRenderer.invoke('notify', 'SRK Live', a.text);
   }
 }
+$('#kartSummary').addEventListener('click', e => {
+  const c = e.target.closest('.chip'); if (!c) return;
+  const row = [...$('#kartList').querySelectorAll('.krow')].find(r => r.dataset.kart === c.dataset.kart);
+  if (!row) return;
+  row.scrollIntoView({ block: 'center' });
+  row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash');
+});
 $('#alerts').addEventListener('click', e => {
   const row = e.target.closest('.alert'); if (!row) return;
   dismissed.add(row.dataset.id); dirty = true;
@@ -230,27 +237,36 @@ $('#alerts').addEventListener('click', e => {
 function renderKarts(v) {
   const ks = v.fit.karts, el = $('#kartList');
   const myK = new Set([...v.myKartsSeen.map(x => String(x.kart)), ...v.myKartsKnown.map(x => String(x.kart))]);
-  if (!ks.length) { el.innerHTML = `<div class="empty">${t('karts_empty')}</div>`; $('#kartsSub').textContent = t('karts_none'); $('#kartAdvice').classList.add('hidden'); return; }
+  if (!ks.length) { el.innerHTML = `<div class="empty">${t('karts_empty')}</div>`; $('#kartsSub').textContent = t('karts_none'); $('#kartAdvice').classList.add('hidden'); $('#kartSummary').classList.add('hidden'); return; }
   const sc = v.fit.sc || 1, R = 0.8 * sc;
   const nA = ks.filter(k => k.label === 'avion').length, nP = ks.filter(k => k.label === 'pote').length;
   const solid = ks.reduce((a, k) => a + k.solidez, 0) / ks.length;
   $('#kartsSub').innerHTML = t('karts_sub', { n: ks.length, a: nA, p: nP, s: Math.round(solid * 100) });
-  const maxRows = 23;
-  let list = ks;
-  if (ks.length > maxRows) list = ks.slice(0, Math.ceil(maxRows / 2)).concat(ks.slice(-Math.floor(maxRows / 2)));
-  el.innerHTML = list.map(k => {
+  // Resumen arriba: aviones del más rápido al menos rápido, potes del más lento al menos lento
+  const chip = (k, cls) => `<button class="chip ${cls} ${myK.has(String(k.kart)) ? 'mine' : ''}" data-kart="${esc(k.kart)}" title="${esc(t('sum_jump', { k: k.kart }))}">${esc(k.kart)}</button>`;
+  const fast = ks.filter(k => k.label === 'avion').sort((a, b) => a.eff - b.eff);
+  const slow = ks.filter(k => k.label === 'pote').sort((a, b) => b.eff - a.eff);
+  const none = `<span class="none">${t('sum_none')}</span>`;
+  const sumEl = $('#kartSummary');
+  sumEl.classList.remove('hidden');
+  sumEl.innerHTML = `<div class="lab avion">${t('sum_fast')}</div><div class="chips">${fast.length ? fast.map(k => chip(k, 'avion')).join('') : none}</div>
+    <div class="lab pote">${t('sum_slow')}</div><div class="chips">${slow.length ? slow.map(k => chip(k, 'pote')).join('') : none}</div>`;
+  // Lista completa con scroll libre (se conserva la posición entre refrescos)
+  const scroll = el.scrollTop;
+  el.innerHTML = ks.map(k => {
     const x = Math.max(-R, Math.min(R, k.eff)) / R * 50;
     const lo = Math.max(-R, k.eff - 1.64 * k.sd) / R * 50, hi = Math.min(R, k.eff + 1.64 * k.sd) / R * 50;
     const cls = k.label === 'avion' ? 'fast' : k.label === 'pote' ? 'slow' : 'neutral';
     const left = x < 0 ? 50 + x : 50, width = Math.abs(x);
     const tag = k.label === 'avion' ? `<div class="ktag avion">${t('tag_fast')}</div>` : k.label === 'pote' ? `<div class="ktag pote">${t('tag_slow')}</div>` : '<div class="ktag none">—</div>';
-    return `<div class="krow ${myK.has(String(k.kart)) ? 'mine' : ''}" title="${esc(k.drivers.join(', '))}">
+    return `<div class="krow ${myK.has(String(k.kart)) ? 'mine' : ''}" data-kart="${esc(k.kart)}" title="${esc(k.drivers.join(', '))}">
       <div class="knum">${esc(k.kart)}</div>
       <div><div class="kbar"><div class="axis"></div><div class="ci" style="left:${50 + lo}%;width:${Math.max(0.5, hi - lo)}%"></div><div class="bar ${cls}" style="left:${left}%;width:${Math.max(0.6, width)}%"></div></div>
       <div class="solid"><i style="width:${Math.round(k.solidez * 100)}%"></i></div></div>
       <div class="kval">${sgn(k.eff, 2)} s<small>${k.nSes} ${t('karts_ses')} · ${k.nLaps} ${t('karts_laps')}</small></div>
       ${tag}</div>`;
   }).join('');
+  el.scrollTop = scroll;
   const ad = v.advice, adEl = $('#kartAdvice');
   if (ad && ad.best.length) {
     adEl.classList.remove('hidden');

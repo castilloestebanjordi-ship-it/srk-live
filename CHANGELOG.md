@@ -1,5 +1,11 @@
 # SRK Live · cambios
 
+## 2.0.2 — 18/12/2026
+- Aviones y potes: arriba, un resumen siempre a la vista con los números de los aviones (del más rápido al
+  menos) y de los potes (del más lento al menos). Tus karts van marcados. Pulsando un número salta a su fila.
+- Debajo, la lista completa de todos los karts con scroll libre (antes, con muchos karts, se cortaba la parte
+  del medio y los potes quedaban fuera de la pantalla). La posición del scroll se mantiene mientras se actualiza.
+
 ## 2.0.1 — 18/12/2026
 - Circuitos cuyo live timing no tiene columna de última vuelta (p. ej. raktrack): las vueltas ahora se leen
   del aviso de vuelta completada de Apex, así que llegan última vuelta, mejor vuelta, aviones/potes y
