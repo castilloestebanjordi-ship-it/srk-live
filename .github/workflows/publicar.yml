@@ -45,3 +45,7 @@ jobs:
           V="$(cat app/VERSION)"; D="dist/v$V"
           gh release create "v$V" "$D/update.json" "$D/update.json.sig" "$D/app-$V.zip" \
             --repo "$GITHUB_REPOSITORY" --title "SRK Live $V" --notes "$NOTAS"
+
+  instaladores:
+    needs: publicar
+    uses: ./.github/workflows/instaladores.yml

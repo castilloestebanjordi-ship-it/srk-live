@@ -1,0 +1,52 @@
+name: Instaladores (Windows y Mac)
+
+# Compila el programa completo y lo sube a la release de la versión de app/VERSION, siempre con el mismo
+# nombre, para que el enlace de descarga no cambie nunca:
+#   https://github.com/<proyecto>/releases/latest/download/SRK-Live-Windows.zip
+#   https://github.com/<proyecto>/releases/latest/download/SRK-Live-Mac.dmg
+# Se lanza solo después de «Publicar actualización», o a mano desde la pestaña Actions.
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Librerías
+        working-directory: app
+        run: npm ci
+      - name: Compilar para Windows
+        run: |
+          mkdir -p "$HOME/Downloads"
+          bash build-windows.sh
+      - name: Subir a la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "v$(cat app/VERSION)" "$HOME/Downloads/SRK-Live-Windows.zip" --clobber --repo "$GITHUB_REPOSITORY"
+
+  mac:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Librerías
+        working-directory: app
+        run: npm ci
+      - name: Compilar para Mac (Intel y Apple Silicon)
+        run: |
+          mkdir -p "$HOME/Downloads"
+          bash build-mac.sh
+      - name: Subir a la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "v$(cat app/VERSION)" "$HOME/Downloads/SRK-Live-Mac.dmg" "$HOME/Downloads/SRK-Live-Mac.zip" --clobber --repo "$GITHUB_REPOSITORY"
