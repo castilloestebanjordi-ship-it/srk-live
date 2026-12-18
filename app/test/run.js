@@ -37,6 +37,21 @@ ok(laps.filter(l => l.sectors && l.sectors.length === 3).length > 50, 'llegan lo
 ok(sessions.length === 8, 'ocho sesiones en un Open Sprint (' + sessions.length + ')');
 const g = parseGrid('<tbody><tr data-id="r0" class="head"><td data-id="c1" data-type="no">Kart</td><td data-id="c2" data-type="dr">Pilot</td></tr><tr data-id="r5" data-pos="1"><td data-id="r5c1">7</td><td data-id="r5c2">P&amp;REZ</td></tr></tbody>');
 ok(g.cols.c1 === 'no' && g.rows.r5.cells.c2.val === 'P&REZ', 'parrilla en HTML con entidades');
+{
+  // Circuitos (p. ej. raktrack) con "Best lap" sin data-type y sin columna de última vuelta:
+  // la vuelta llega como r123|*|ms|.
+  const a = new ApexState(); const al = []; a.on('lap', l => al.push(l));
+  a.handleMessage('init|p|\ntitle2||OFFICIAL PRACTICE 5\ngrid||<tbody><tr data-id="r0" class="head"><td data-id="c1" data-type="no">No.</td><td data-id="c2" data-type="tlp">Laps</td><td data-id="c3" data-type="">Best lap</td><td data-id="c4" data-type="">Time</td></tr><tr data-id="r9" data-pos="1"><td data-id="r9c1">316</td><td data-id="r9c2">6</td><td data-id="r9c3">56.285</td><td data-id="r9c4">6:06.430</td></tr></tbody>');
+  a.handleMessage('r9c2|in|7\nr9c4|in|7:03.447\nr9|*|56535|\n');
+  const v = a.standings()[0];
+  ok(a.cols.c3 === 'blp' && a.cols.c4 === '', 'columna "Best lap" sin tipo se reconoce por su nombre');
+  ok(al.length === 1 && al[0].time === 56.535 && v.lastT === 56.535 && v.bestT === 56.285, 'vuelta desde r|*|ms con última y mejor');
+  const o = new ApexState(); let on = 0; o.on('lap', () => on++);
+  o.handleMessage('init|r|\ngrid||<tbody><tr data-id="r0" class="head"><td data-id="c1" data-type="no">K</td><td data-id="c2" data-type="llp">Última</td></tr><tr data-id="r1" data-pos="1"><td data-id="r1c1">5</td><td data-id="r1c2"></td></tr></tbody>');
+  const ot = []; o.on('lap', l => ot.push(l.time));
+  o.handleMessage('r1c2|tn|52.100\nr1|*|52100|\n'); o.handleMessage('r1|*|91126|'); o.handleMessage('r1c2|tn|52.300');
+  ok(on === 2 && ot.join() === '52.1,52.3', 'con columna de última vuelta manda la columna: r|*| se ignora (Osona igual que antes)');
+}
 
 // ---------- 3. formatos ----------
 group('Formatos y reglas de Osona');

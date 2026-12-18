@@ -1,5 +1,12 @@
 # SRK Live · cambios
 
+## 2.0.1 — 18/12/2026
+- Circuitos cuyo live timing no tiene columna de última vuelta (p. ej. raktrack): las vueltas ahora se leen
+  del aviso de vuelta completada de Apex, así que llegan última vuelta, mejor vuelta, aviones/potes y
+  posición esperada en directo. Antes solo se actualizaba el número de vueltas.
+- Las columnas sin tipo se reconocen por su título («Best lap», «Mejor vuelta», «Millor»…).
+- Donde sí hay columna de última vuelta (Osona, Vendrell…) todo sigue igual que en la 2.0.0.
+
 ## 2.0.0 — 17/12/2026
 Primera versión para **Mac** además de Windows, y con actualizaciones automáticas.
 

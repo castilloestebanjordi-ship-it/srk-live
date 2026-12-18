@@ -1029,7 +1029,10 @@ function parseGrid(html) {
   if (head) {
     const re = /<td[^>]*data-id="(c\d+)"[^>]*data-type="([^"]*)"[^>]*>([\s\S]*?)<\/td>/g;
     let m;
-    while ((m = re.exec(head[1]))) { cols[m[1]] = m[2]; colNames[m[1]] = decodeHtml(m[3]); }
+    while ((m = re.exec(head[1]))) {
+      const name = decodeHtml(m[3]);
+      cols[m[1]] = m[2] || typeFromName(name); colNames[m[1]] = name;
+    }
   }
   const rows = {};
   const rre = /<tr[^>]*data-id="(r\d+)"(?:[^>]*data-pos="(\d+)")?[^>]*>([\s\S]*?)<\/tr>/g;
@@ -1047,6 +1050,16 @@ function parseGrid(html) {
 }
 
 const TYPE_KEYS = { no: 'kart', dr: 'driver', llp: 'last', blp: 'best', tlp: 'laps', rk: 'rank', gap: 'gap', int: 'int', otr: 'ontrack', pit: 'pits', sta: 'status', grp: 'group', s1: 's1', s2: 's2', s3: 's3', nat: 'nat' };
+
+// Algunos circuitos (p. ej. raktrack) dejan data-type vacío en "Best lap" / "Last lap".
+// Entonces el tipo se deduce del título de la columna.
+function typeFromName(name) {
+  const n = String(name || '').trim();
+  if (/^(best( lap)?|mejor( vuelta)?|millor( volta)?|meilleur( tour)?|mv)$/i.test(n)) return 'blp';
+  if (/^(last( lap)?|[uú]ltima( vuelta)?|darrera( volta)?|dernier( tour)?)$/i.test(n)) return 'llp';
+  if (/^(laps?|vueltas?|voltes?|tours?)$/i.test(n)) return 'tlp';
+  return '';
+}
 
 class ApexState extends EventEmitter {
   constructor() {
@@ -1088,6 +1101,7 @@ class ApexState extends EventEmitter {
       }
       d[k] = cell.val;
     }
+
     if (d.kart != null) d.kart = parseKart(d.kart);
     if (d.rank != null) d.rank = parseInt(d.rank, 10) || null;
     if (d.laps != null) d.laps = parseInt(d.laps, 10) || 0;
@@ -1146,10 +1160,10 @@ class ApexState extends EventEmitter {
       const type = this.cols[cid]; const key = TYPE_KEYS[type];
       row.cells[cid] = { cls: typ, val: decodeHtml(val) };
       const prev = row.data[key];
-      row.data = this._rowData(row.cells);
+      row.data = this._withLap(row, this._rowData(row.cells));
       if (type === 'llp') {
         const t = parseTime(val);
-        if (t != null) this._pending.push({ rid, time: t, cls: typ, ts });
+        if (t != null) this._pushLap(rid, t, typ, ts);
       }
       if (type === 'rk' && prev !== row.data.rank) this.emit('rank', rid, ts);
       return;
@@ -1158,8 +1172,41 @@ class ApexState extends EventEmitter {
     if (m) {
       const row = this.rows[m[1]]; if (!row) return;
       if (typ === '#') { row.pos = +val; row.data.rank = +val || row.data.rank; }
+      // r123|*|57427|  -> vuelta completada (ms). Solo se usa si la parrilla NO tiene columna
+      // de última vuelta (p. ej. raktrack). Donde la hay (Osona, Vendrell…) manda la columna:
+      // en carreras de resistencia este valor no coincide con la vuelta y la falsearía.
+      else if (typ === '*' && !this.colByType.llp) {
+        const ms = parseInt(val, 10);
+        if (ms > 0) {
+          const t = ms / 1000;
+          row.lap = row.lap || {};
+          row.lap.last = t;
+          if (row.lap.best == null || t < row.lap.best) row.lap.best = t;
+          row.data = this._withLap(row, row.data);
+          this._pushLap(m[1], t, '', ts);
+        }
+      }
       return;
     }
+  }
+  // Si la parrilla no trae última/mejor vuelta, se rellenan con las vueltas de "r|*|ms".
+  _withLap(row, d) {
+    const L = row.lap;
+    if (L) {
+      if (d.lastT == null && L.last != null) { d.lastT = L.last; d.last = L.last.toFixed(3); }
+      if (d.bestT == null && L.best != null) { d.bestT = L.best; d.best = L.best.toFixed(3); }
+    }
+    return d;
+  }
+  // Una sola vuelta por fila y mensaje: la columna "última" y "r|*|" llegan juntas en Osona.
+  _pushLap(rid, time, cls, ts) {
+    const prev = this._pending.find(p => p.rid === rid && Math.abs(p.time - time) < 0.002);
+    if (prev) { if (cls && !prev.cls) prev.cls = cls; return; }
+    // también entre mensajes distintos (llegan con milisegundos de diferencia)
+    const row = this.rows[rid], lp = row && row.lastPush;
+    if (lp && Math.abs(lp.time - time) < 0.002 && Math.abs(ts - lp.ts) < 3000) return;
+    if (row) row.lastPush = { time, ts };
+    this._pending.push({ rid, time, cls, ts });
   }
   driverName(d) {
     if (!d) return '';
@@ -1182,10 +1229,14 @@ class ApexState extends EventEmitter {
     const oldSet = new Set(Object.keys(this.rows)), newKeys = Object.keys(rows);
     const shared = newKeys.filter(k => oldSet.has(k)).length;
     const tkey = (this.titles.title1 || '') + '|' + (this.titles.title2 || '');
-    this.rows = rows;
     // misma sesión si coinciden los títulos y la mayoría de filas (reconexión o piloto que se añade tarde)
     const same = !!oldIds && tkey === this._tkey && shared >= Math.min(oldSet.size, newKeys.length) * 0.6 && shared > 0;
     this._tkey = tkey;
+    if (same) for (const rid of newKeys) {
+      const old = this.rows[rid];
+      if (old && old.lap) { rows[rid].lap = old.lap; rows[rid].lastPush = old.lastPush; rows[rid].data = this._withLap(rows[rid], rows[rid].data); }
+    }
+    this.rows = rows;
     if (!same) {
       this.sessionKey = 'S' + ts + ':' + (this.titles.title2 || this.titles.title1 || '');
       this.emit('session', { key: this.sessionKey, mode: this.mode, titles: Object.assign({}, this.titles), ts, track: this.track });
