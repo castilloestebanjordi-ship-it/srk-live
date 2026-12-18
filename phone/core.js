@@ -226,7 +226,18 @@ class Ranking {
   toJSON() { return this.data; }
 }
 
-module.exports = { Ranking };
+// Qué clasificación usar al arrancar: la local (con los eventos cerrados en este ordenador) o la oficial que
+// llega con cada versión (data/ranking_base.json). La oficial manda en cuanto es más nueva que la que sirvió
+// de base a la local: así todos los ordenadores acaban con los mismos números y no se separan.
+// La local guarda en baseGenerated de qué oficial salió; las copias antiguas no lo tienen y se comparan por generated.
+function pickRankingData(local, base) {
+  if (!base) return local || null;
+  if (!local) return base;
+  const from = local.baseGenerated || local.generated || '';
+  return String(base.generated || '') > String(from) ? base : local;
+}
+
+module.exports = { Ranking, pickRankingData };
 
 };
 mods["formats"] = function (module, exports, require) {

@@ -1,5 +1,17 @@
 # SRK Live · cambios
 
+## 2.0.4 — 18/12/2026
+- Clasificación de Cataluña: la oficial que llega con cada versión sustituye a la copia local en cuanto es más
+  nueva. Antes, después de «Cerrar evento» el ordenador guardaba su propia copia y ya no recibía nunca la
+  oficial, así que cada ordenador acababa con números distintos.
+- iPhone: primera pestaña «Antes» (tu próximo kart, su puesto entre los karts del día y lo que le saca el mejor;
+  debajo, aviones y potes) y pestaña «Carrera» (posición esperada, a quién cazas, parciales, Gold/Silver, puntos).
+- iPhone: el evento del día se guarda en el teléfono y se recupera si iOS cierra la app.
+- iPhone: se pueden añadir circuitos (cualquier live.apex-timing.com/…).
+- iPhone: arreglado el texto con «<br><span…>» de la primera pantalla y un fallo que congelaba la pantalla en
+  cuanto había 4 karts con datos.
+- package-lock.json: deshecho el cambio de versión que se coló en tres librerías al subir de versión.
+
 ## 2.0.3 — 18/12/2026
 - Los avisos de la sesión y el de nueva versión van en una franja de altura fija encima de los paneles:
   los tres paneles ya no cambian de tamaño cuando aparece o se cierra un aviso.

@@ -70,6 +70,16 @@ group('Modelo de karts y pilotos');
 const { Ranking } = require('../src/core/ranking');
 const { EventController } = require('../src/core/event');
 const base = JSON.parse(fs.readFileSync(path.join(R, 'data', 'ranking_base.json'), 'utf8'));
+{
+  const { pickRankingData } = require('../src/core/ranking');
+  const off1 = { generated: '2026-12-01', pilots: [] }, off2 = { generated: '2026-12-21', pilots: [] };
+  const local = { generated: '2026-12-01', baseGenerated: '2026-12-01', pilots: [], local: true };
+  ok(pickRankingData(local, off1) === local, 'clasificación: se queda la local si sale de la misma oficial');
+  ok(pickRankingData(local, off2) === off2, 'clasificación: una oficial más nueva sustituye a la local');
+  ok(pickRankingData({ generated: '2026-12-01', pilots: [] }, off2) === off2, 'clasificación: copias locales antiguas también se sustituyen');
+  ok(pickRankingData(null, off1) === off1 && pickRankingData(local, null) === local, 'clasificación: sin una de las dos, la otra');
+  ok(/^\d{4}-\d{2}-\d{2}/.test(base.generated || ''), 'la clasificación oficial lleva su fecha (generated)');
+}
 function runEvent(seed, upto) {
   const rk = new Ranking(JSON.parse(JSON.stringify(base)));
   const ps = rk.data.pilots, j = ps.findIndex(p => p.key === 'JORDI CASTILLO');

@@ -7,7 +7,7 @@ const path = require('path');
 // en la carpeta del programa instalado y hay que saber dónde está.
 const P = ipcRenderer.sendSync('paths');
 if (P.bundledDir) process.env.SRK_BUNDLED = P.bundledDir;
-const { Ranking } = require('../core/ranking');
+const { Ranking, pickRankingData } = require('../core/ranking');
 const { EventController } = require('../core/event');
 const { ApexClient } = require('../core/apexClient');
 const { FORMATS, sessionLabel } = require('../core/formats');
@@ -47,8 +47,11 @@ if (!cfg.lang) {
 }
 if (!Array.isArray(cfg.circuits) || !cfg.circuits.length) cfg.circuits = DEFAULT_CIRCUITS;
 const saveCfg = () => writeJSON(CFG_F, cfg);
-let ranking = new Ranking(readJSON(RK_F, null) || readJSON(path.join(P.appDir, 'data', 'ranking_base.json')) || readJSON(path.join(P.bundledDir, 'data', 'ranking_base.json')));
-const saveRanking = () => writeJSON(RK_F, ranking.toJSON());
+// Clasificación: la oficial que trae esta versión, salvo que la de este ordenador salga de esa misma oficial
+// (y tenga encima eventos cerrados aquí). Cuando llega una oficial más nueva, sustituye a la local.
+const RK_BASE = readJSON(path.join(P.appDir, 'data', 'ranking_base.json')) || readJSON(path.join(P.bundledDir, 'data', 'ranking_base.json'));
+let ranking = new Ranking(JSON.parse(JSON.stringify(pickRankingData(readJSON(RK_F, null), RK_BASE) || { events: {}, pilots: [] })));
+const saveRanking = () => { const d = ranking.toJSON(); if (RK_BASE && RK_BASE.generated && !d.baseGenerated) d.baseGenerated = RK_BASE.generated; writeJSON(RK_F, d); };
 setLang(cfg.lang);
 if (saveCfgLater) saveCfg();
 document.body.classList.toggle('sun', cfg.look === 'sun');
