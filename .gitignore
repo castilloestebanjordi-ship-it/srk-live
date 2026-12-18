@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.DS_Store
+ios/build/
+out/
+*.pem

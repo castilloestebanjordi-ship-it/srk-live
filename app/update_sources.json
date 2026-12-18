@@ -1,0 +1,21 @@
+{
+  "_leeme": "De dónde se baja SRK Live sus actualizaciones. Hay dos sitios porque la app es de dos personas: cada una publica desde su propio GitHub y firma con su propia clave. La app mira los dos y se queda con la versión más nueva que tenga una firma válida. Una fuente sin repo o sin clave se ignora. Instrucciones para añadir la segunda: SEGUNDA-FUENTE.md",
+  "sources": [
+    {
+      "id": "orges",
+      "name": "Orges Cara",
+      "repo": "org-car/srk-live",
+      "publicKey": "builtin",
+      "token": "",
+      "enabled": true
+    },
+    {
+      "id": "socio",
+      "name": "Jordi Castillo",
+      "repo": "castilloestebanjordi-ship-it/srk-live",
+      "publicKey": "-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEArHMJwjFPOoiiQz5pKAMV\nyxajT9E+5pf6OT1w4MuNuozW+eEKHp6jZItLKSKGMavCXRTo6Z2qcuPfgBabgh/n\nDUMR+mSgoL58xV4b1u52YFg0/CQgK2G+FAQPky9XifEZpgZoyWyzjP3qIL0+1Wii\njZtbhUnf0rEJim4kb6tTu1DWJWlf4NyxpLhCFPu4zt98zlZ7Euuju83mD+0U83Hb\nVk0qmk0C9QCUtiEWDW/MOJmBiQSv784ePSIV0MRXN1ko+dKrL1fN0bKlKxYWGrpO\nfi7C9WrZ5erdNHCHveG+fTbhZs+UDTxU0PJ+tY9zuXShorf3PYFIBTYEWgs3XKKm\nrZF6PrMaj76iyci73ybf1ThcdHHFSoGEXsy1zj4AmAPbRRjoVjJ33qt4vL/qbflj\ng4OJ/XrHsEMVV4HfeYOFNYOTz1EY+4ey1PaZV+5Esr6Za4bpqq210s4Rz/iZINJH\nFf3+eVWP39j+Dd8UCHbjWI1C2cDjkoZEQrkYfGBQVpuHAgMBAAE=\n-----END PUBLIC KEY-----",
+      "token": "",
+      "enabled": true
+    }
+  ]
+}

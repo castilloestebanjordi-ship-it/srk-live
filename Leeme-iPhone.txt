@@ -1,0 +1,53 @@
+SRK LIVE EN EL IPHONE
+=====================
+
+Qué es
+------
+La misma app que tienes en el ordenador, pero en el bolsillo y pensada para mirarla de un vistazo en boxes:
+tu posición, tu kart, a quién cazas, quién te caza, dónde pierdes tiempo y dónde vas a acabar.
+Los cálculos son exactamente los mismos que en el Mac y en Windows (el mismo motor).
+
+Lo que hace falta (una sola vez)
+--------------------------------
+1. Xcode, gratis en la App Store del Mac.
+2. Tu Apple ID dentro de Xcode: Xcode > Ajustes (Settings) > Cuentas (Accounts) > + > Apple ID.
+3. El iPhone conectado al Mac por cable, desbloqueado, tocando "Confiar" cuando lo pregunte.
+4. En el iPhone: Ajustes > Privacidad y seguridad > Modo de desarrollador > encendido (el iPhone se reinicia).
+
+Instalarla
+----------
+En el Mac, en la carpeta del proyecto:
+
+    bash build-iphone.sh
+
+Tarda un par de minutos. Al terminar verás "INSTALADA" y la app estará en la pantalla de inicio del iPhone.
+La primera vez, el iPhone pide confiar en tu cuenta: Ajustes > General > VPN y gestión de dispositivos >
+tu Apple ID > Confiar.
+
+Importante con un Apple ID gratis
+---------------------------------
+La app vale 7 días. Cuando deje de abrirse, vuelve a ejecutar `bash build-iphone.sh` con el iPhone en el
+mismo wifi (o por cable) y vuelve a valer otros 7. Si algún día pagas la cuenta de desarrollador de Apple
+(99 $/año), dura un año.
+Como cada semana se reinstala, el iPhone siempre se queda con la última versión de las pantallas.
+
+Cómo se usa
+-----------
+· Abre la app: se conecta sola al directo del circuito elegido.
+· Pestaña TÚ: tu posición, tu kart, el hueco con el de delante y el de atrás, a quién cazas y en cuántas
+  vueltas, dónde pierdes tiempo por parciales, Gold/Silver y tus puntos.
+· Pestaña DIRECTO: la clasificación en vivo, con tu fila marcada y los karts rápidos (verde) y lentos (rojo).
+· Pestaña KARTS: qué karts vuelan y cuáles son potes hoy, con el margen de error.
+· Pestaña AJUSTES: tu piloto (se puede elegir de la lista de la sesión), el circuito, idioma
+  (castellano / català / english), pantalla siempre encendida, avisos y vibración, y el botón de Demo
+  para verla funcionar sin sesión.
+
+Avisos
+------
+Cuando pasa algo que te importa (tu kart es un pote, te cazan, bandera, estás fuera del corte de Gold)
+sale un aviso del iPhone, aunque estés en otra app. La primera vez te pide permiso: dile que sí.
+
+Batería
+-------
+"Pantalla siempre encendida" está puesto para que no se apague mientras miras la carrera. Si vas justo de
+batería, apágalo en Ajustes.

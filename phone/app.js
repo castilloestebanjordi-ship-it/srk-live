@@ -1,0 +1,373 @@
+'use strict';
+// SRK Live para iPhone — la pantalla. Todo el cálculo es el mismo motor del ordenador (core.js).
+const S = window.SRK;
+const { EventController } = S.event;
+const { Ranking } = S.ranking;
+const { buildEvent } = S.sim;
+const { driverKey, titleCase } = S.names;
+const { sessionLabel } = S.formats;
+const { t, setLang } = S.i18n;
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const IOS = !!window.SRK_IOS;
+
+// ---------- el iPhone (o el navegador, para probar) ----------
+const bridge = {
+  async get(name) {
+    if (!IOS) { try { return JSON.parse(localStorage.getItem('srk:' + name)); } catch (e) { return null; } }
+    try { const r = await fetch('/__data/' + name); return r.ok ? await r.json() : null; } catch (e) { return null; }
+  },
+  async set(name, value) {
+    if (!IOS) { try { localStorage.setItem('srk:' + name, JSON.stringify(value)); } catch (e) {} return; }
+    try { await fetch('/__data/' + name, { method: 'PUT', body: JSON.stringify(value) }); } catch (e) {}
+  },
+  // Leer una página de Apex: el iPhone la pide por su cuenta (el navegador no puede, por las reglas de origen).
+  async text(url) {
+    if (!IOS) { const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.text(); }
+    const r = await fetch('/__net', { method: 'POST', body: JSON.stringify([{ url, timeout: 15 }]) });
+    const [one] = await r.json();
+    if (!one || one.error) throw new Error((one && one.error) || 'sin respuesta');
+    if (one.status !== 200) throw new Error('HTTP ' + one.status);
+    return decodeURIComponent(escape(atob(one.body || '')));
+  },
+  notify(title, text) { if (IOS && cfg.notify) fetch('/__notify', { method: 'POST', body: JSON.stringify({ title, text }) }).catch(() => {}); },
+  haptic(kind) { if (IOS && cfg.haptic) try { webkit.messageHandlers.haptic.postMessage(kind); } catch (e) {} },
+  awake(on) { if (IOS) fetch('/__awake?on=' + (on ? 1 : 0)).catch(() => {}); },
+  async info() { if (!IOS) return { app: 'dev', shell: 'dev' }; try { return await (await fetch('/__info')).json(); } catch (e) { return {}; } },
+};
+
+// ---------- ajustes ----------
+const CIRCUITS = [
+  { id: 'osona', name: "Circuit d'Osona", url: 'https://live.apex-timing.com/circuitosona/' },
+  { id: 'vendrell', name: 'Karting Vendrell', url: 'https://live.apex-timing.com/karting-vendrell/' },
+];
+let cfg = { myName: 'JORDI CASTILLO ESTEBAN', circuitId: 'osona', lang: '', awake: true, notify: true, haptic: true, myKarts: {} };
+let ranking = null, ctl = null, mode = 'off', client = null, dirty = true, lastPos = null, demoTimer = null;
+
+function circuit() { return CIRCUITS.find(c => c.id === cfg.circuitId) || CIRCUITS[0]; }
+function lang() { return cfg.lang || 'es'; }
+function saveCfg() { bridge.set('config.json', cfg); }
+
+// ---------- formato ----------
+const n2 = (v, d = 3) => (v == null || isNaN(v)) ? '—' : v.toFixed(d).replace('.', lang() === 'en' ? '.' : ',');
+const sgn = (v, d = 3) => (v == null || isNaN(v)) ? '—' : (Math.abs(v) < 0.0005 ? '±0' : (v < 0 ? '−' : '+') + Math.abs(v).toFixed(d).replace('.', lang() === 'en' ? '.' : ','));
+const pretty = s => titleCase(String(s || '').trim());
+function lapStr(x) {
+  if (x == null || !isFinite(x)) return '—';
+  const m = Math.floor(x / 60), s = x - m * 60;
+  return (m ? m + ':' + (s < 10 ? '0' : '') : '') + s.toFixed(3);
+}
+
+// ---------- conexión en directo ----------
+async function connect() {
+  stopDemo();
+  if (client) { client.stop = true; try { client.ws.close(); } catch (e) {} }
+  const c = { stop: false, ws: null, retry: 0 };
+  client = c;
+  setChip('wait', t('connecting'));
+  try {
+    const base = circuit().url;
+    const js = await bridge.text(base.replace(/\/?$/, '/') + 'javascript/config.js');
+    const host = (js.match(/configHost\s*=\s*["']([^"']+)/) || [])[1] || 'live-data.apex-timing.com';
+    const port = +((js.match(/configPort\s*=\s*(\d+)/) || [])[1] || 0);
+    if (!port) throw new Error('config.js');
+    c.cfg = { host, port };
+    await bridge.set('lastConfig.json', { id: cfg.circuitId, host, port });
+  } catch (e) {
+    const saved = await bridge.get('lastConfig.json');       // sin internet para config.js: el último que funcionó
+    if (saved && saved.id === cfg.circuitId) c.cfg = saved;
+    else { setChip('off', t('no_connection')); $('#connInfo').textContent = e.message; return retry(c); }
+  }
+  open(c, false);
+}
+function retry(c) {
+  if (c.stop) return;
+  setTimeout(() => { if (!c.stop && client === c) connect(); }, Math.min(20000, 3000 * (++c.retry)));
+}
+function open(c, plain) {
+  if (c.stop) return;
+  const { host, port } = c.cfg;
+  const url = plain ? `ws://${host}:${port + 2}/` : `wss://${host}:${port + 3}/`;
+  $('#connInfo').textContent = url;
+  let opened = false;
+  const ws = new WebSocket(url);
+  c.ws = ws;
+  ws.onopen = () => { opened = true; c.retry = 0; mode = 'live'; setChip('live', t('live_word')); };
+  ws.onmessage = ev => { feed(String(ev.data)); };
+  ws.onclose = () => {
+    if (c.stop || client !== c) return;
+    setChip('wait', t('reconnecting'));
+    if (!opened && !plain) return setTimeout(() => open(c, true), 800);
+    setTimeout(() => open(c, plain), Math.min(20000, 2000 * (++c.retry)));
+  };
+  ws.onerror = () => {};
+}
+function feed(msg) {
+  if (!ctl) return;
+  ctl.feed(msg, Date.now() / 1000);
+  dirty = true;
+}
+
+// ---------- demo ----------
+function stopDemo() { if (demoTimer) { clearTimeout(demoTimer); demoTimer = null; } }
+function startDemo() {
+  if (client) { client.stop = true; try { client.ws.close(); } catch (e) {} client = null; }
+  stopDemo();
+  newController();
+  mode = 'demo';
+  setChip('demo', 'DEMO');
+  const ps = ranking.data.pilots, me = driverKey(cfg.myName);
+  const j = Math.max(0, ps.findIndex(p => p.key === me));
+  const pick = ps.slice(Math.max(0, j - 18), j + 12).map(p => ({ name: p.piloto, lvl: p.lvl - ps[0].lvl }));
+  if (!pick.find(p => driverKey(p.name) === me)) pick.push({ name: cfg.myName, lvl: 0.9 });
+  const msgs = buildEvent(pick, { seed: Math.floor(Math.random() * 1e6) }).msgs;
+  let i = 0;
+  const t0 = msgs[0][0];
+  const step = () => {
+    const until = (Date.now() / 1000 - start) * 90 + t0;          // 90× más rápido que de verdad
+    while (i < msgs.length && msgs[i][0] <= until) { feed(msgs[i][1]); i++; }
+    if (i < msgs.length) demoTimer = setTimeout(step, 60);
+    else { demoTimer = null; setChip('demo', t('demo_end')); }
+  };
+  const start = Date.now() / 1000;
+  step();
+}
+
+// ---------- pantalla ----------
+function setChip(kind, text) {
+  const el = $('#chip');
+  el.className = 'chip ' + kind;
+  el.textContent = text;
+}
+function newController() {
+  ctl = new EventController(ranking, { myName: cfg.myName, format: 'osona_sprint', myKarts: cfg.myKarts });
+  ctl.on('alert', a => {
+    if (a.kind === 'bad' || a.kind === 'red') bridge.haptic('warning');
+    else if (a.kind === 'good') bridge.haptic('success');
+    bridge.notify('SRK Live', a.text);
+  });
+  dirty = true;
+}
+
+function render() {
+  if (!ctl) return;
+  const v = ctl.view();
+  renderHead(v); renderAlerts(v); renderYou(v); renderLive(v); renderKarts(v);
+}
+function renderHead(v) {
+  const cur = ctl.model.sessions[ctl.current];
+  $('#circuit').textContent = circuit().name.toUpperCase();
+  $('#sessTitle').textContent = cur ? cur.label : (mode === 'off' ? 'SRK Live' : t('no_session'));
+}
+function renderAlerts(v) {
+  $('#alerts').innerHTML = v.alerts.slice(0, 6).map(a => `<div class="alert k-${esc(a.kind)}">${esc(a.text)}</div>`).join('');
+}
+function renderYou(v) {
+  const f = v.focus, tg = f.target, cur = ctl.model.sessions[ctl.current];
+  const live = tg && tg.live;
+  const me = cur && cur.results && cur.results.find(r => r.key === v.meKey);
+  $('#youLbl').textContent = live ? t('on_track') : tg ? t('next_race') : f.last ? t('last_race') : t('your_race');
+  // posición grande
+  let pos = null, kartTxt = '—', note = '';
+  if (live && me) { pos = me.rank || (cur.results.indexOf(me) + 1); }
+  else if (tg && f.mine) pos = f.expPos;
+  else if (!tg && f.last) pos = f.last.pos;
+  $('#youPos').textContent = pos ? 'P' + pos : 'P–';
+  const kNum = me ? me.kart : (f.mine && f.mine.kart != null ? f.mine.kart : (f.last ? f.last.kart : null));
+  const kk = kNum != null ? v.fit.kartMap[String(kNum)] : null;
+  kartTxt = kNum != null ? t('kart_word') + ' ' + kNum + (kk ? ' · ' + sgn(kk.eff, 2) + ' s' : '') : t('kart_to_draw');
+  if (live && me) note = `${t('last_word')} ${lapStr(me.last)} · ${t('best_word')} ${lapStr(me.best)}`;
+  else if (tg && f.mine) { const pr = f.mine.probs, top3 = pr.slice(0, 3).reduce((a, b) => a + b, 0); note = t('podium_win', { p: Math.round(top3 * 100), w: Math.round(pr[0] * 100) }); }
+  else if (f.last) note = t('best_lap', { t: lapStr(f.last.best) });
+  else note = mode === 'off' ? t('connect_or_demo') : t('waiting_start');
+  $('#youKart').textContent = kartTxt;
+  $('#youNote').textContent = note;
+  if (pos && pos !== lastPos && live) { bridge.haptic('selection'); }
+  if (live) lastPos = pos;
+  // huecos con el de delante y el de atrás
+  const gaps = $('#youGaps');
+  if (live && me && cur) {
+    const list = cur.results;
+    const i = list.indexOf(me);
+    // En carrera el hueco real; en entrenos, la diferencia de la mejor vuelta (que es lo que se puede comparar).
+    const box = (r, up) => {
+      if (!r) return '';
+      let val = '—', cls = '';
+      if (r.gapS != null && me.gapS != null) val = n2(Math.abs(r.gapS - me.gapS), 1) + ' s';   // lo que te separa en pista
+      else if (r.best && me.best) { const d = r.best - me.best; val = 'Δ ' + sgn(d, 2); cls = d < 0 ? 'neg' : 'pos'; }
+      return `<div><div class="who">${up ? '▲' : '▼'} ${esc(pretty(r.name))}</div><div class="gv ${cls}">${val}</div></div>`;
+    };
+    gaps.innerHTML = box(list[i - 1], true) + box(list[i + 1], false);
+  } else gaps.innerHTML = '';
+  // dónde puedes acabar
+  const dist = $('#youDist');
+  if (tg && f.mine && !live) {
+    const pr = f.mine.probs, mx = Math.max(...pr);
+    dist.innerHTML = pr.map((q, i) => `<div class="b ${i + 1 === f.expPos ? 'exp' : (i < 3 ? 'top' : '')}"><i style="height:${Math.max(2, q / mx * 100)}%"></i><span>${i + 1}</span></div>`).join('');
+  } else dist.innerHTML = '';
+  // a quién cazas
+  const ch = f.chase;
+  $('#chaseSub').textContent = tg && tg.laps ? t('laps_word', { n: Math.round(tg.laps) }) : '';
+  const row = (c, up) => {
+    const late = tg && tg.laps && c.laps > tg.laps;
+    return `<div class="crow ${up ? 'up' : 'down'} ${late ? 'late' : ''}"><div class="ar">${up ? '▲' : '▼'}</div>
+      <div class="nm">${esc(pretty(c.name))}${c.kart != null ? ` <span class="gp">#${esc(c.kart)}</span>` : ''}</div>
+      <div class="gp">${sgn(c.gap, 1)}</div><div class="lp">${late ? t('not_in_time') : t('in_laps', { n: c.laps.toFixed(1) })}</div></div>`;
+  };
+  let html = '';
+  if (ch && ch.catching.length) html += `<div class="sh">${t('you_catch')}</div>` + ch.catching.slice(0, 4).map(c => row(c, true)).join('');
+  if (ch && ch.threat.length) html += `<div class="sh">${t('catches_you')}</div>` + ch.threat.slice(0, 4).map(c => row(c, false)).join('');
+  $('#chase').innerHTML = html || `<div class="empty">${t('chase_none')}</div>`;
+  // parciales
+  const s = v.sectors;
+  const secCard = $('#secCard');
+  if (!s || !s.rows.length || s.rows.every(r => r.loss <= 0.0005)) secCard.classList.add('hidden');
+  else {
+    secCard.classList.remove('hidden');
+    $('#secLbl').innerHTML = `${t('sectors_title')} <span class="sub">${esc(s.session)}</span>`;
+    const mx = Math.max(0.05, ...s.rows.map(r => r.loss));
+    $('#sectors').innerHTML = s.rows.map(r => `<div class="srw"><span>${t('sector_n', { n: r.sector })}</span>
+      <span class="bar"><i style="width:${Math.max(2, r.loss / mx * 100)}%"></i></span><span class="v">${sgn(r.loss, 2)}</span></div>`).join('');
+  }
+  // gold/silver y puntos
+  const gs = f.gs || {}, gv = $('#gsVal');
+  if (gs.single) { gv.textContent = t('not_apply'); gv.className = 'v'; $('#gsSub').textContent = t('single_group'); }
+  else if (gs.final) { gv.textContent = gs.final.tier === 'gold' ? 'GOLD' : 'SILVER'; gv.className = 'v ' + gs.final.tier; $('#gsSub').textContent = t('confirmed_pf'); }
+  else if (gs.pGold != null) { gv.textContent = Math.round(gs.pGold * 100) + ' %'; gv.className = 'v ' + (gs.pGold >= 0.5 ? 'gold' : 'silver'); $('#gsSub').textContent = t('prob_gold', { c: gs.cut, n: gs.groupSize }); }
+  else { gv.textContent = '—'; gv.className = 'v'; $('#gsSub').textContent = t('after_practice'); }
+  const pts = f.pts || { rows: [], total: 0 };
+  $('#ptsVal').textContent = pts.total;
+  $('#ptsSub').textContent = pts.rows.length ? pts.rows.map(r => `${r.pos}º · ${r.pts}`).join(' · ') : t('points_note');
+}
+function renderLive(v) {
+  const cur = ctl.model.sessions[ctl.current];
+  if (!cur || !cur.results.length) { $('#liveRows').innerHTML = `<div class="empty">${t('waiting_start')}</div>`; $('#liveSub').textContent = ''; }
+  else {
+    const km = v.fit.kartMap, bestAll = Math.min(...cur.results.map(r => r.best || 999));
+    $('#liveSub').textContent = t('n_drivers', { n: cur.results.length });
+    $('#liveRows').innerHTML = cur.results.map((r, i) => {
+      const k = km[String(r.kart)];
+      return `<div class="lrow ${r.key === v.meKey ? 'isme' : ''}"><span class="p">${r.rank || i + 1}</span>
+        <span class="kb ${k ? k.label : ''}">${esc(r.kart)}</span>
+        <span class="nm">${esc(pretty(r.name))}</span>
+        <span class="tm ${r.best === bestAll ? 'best' : ''}">${lapStr(r.last)}</span></div>`;
+    }).join('');
+  }
+  const rows = v.sessions.slice().reverse();
+  $('#sessCard').classList.toggle('hidden', !rows.length);
+  $('#sessRows').innerHTML = rows.map(s => {
+    const me = s.results && s.results.find(r => r.key === v.meKey);
+    const pos = me ? s.results.indexOf(me) + 1 : null;
+    return `<div class="srow"><span class="n">${esc(s.label)}</span><span class="r">${pos ? 'P' + pos + (me.kart != null ? ' · ' + t('kart_word').toLowerCase() + ' ' + me.kart : '') : '—'}</span></div>`;
+  }).join('');
+}
+function renderKarts(v) {
+  const ks = v.fit.karts, el = $('#kartRows');
+  if (!ks.length) { el.innerHTML = `<div class="empty">${t('karts_empty')}</div>`; $('#kartSub').textContent = ''; $('#kartAdvice').textContent = ''; return; }
+  const mine = new Set(v.myKartsSeen.map(k => String(k.kart)).concat(v.myKartsKnown.map(k => String(k.kart))));
+  const R = Math.max(0.35, ...ks.map(k => Math.abs(k.eff) + k.sd));
+  const solid = ks.reduce((a, k) => a + k.solidez, 0) / ks.length;
+  $('#kartSub').innerHTML = t('karts_sub', { n: ks.length, a: ks.filter(k => k.label === 'avion').length, p: ks.filter(k => k.label === 'pote').length, s: Math.round(solid * 100) });
+  el.innerHTML = ks.map(k => {
+    const mid = 50, w = Math.abs(k.eff) / R * 50, left = k.eff < 0 ? mid - w : mid;
+    const lo = (k.eff - k.sd) / R * 50 + mid, hi = (k.eff + k.sd) / R * 50 + mid;
+    return `<div class="krow ${mine.has(String(k.kart)) ? 'isme' : ''}"><span class="n">${esc(k.kart)}</span>
+      <span class="bar"><u style="left:${Math.max(0, lo)}%;width:${Math.max(1, hi - lo)}%"></u><i class="${k.label === 'avion' ? 'fast' : k.label === 'pote' ? 'slow' : ''}" style="left:${left}%;width:${Math.max(1.5, w)}%"></i></span>
+      <span class="v">${sgn(k.eff, 2)}</span><span class="tg ${k.label === 'avion' ? 'fast' : k.label === 'pote' ? 'slow' : ''}">${k.label === 'avion' ? t('tag_fast') : k.label === 'pote' ? t('tag_slow') : ''}</span></div>`;
+  }).join('');
+  const ad = v.advice;
+  $('#kartAdvice').innerHTML = ad && ad.good.length ? t('advice_pick', { good: '<b>' + ad.good.join(', ') + '</b>', bad: '<b>' + ad.bad.join(', ') + '</b>' }) : '';
+}
+
+// ---------- textos fijos ----------
+function applyStatic() {
+  const set = (id, k) => { const el = $(id); if (el) el.textContent = t(k); };
+  set('#tabYou', 'tab_you'); set('#tabLive', 'tab_live'); set('#tabKarts', 'tab_karts'); set('#tabSet', 'tab_settings');
+  set('#setWho', 'ph_driver'); set('#lblAwake', 'ph_awake'); set('#lblNotify', 'ph_notify'); set('#lblHaptic', 'ph_haptic');
+  set('#lblLang', 'language'); set('#lblConn', 'ph_connection'); set('#btnReconnect', 'ph_reconnect'); set('#btnDemo', 'nav_demo');
+  set('#sheetClose', 'close');
+  set('#chaseLbl', 'you_catch_title'); set('#ptsLbl', 'points_title'); set('#liveLbl', 'on_track');
+  set('#sessLbl', 'sessions_title'); set('#kartLbl', 'karts_title');
+  $('#myName').textContent = pretty(cfg.myName);
+  $('#myCircuit').textContent = circuit().name;
+  document.documentElement.lang = lang();
+  for (const b of document.querySelectorAll('#langSegs button')) b.classList.toggle('on', b.dataset.l === lang());
+}
+
+// ---------- hoja de abajo ----------
+function sheet(title, html, onPick) {
+  $('#sheetTtl').textContent = title;
+  $('#sheetBody').innerHTML = html;
+  $('#sheet').classList.remove('hidden');
+  $('#sheetBody').onclick = e => {
+    const b = e.target.closest('.pick');
+    if (!b) return;
+    onPick(b.dataset.v);
+    $('#sheet').classList.add('hidden');
+  };
+}
+$('#sheetClose').onclick = () => $('#sheet').classList.add('hidden');
+$('#sheet').onclick = e => { if (e.target.id === 'sheet') $('#sheet').classList.add('hidden'); };
+
+$('#btnName').onclick = () => {
+  const cur = ctl && ctl.model.sessions[ctl.current];
+  const names = cur && cur.results ? cur.results.map(r => r.name) : [];
+  const all = names.length ? names : (ranking ? ranking.data.pilots.slice(0, 60).map(p => p.piloto) : []);
+  sheet(t('ph_driver'), all.map(n => `<button class="pick ${driverKey(n) === driverKey(cfg.myName) ? 'on' : ''}" data-v="${esc(n)}">${esc(pretty(n))}</button>`).join(''), v => {
+    cfg.myName = v; saveCfg(); if (ctl) ctl.setMe(v); applyStatic(); dirty = true;
+  });
+};
+$('#btnCircuit').onclick = () => {
+  sheet(t('ph_circuit'), CIRCUITS.map(c => `<button class="pick ${c.id === cfg.circuitId ? 'on' : ''}" data-v="${c.id}">${esc(c.name)}<small>${esc(c.url)}</small></button>`).join(''), v => {
+    cfg.circuitId = v; saveCfg(); applyStatic(); newController(); connect();
+  });
+};
+$('#swAwake').onchange = e => { cfg.awake = e.target.checked; saveCfg(); bridge.awake(cfg.awake); };
+$('#swNotify').onchange = e => { cfg.notify = e.target.checked; saveCfg(); };
+$('#swHaptic').onchange = e => { cfg.haptic = e.target.checked; saveCfg(); };
+$('#btnReconnect').onclick = () => { newController(); connect(); };
+$('#btnDemo').onclick = () => startDemo();
+$('#langSegs').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  cfg.lang = setLang(b.dataset.l); saveCfg(); applyStatic();
+  if (ctl) for (const ss of Object.values(ctl.model.sessions)) if (ss && ss.cls) ss.label = sessionLabel(ss.cls);
+  dirty = true;
+};
+$('#tabs').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  for (const x of document.querySelectorAll('#tabs button')) x.classList.toggle('on', x === b);
+  for (const p of document.querySelectorAll('.pane')) p.classList.add('hidden');
+  $('#pane' + b.dataset.p).classList.remove('hidden');
+  $('#panes').scrollTop = 0;
+  bridge.haptic('selection');
+};
+
+// ---------- arranque ----------
+async function boot() {
+  const saved = await bridge.get('config.json');
+  if (saved) cfg = Object.assign(cfg, saved);
+  if (!cfg.lang) {
+    const sys = (navigator.language || 'es').toLowerCase();
+    cfg.lang = sys.startsWith('ca') ? 'ca' : sys.startsWith('en') ? 'en' : 'es';
+    saveCfg();
+  }
+  setLang(cfg.lang);
+  $('#swAwake').checked = cfg.awake; $('#swNotify').checked = cfg.notify; $('#swHaptic').checked = cfg.haptic;
+  const rk = await (await fetch('ranking_base.json')).json().catch(() => null);
+  ranking = new Ranking(rk);
+  applyStatic();
+  newController();
+  const info = await bridge.info();
+  $('#verInfo').textContent = 'v' + (info.app || '—') + (info.shell && info.shell !== info.app ? ' · ' + t('ph_shell', { v: info.shell }) : '');
+  bridge.awake(cfg.awake);
+  if (IOS && cfg.notify) setTimeout(() => fetch('/__notify-ask').catch(() => {}), 1200);
+  connect();
+  setInterval(() => { if (dirty) { dirty = false; render(); } }, 700);
+  render();
+  if (IOS) fetch('/__booted').catch(() => {});
+}
+window.SRK_resumed = () => { dirty = true; if (mode === 'live' && (!client || !client.ws || client.ws.readyState > 1)) connect(); };
+boot().catch(e => {
+  document.body.innerHTML = '<pre style="color:#e8a7ab;padding:1rem;font-size:.8rem">' + esc(e.stack || e.message) + '</pre>';
+  if (IOS) fetch('/__bootfail', { method: 'POST', body: String(e && e.stack || e) }).catch(() => {});
+});

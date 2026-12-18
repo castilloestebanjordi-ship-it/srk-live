@@ -1,0 +1,55 @@
+# SRK Live · cambios
+
+## 2.0.0 — 17/12/2026
+Primera versión para **Mac** además de Windows, y con actualizaciones automáticas.
+
+**Mac**
+- App universal (Intel y Apple Silicon) con menú propio, ⌘C/⌘V/⌘Q, pantalla completa (⌘⌃F), icono del casco
+  y ventana que recuerda dónde y de qué tamaño estaba.
+- Una sola copia abierta a la vez (dos copias grababan el mismo evento dos veces).
+- La pantalla no se apaga mientras sigues un evento en directo.
+
+**iPhone**
+- SRK Live también en el iPhone: pestañas Tú / Directo / Karts / Ajustes, posición y kart en grande, el hueco
+  con el de delante y el de atrás, a quién cazas y en cuántas vueltas, parciales, Gold/Silver y puntos.
+- Es el **mismo motor** que el ordenador: `tools/build-phone.mjs` empaqueta `app/src/core` en `phone/core.js`,
+  así que lo que se mejora en el cálculo lo tienen los dos a la vez (una prueba comprueba que no se separan).
+- Marco nativo en Swift (`ios/`): pantalla siempre encendida, avisos del iPhone, vibración, y lectura de las
+  páginas de Apex Timing desde el propio iPhone (el navegador no puede leer otra web).
+- Se instala con `bash build-iphone.sh` (Apple ID gratis: 7 días, se renueva volviendo a ejecutarlo).
+
+**Actualizaciones**
+- La app mira si hay versión nueva en GitHub, comprueba la firma digital y el SHA-256 del paquete, y se
+  actualiza con un clic. Lo que no esté firmado no se usa nunca.
+- **Dos sitios de actualización, uno por dueño**: cada uno publica desde su propio GitHub y firma con su
+  propia clave; la app mira los dos y coge la versión más nueva. En Ajustes se ve qué tiene cada fuente y
+  quién ha publicado la actualización. Pasos para dar de alta la segunda: SEGUNDA-FUENTE.md.
+- Aviso arriba cuando hay versión nueva; también en Ajustes ⚙ → Actualizaciones.
+
+**Lo que calcula**
+- Carrera simulada vuelta a vuelta con tapón: alcanzar a alguien no es adelantarlo (karting de alquiler).
+- "A quién cazas": a quién alcanzas y quién te alcanza, y en cuántas vueltas.
+- Coste real de la parrilla y ruido de carrera aprendidos de las carreras del propio evento.
+- Las vueltas estropeadas por tráfico se detectan con los parciales y se tiran.
+- "Dónde pierdes tiempo": tus mejores parciales frente a los mejores de la sesión.
+- Consejo de karts: cuáles pedir y cuáles evitar.
+
+**Pantalla**
+- Avisos (tu kart es un avión/pote, corte de Gold, te cazan, nueva mejor vuelta), también del sistema.
+- Castellano, català e english, hasta el último detalle (avisos, nombres de sesión, notas e informe).
+  La primera vez se usa el idioma del ordenador.
+- Modo sol, con más contraste para el box a pleno sol.
+- Se escala bien en cualquier ventana o pantalla, no solo a 1920×1080.
+- Elegirte de la lista del live timing en vez de escribir tu nombre.
+- Informe del evento en HTML, además del CSV.
+
+**Arreglos**
+- Los tiempos con dos decimales (`1:02.45`) se perdían: ahora se leen todos los formatos del live timing.
+- Las sesiones vacías de una reconexión ya no ensucian la lista.
+- La grabación del evento ya no puede entremezclarse consigo misma.
+- La clave del piloto se calcula igual en toda la app (antes podía no cuadrar al cerrar el evento).
+
+**Por dentro**
+- `src/main.js` arranca y elige entre el código del programa o una actualización firmada; `src/boot.js` es el
+  proceso principal de verdad.
+- 100 pruebas automáticas (`npm test`) que se pasan antes de construir o publicar, móvil incluido.

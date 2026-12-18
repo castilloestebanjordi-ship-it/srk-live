@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>SRK Live</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' file: data:; img-src 'self' file: data: blob:">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand">
+      <img src="../../assets/srk_logo_dark.png" class="logo" alt="Soul Racing Kart">
+      <div class="me">
+        <img src="../../assets/casco_512.png" class="helmet" alt="">
+        <div>
+          <div class="me-name" id="meName">JORDI CASTILLO ESTEBAN</div>
+          <div class="me-rank" id="meRank">—</div>
+        </div>
+      </div>
+    </div>
+    <div class="session-head">
+      <div class="circuit" id="circuitName">—</div>
+      <div class="sess-title"><span id="statusChip" class="chip">—</span><span id="sessTitle"></span></div>
+      <div class="sess-meta"><span id="sessFlag" class="flag"></span><span id="sessClock"></span><span id="calibChip" class="pill hidden"></span></div>
+    </div>
+    <nav class="actions">
+      <button data-open="circuits" id="navCircuit"></button>
+      <button data-open="event" id="navEvent"></button>
+      <button data-open="ranking" id="navRanking"></button>
+      <button data-open="demo" id="navDemo"></button>
+      <button id="btnWeb"></button>
+      <button data-open="settings" id="navSettings" title="⌘,">⚙</button>
+      <button data-open="help" id="navHelp">?</button>
+      <button id="btnFull" title="F11">⤢</button>
+    </nav>
+  </header>
+
+  <div id="alerts" class="alerts hidden"></div>
+  <div id="updBar" class="updbar hidden"></div>
+
+  <main id="grid">
+    <!-- KARTS -->
+    <section class="card" id="cardKarts">
+      <div class="card-h">
+        <h2 id="kartsTitle"></h2>
+        <div class="sub" id="kartsSub"></div>
+      </div>
+      <div class="legend" id="kartsLegend"></div>
+      <div id="kartList" class="kart-list"></div>
+      <div class="advice hidden" id="kartAdvice"></div>
+    </section>
+
+    <!-- EL PILOTO -->
+    <section class="card" id="cardMe">
+      <div class="card-h">
+        <h2 id="focusTitle"></h2>
+        <div class="sub" id="focusSub"></div>
+      </div>
+      <div class="exp">
+        <div class="exp-label" id="expLabel"></div>
+        <div class="exp-pos" id="expPos">—</div>
+        <div class="exp-kart" id="expKart"></div>
+      </div>
+      <div id="win5" class="win5"></div>
+      <div class="note" id="focusNote"></div>
+      <div class="dist-wrap"><div class="mini-h" id="distTitle"></div><div id="dist" class="dist"></div></div>
+      <div class="row2">
+        <div class="mini" id="gsBox"><div class="mini-h" id="gsTitle"></div><div class="mini-v" id="gsVal">—</div><div class="mini-s" id="gsSub"></div></div>
+        <div class="mini" id="ptsBox"><div class="mini-h" id="ptsTitle"></div><div class="mini-v" id="ptsVal">0</div><div class="mini-s" id="ptsSub"></div></div>
+        <div class="mini" id="myKartBox"><div class="mini-h" id="myKartsTitle"></div><div id="myKarts" class="mykarts"></div></div>
+      </div>
+    </section>
+
+    <!-- PISTA, PERSECUCIÓN Y SESIONES -->
+    <section class="card" id="cardLive">
+      <div class="track-wrap"><img id="trackImg" src="" alt=""></div>
+      <div class="card-h"><h2 id="chaseTitle"></h2><div class="sub" id="chaseSub"></div></div>
+      <div id="chase" class="chase"></div>
+      <div class="card-h"><h2 id="liveTitle"></h2><div class="sub" id="liveSub"></div></div>
+      <div class="live-table-wrap"><table id="liveTable"><thead><tr><th id="thPos"></th><th id="thKart"></th><th id="thDriver"></th><th id="thLast"></th><th id="thBest"></th><th id="thLaps"></th></tr></thead><tbody></tbody></table></div>
+      <div id="sectors" class="sectors hidden"></div>
+      <div class="card-h"><h2 id="sessionsTitle"></h2><div class="sub" id="sessionsSub"></div></div>
+      <div id="sessList" class="sess-list"></div>
+    </section>
+  </main>
+</div>
+
+<div id="modal" class="modal hidden"><div class="modal-box"><button class="close" id="modalClose">✕</button><div id="modalBody"></div></div></div>
+<div id="toast" class="toast hidden"></div>
+
+<script>require(require('path').join(__dirname, 'app.js'));</script>
+</body>
+</html>

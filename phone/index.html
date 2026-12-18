@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d0f12">
+<title>SRK Live</title>
+<link rel="stylesheet" href="style.css">
+<link rel="apple-touch-icon" href="icon-180.png">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="sess">
+      <div class="circ" id="circuit">—</div>
+      <div class="ttl"><span id="sessTitle">SRK Live</span></div>
+    </div>
+    <div class="chip" id="chip">···</div>
+  </header>
+
+  <div id="alerts"></div>
+
+  <main id="panes">
+    <!-- TÚ -->
+    <section class="pane" id="paneYou">
+      <div class="card big">
+        <div class="lbl" id="youLbl">TU CARRERA</div>
+        <div class="posrow">
+          <div class="pos" id="youPos">P–</div>
+          <div class="posside">
+            <div id="youKart" class="k">—</div>
+            <div id="youNote" class="s">—</div>
+          </div>
+        </div>
+        <div class="gaps" id="youGaps"></div>
+        <div class="dist" id="youDist"></div>
+      </div>
+      <div class="card" id="chaseCard">
+        <div class="lbl"><span id="chaseLbl">A quién cazas</span> <span class="sub" id="chaseSub"></span></div>
+        <div id="chase"></div>
+      </div>
+      <div class="card" id="secCard">
+        <div class="lbl" id="secLbl">DÓNDE PIERDES TIEMPO</div>
+        <div id="sectors"></div>
+      </div>
+      <div class="card two" id="gsCard">
+        <div><div class="lbl">Gold / Silver</div><div class="v" id="gsVal">—</div><div class="s" id="gsSub"></div></div>
+        <div><div class="lbl" id="ptsLbl">Puntos</div><div class="v" id="ptsVal">0</div><div class="s" id="ptsSub"></div></div>
+      </div>
+    </section>
+
+    <!-- DIRECTO -->
+    <section class="pane hidden" id="paneLive">
+      <div class="card list">
+        <div class="lbl"><span id="liveLbl">En pista</span> <span class="sub" id="liveSub"></span></div>
+        <div id="liveRows"></div>
+      </div>
+      <div class="card list" id="sessCard">
+        <div class="lbl" id="sessLbl">Sesiones</div>
+        <div id="sessRows"></div>
+      </div>
+    </section>
+
+    <!-- KARTS -->
+    <section class="pane hidden" id="paneKarts">
+      <div class="card">
+        <div class="lbl"><span id="kartLbl">Karts rápidos y lentos</span> <span class="sub" id="kartSub"></span></div>
+        <div id="kartRows"></div>
+        <div class="advice" id="kartAdvice"></div>
+      </div>
+    </section>
+
+    <!-- AJUSTES -->
+    <section class="pane hidden" id="paneSet">
+      <div class="card">
+        <div class="lbl" id="setWho">TU PILOTO</div>
+        <button class="row-btn" id="btnName"><span id="myName">—</span><i>›</i></button>
+        <button class="row-btn" id="btnCircuit"><span id="myCircuit">—</span><i>›</i></button>
+        <label class="row-sw"><span id="lblAwake">Pantalla siempre encendida</span><input type="checkbox" id="swAwake" checked></label>
+        <label class="row-sw"><span id="lblNotify">Avisos</span><input type="checkbox" id="swNotify" checked></label>
+        <label class="row-sw"><span id="lblHaptic">Vibración</span><input type="checkbox" id="swHaptic" checked></label>
+      </div>
+      <div class="card">
+        <div class="lbl" id="lblLang">IDIOMA</div>
+        <div class="segs" id="langSegs">
+          <button data-l="es">Castellano</button><button data-l="ca">Català</button><button data-l="en">English</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="lbl" id="lblConn">CONEXIÓN</div>
+        <div class="s" id="connInfo">—</div>
+        <div class="btns"><button class="btn" id="btnReconnect">Reconectar</button><button class="btn" id="btnDemo">Demo</button></div>
+      </div>
+      <div class="card">
+        <div class="lbl">SRK Live</div>
+        <div class="s" id="verInfo">—</div>
+        <div class="s dim" id="copy">Soul Racing Kart · Jordi Castillo Esteban</div>
+      </div>
+    </section>
+  </main>
+
+  <nav id="tabs">
+    <button data-p="You" class="on"><em><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/></svg></em><span id="tabYou">Tú</span></button>
+    <button data-p="Live"><em><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></em><span id="tabLive">Directo</span></button>
+    <button data-p="Karts"><em><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></em><span id="tabKarts">Karts</span></button>
+    <button data-p="Set"><em><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></em><span id="tabSet">Ajustes</span></button>
+  </nav>
+
+  <div id="sheet" class="hidden"><div class="sheet-in"><div class="sheet-ttl" id="sheetTtl"></div><div id="sheetBody"></div><button class="btn wide" id="sheetClose">Cerrar</button></div></div>
+</div>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+SRK LIVE — PROYECTO COMPLETO
+============================
+
+Esto es todo el código fuente: el programa de Mac y Windows (app/), el iPhone (phone/ + ios/), las pruebas,
+los scripts de construir y publicar, y la documentación.
+
+Lo único que NO está aquí, a propósito:
+ · app/node_modules  → se instala con `cd app && npm install` (Electron y la librería ws)
+ · dist/             → lo que se construye, se vuelve a generar
+ · ninguna clave privada ni token. Cada dueño firma con la suya, en su propio ordenador.
+
+Primeros pasos
+--------------
+    cd app && npm install
+    npm test                     # 100 pruebas; si algo falla, no se construye ni se publica
+    npm run demo                 # un Open Sprint Osona entero simulado, para ver la app funcionando
+
+Construir
+---------
+    bash build-mac.sh            # ~/Applications/SRK Live.app + zip y dmg en ~/Downloads
+    bash build-windows.sh        # SRK-Live-Windows.zip en ~/Downloads (desde el Mac, sin Windows)
+    bash build-iphone.sh         # instala en el iPhone conectado (hace falta Xcode; ver Leeme-iPhone.txt)
+
+Publicar actualizaciones
+------------------------
+    bash publish-update.sh "Qué hay nuevo"        # firma y publica; las copias instaladas se actualizan solas
+    FULL=1 bash publish-update.sh "…"             # además sube los instaladores
+
+La app mira DOS sitios de GitHub, uno por dueño, cada uno con su propia clave de firma. Para dar de alta el
+segundo (crear la clave, el repositorio y, si se quiere, un token de solo lectura): SEGUNDA-FUENTE.md.
+Para publicar desde el segundo:  SRK_SOURCE=socio bash publish-update.sh "…"
+
+Dónde está cada cosa
+--------------------
+app/src/core/      el motor: parser de Apex, modelo de karts, predicción, simulación de carrera, calibración,
+                   clasificación de Cataluña, idiomas, actualizaciones firmadas. AQUÍ VA TODA LA LÓGICA.
+app/src/boot.js    el proceso principal de Electron (ventana, menús, avisos)
+app/src/main.js    el arranque: elige la versión más nueva que esté firmada, o la que trae el programa
+app/src/renderer/  la pantalla del ordenador
+app/test/run.js    las 100 pruebas
+phone/             las pantallas del iPhone (core.js se genera con tools/build-phone.mjs)
+ios/               el marco de iOS en Swift (WKWebView)
+app/CLAUDE.md      las reglas del proyecto, para quien siga tocándolo (también para una IA)
+
+Regla que no se rompe: los karts no se arrastran de un evento a otro, y el móvil no tiene lógica propia
+(todo cálculo va en app/src/core y se empaqueta con `node tools/build-phone.mjs`).

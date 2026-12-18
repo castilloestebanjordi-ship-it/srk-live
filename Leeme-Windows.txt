@@ -1,0 +1,15 @@
+SRK Live · Windows
+==================
+
+1. Descomprime esta carpeta donde quieras (por ejemplo en el Escritorio).
+2. Abre "SRK Live.exe".
+
+La primera vez Windows puede avisar de que el programa no está firmado:
+"Más información" → "Ejecutar de todas formas".
+
+No hace falta instalar nada más. La app se actualiza sola: cuando haya una versión
+nueva te avisa arriba y se instala con un clic (Ajustes ⚙ → Actualizaciones).
+
+Tus datos (configuración, clasificación y grabaciones de los eventos) se guardan en
+C:\Users\<tu usuario>\AppData\Roaming\SRK Live
+y no se tocan al actualizar.

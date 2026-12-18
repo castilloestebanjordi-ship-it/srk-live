@@ -1,0 +1,47 @@
+name: Publicar actualización (fuente Jordi)
+
+# Botón "Run workflow" en la pestaña Actions. Publica la versión de app/VERSION como release de este
+# proyecto, firmada con la clave de Jordi (secreto SRK_SIGNING_KEY). Las copias instaladas la ven solas.
+on:
+  workflow_dispatch:
+    inputs:
+      notas:
+        description: "Qué hay nuevo en esta versión"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Comprobar que la versión no está publicada
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="$(cat app/VERSION)"
+          if gh release view "v$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "La versión $V ya está publicada. Sube el número en app/VERSION y app/package.json."; exit 1
+          fi
+      - name: Pruebas, paquete y firma
+        env:
+          SRK_SIGNING_KEY: ${{ secrets.SRK_SIGNING_KEY }}
+          NOTAS: ${{ inputs.notas }}
+        run: |
+          [ -n "$SRK_SIGNING_KEY" ] || { echo "Falta el secreto SRK_SIGNING_KEY."; exit 1; }
+          umask 077; printf '%s\n' "$SRK_SIGNING_KEY" > "$RUNNER_TEMP/key.pem"
+          KEYFILE="$RUNNER_TEMP/key.pem" bash tools/package-update.sh "$NOTAS"
+          rm -f "$RUNNER_TEMP/key.pem"
+      - name: Publicar release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTAS: ${{ inputs.notas }}
+        run: |
+          V="$(cat app/VERSION)"; D="dist/v$V"
+          gh release create "v$V" "$D/update.json" "$D/update.json.sig" "$D/app-$V.zip" \
+            --repo "$GITHUB_REPOSITORY" --title "SRK Live $V" --notes "$NOTAS"

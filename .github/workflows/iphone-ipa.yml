@@ -1,0 +1,45 @@
+name: Compilar IPA (iPhone)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Pruebas del motor
+        run: (cd app && node test/run.js)
+
+      - name: Empaquetar el motor para el movil
+        run: node tools/build-phone.mjs
+
+      - name: Compilar (sin firmar; Sideloadly firma al instalar)
+        working-directory: ios
+        run: |
+          xcodebuild -project SRKLive.xcodeproj -scheme SRKLive -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            MARKETING_VERSION="$(cat ../app/VERSION)" SYMROOT="$PWD/build" build
+
+      - name: Crear el .ipa
+        run: |
+          VER="$(cat app/VERSION)"
+          mkdir -p out/Payload
+          cp -R ios/build/Release-iphoneos/SRKLive.app out/Payload/
+          cd out && zip -qry "SRK-Live-$VER.ipa" Payload
+          ls -la
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SRK-Live-iPhone-ipa
+          path: out/*.ipa
+          retention-days: 90

@@ -1,0 +1,26 @@
+{
+  "name": "srk-live",
+  "version": "2.0.0",
+  "description": "Pit wall en directo para karting de alquiler: lee Apex Timing, encuentra los karts buenos y malos y predice tus resultados.",
+  "main": "src/main.js",
+  "scripts": {
+    "test": "node test/run.js",
+    "start": "electron .",
+    "demo": "SRK_DEMO=40 electron ."
+  },
+  "keywords": [],
+  "author": "Soul Racing Kart · Jordi Castillo Esteban",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
+    "pe-library": "^2.0.3",
+    "resedit": "^3.1.1"
+  },
+  "dependencies": {
+    "ws": "^8.23.3"
+  },
+  "productName": "SRK Live",
+  "private": true
+}

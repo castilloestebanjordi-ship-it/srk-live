@@ -1,0 +1,10 @@
+const http = require('http'); const WebSocket = require('ws');
+const { ApexClient } = require('../src/core/apexClient');
+const srv = http.createServer((q, r) => { if (q.url.endsWith('config.js')) { r.end('var configHost = "127.0.0.1";\nvar configPort = 19000;'); } else { r.statusCode = 404; r.end(); } }).listen(18080);
+const wss = new WebSocket.Server({ port: 19002 });
+wss.on('connection', (ws, req) => { console.log('server: conexión, origin=', req.headers.origin); ws.send('init|r|\ntitle2||TEST\ngrid||<tbody></tbody>\n'); setTimeout(() => ws.send('r1c5|tn|1:01.234\n'), 200); });
+const c = new ApexClient('http://127.0.0.1:18080/test/');
+c.on('status', (s, i) => console.log('status', s, i || ''));
+c.on('message', m => console.log('msg', JSON.stringify(m.slice(0, 40))));
+c.start();
+setTimeout(() => { c.stop(); wss.close(); srv.close(); process.exit(0); }, 6000);

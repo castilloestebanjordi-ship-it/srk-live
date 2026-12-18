@@ -1,0 +1,13 @@
+SRK Live · Mac
+==============
+
+1. Arrastra "SRK Live" a la carpeta Applications.
+2. La primera vez: botón derecho sobre la app → Abrir → Abrir.
+   (El programa no está firmado con una cuenta de Apple de pago; esto solo hace falta una vez.)
+
+La app se actualiza sola: cuando haya una versión nueva te avisa arriba y se instala
+con un clic (Ajustes ⚙ → Actualizaciones).
+
+Tus datos (configuración, clasificación y grabaciones de los eventos) se guardan en
+~/Library/Application Support/SRK Live
+y no se tocan al actualizar.
