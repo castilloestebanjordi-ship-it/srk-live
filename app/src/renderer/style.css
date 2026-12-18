@@ -199,7 +199,9 @@ body { overscroll-behavior: none; }
 .actions button { min-width: 2.2rem; }
 
 /* avisos */
-.alerts { display: flex; gap: .5rem; flex: none; overflow-x: auto; padding: .1rem .3rem .2rem; }
+.notices { flex: none; height: 2.3rem; display: flex; align-items: center; gap: .6rem; min-width: 0; overflow: hidden; }
+.alerts { display: flex; align-items: center; gap: .5rem; flex: 1; min-width: 0; height: 100%; overflow-x: auto; overflow-y: hidden; padding: 0 .3rem; scrollbar-width: none; }
+.alerts::-webkit-scrollbar { display: none; }
 .alerts.hidden, .updbar.hidden, .advice.hidden, .sectors.hidden, .pill.hidden { display: none; }
 .alert { flex: none; display: flex; align-items: center; gap: .45rem; white-space: nowrap; font-size: .82rem; padding: .35rem .7rem; border-radius: .3rem; border: 1px solid var(--line2); background: var(--panel); color: var(--mut); }
 .alert b { color: var(--txt); font-weight: 600; }
@@ -211,8 +213,8 @@ body { overscroll-behavior: none; }
 .alert .x { color: var(--dim); cursor: pointer; }
 
 /* barra de actualización */
-.updbar { display: flex; align-items: center; gap: .8rem; flex: none; font-size: .85rem; padding: .5rem .8rem; border-radius: .35rem; border: 1px solid #3a4a6a; background: #16203a; color: #cfe0ff; }
-.updbar .btn { padding: .3rem .7rem; font-size: .8rem; }
+.updbar { display: flex; align-items: center; gap: .8rem; flex: none; margin-left: auto; max-height: 100%; white-space: nowrap; font-size: .85rem; padding: .25rem .4rem .25rem .8rem; border-radius: .35rem; border: 1px solid #3a4a6a; background: #16203a; color: #cfe0ff; }
+.updbar .btn { padding: .2rem .65rem; font-size: .8rem; }
 
 /* consejo de karts */
 .advice { font-size: .8rem; color: var(--mut); border-top: 1px solid var(--line); margin-top: .5rem; padding-top: .5rem; }

@@ -1,5 +1,9 @@
 # SRK Live · cambios
 
+## 2.0.3 — 18/12/2026
+- Los avisos de la sesión y el de nueva versión van en una franja de altura fija encima de los paneles:
+  los tres paneles ya no cambian de tamaño cuando aparece o se cierra un aviso.
+
 ## 2.0.2 — 18/12/2026
 - Aviones y potes: arriba, un resumen siempre a la vista con los números de los aviones (del más rápido al
   menos) y de los potes (del más lento al menos). Tus karts van marcados. Pulsando un número salta a su fila.
