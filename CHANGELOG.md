@@ -1,5 +1,10 @@
 # SRK Live · cambios
 
+## 2.0.5 — 19/12/2026
+- Circuitos con enlace de Apex Timing de la forma www.apex-timing.com/live-timing/<circuito>/index.html
+  (por ejemplo Ariza): ahora se aceptan en el ordenador y en el móvil. El enlace se puede pegar tal cual
+  lo copias del navegador, con index.html, ?… o #….
+
 ## 2.0.4 — 18/12/2026
 - Clasificación de Cataluña: la oficial que llega con cada versión sustituye a la copia local en cuanto es más
   nueva. Antes, después de «Cerrar evento» el ordenador guardaba su propia copia y ya no recibía nunca la

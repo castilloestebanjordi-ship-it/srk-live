@@ -449,10 +449,10 @@ const S = {
   ph_event_info: ['Evento guardado: {n} sesiones', 'Esdeveniment desat: {n} sessions', 'Saved event: {n} sessions'],
   ph_add_circuit: ['Añadir circuito', 'Afegir circuit', 'Add circuit'],
   ph_circuit_name: ['Nombre del circuito', 'Nom del circuit', 'Circuit name'],
-  ph_circuit_url: ['Enlace del live timing (live.apex-timing.com/…)', 'Enllaç del live timing (live.apex-timing.com/…)', 'Live timing link (live.apex-timing.com/…)'],
+  ph_circuit_url: ['Enlace del live timing de Apex Timing (cópialo tal cual del navegador)', 'Enllaç del live timing d\'Apex Timing (copia\'l tal qual del navegador)', 'Apex Timing live timing link (copy it as is from the browser)'],
   ph_add: ['Añadir', 'Afegir', 'Add'],
   ph_remove: ['Quitar', 'Treure', 'Remove'],
-  ph_bad_url: ['El enlace tiene que ser de live.apex-timing.com', 'L\'enllaç ha de ser de live.apex-timing.com', 'The link must be a live.apex-timing.com one'],
+  ph_bad_url: ['El enlace tiene que ser de Apex Timing (live.apex-timing.com/… o apex-timing.com/live-timing/…)', 'L\'enllaç ha de ser d\'Apex Timing (live.apex-timing.com/… o apex-timing.com/live-timing/…)', 'The link must be an Apex Timing one (live.apex-timing.com/… or apex-timing.com/live-timing/…)'],
   normal: ['normal', 'normal', 'normal'],
   waiting_you: ['Esperando a que aparezcas en el live timing<br><span class="s">(se te busca como «{name}»)</span>', 'Esperant que apareguis al live timing<br><span class="s">(se\'t busca com a «{name}»)</span>', 'Waiting for you to appear in the live timing<br><span class="s">(looking for «{name}»)</span>'],
   waiting_start: ['Esperando a que empiece una sesión.<br><span class="s">En cuanto salgas a pista verás aquí tu posición esperada y tus rivales directos.</span>', 'Esperant que comenci una sessió.<br><span class="s">Quan surtis a pista hi veuràs la teva posició esperada i els teus rivals directes.</span>', 'Waiting for a session to start.<br><span class="s">Once you are on track you will see your expected position and your direct rivals.</span>'],
@@ -535,7 +535,7 @@ const S = {
   edit: ['Editar', 'Editar', 'Edit'],
   delete: ['Borrar', 'Esborrar', 'Delete'],
   add_circuit: ['+ Añadir circuito', '+ Afegir circuit', '+ Add circuit'],
-  circuit_help: ['El enlace es la página de Apex Timing del circuito (p. ej. <i>https://live.apex-timing.com/circuitosona/</i>). La app lee de ahí el canal de datos en directo.', 'L\'enllaç és la pàgina d\'Apex Timing del circuit (p. ex. <i>https://live.apex-timing.com/circuitosona/</i>). L\'app hi llegeix el canal de dades en directe.', 'The link is the circuit\'s Apex Timing page (e.g. <i>https://live.apex-timing.com/circuitosona/</i>). The app reads the live data channel from there.'],
+  circuit_help: ['El enlace es la página de Apex Timing del circuito (p. ej. <i>https://live.apex-timing.com/circuitosona/</i> o <i>https://www.apex-timing.com/live-timing/ariza-racing-circuit/index.html</i>); se puede pegar tal cual. La app lee de ahí el canal de datos en directo.', 'L\'enllaç és la pàgina d\'Apex Timing del circuit (p. ex. <i>https://live.apex-timing.com/circuitosona/</i> o <i>https://www.apex-timing.com/live-timing/ariza-racing-circuit/index.html</i>); es pot enganxar tal qual. L\'app hi llegeix el canal de dades en directe.', 'The link is the circuit\'s Apex Timing page (e.g. <i>https://live.apex-timing.com/circuitosona/</i> or <i>https://www.apex-timing.com/live-timing/ariza-racing-circuit/index.html</i>); paste it as is. The app reads the live data channel from there.'],
   name_word: ['Nombre', 'Nom', 'Name'],
   live_link: ['Enlace live timing', 'Enllaç live timing', 'Live timing link'],
   track_image: ['Imagen del trazado', 'Imatge del traçat', 'Track map'],
@@ -1282,6 +1282,47 @@ class ApexState extends EventEmitter {
 module.exports = { ApexState, parseGrid, parseTime, decodeHtml };
 
 };
+mods["apexurl"] = function (module, exports, require) {
+'use strict';
+// Enlaces de live timing de Apex Timing. Hay dos formas y las dos sirven igual (config.js + WebSocket):
+//   https://live.apex-timing.com/<circuito>/                       (Osona, Vendrell…)
+//   https://www.apex-timing.com/live-timing/<circuito>/index.html   (Ariza…)
+// Se acepta el enlace tal como lo copias del navegador (con index.html, ?…, #… o sin https) y se deja en la
+// carpeta del circuito, que es donde está javascript/config.js.
+const RX = [
+  /^(?:https?:\/\/)?(live\.apex-timing\.com)\/([a-z0-9_.-]+)/i,
+  /^(?:https?:\/\/)?((?:www\.)?apex-timing\.com)\/live-timing\/([a-z0-9_.-]+)/i,
+];
+
+function parseLiveUrl(input) {
+  const u = String(input || '').trim().replace(/[#?].*$/, '');
+  for (const rx of RX) {
+    const m = u.match(rx);
+    if (m && !/\.html?$/i.test(m[2])) {
+      const host = m[1].toLowerCase();
+      const slug = m[2].toLowerCase();
+      const base = host === 'live.apex-timing.com'
+        ? `https://live.apex-timing.com/${slug}/`
+        : `https://www.apex-timing.com/live-timing/${slug}/`;
+      return { slug, base };
+    }
+  }
+  return null;
+}
+
+// Carpeta base para pedir config.js. Si no es un enlace de Apex conocido, se usa tal cual (sin el fichero final).
+function liveBase(input) {
+  const p = parseLiveUrl(input);
+  if (p) return p.base;
+  let u = String(input || '').trim().replace(/[#?].*$/, '');
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  u = u.replace(/\/[^/]*\.html?$/i, '/');
+  return u.endsWith('/') ? u : u + '/';
+}
+
+module.exports = { parseLiveUrl, liveBase };
+
+};
 mods["event"] = function (module, exports, require) {
 'use strict';
 // Controlador del evento: une el parser de Apex, el modelo y las reglas del formato.
@@ -1747,7 +1788,7 @@ module.exports = { buildEvent, fmtLap, gridHtml };
 
 };
 const api = { require: req };
-for (const n of ["parse","names","linalg","ranking","formats","i18n","model","predictor","projection","calibrate","apexParser","event","sim"]) Object.assign(api, {}, { [n]: req(n) });
+for (const n of ["parse","names","linalg","ranking","formats","i18n","model","predictor","projection","calibrate","apexParser","apexurl","event","sim"]) Object.assign(api, {}, { [n]: req(n) });
 Object.assign(api, req('event'), req('formats'), req('i18n'));
 if (typeof window !== 'undefined') window.SRK = api;
 if (typeof module !== 'undefined') module.exports = api;

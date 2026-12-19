@@ -79,8 +79,8 @@ async function connect() {
   client = c;
   setChip('wait', t('connecting'));
   try {
-    const base = circuit().url;
-    const js = await bridge.text(base.replace(/\/?$/, '/') + 'javascript/config.js');
+    const base = S.apexurl.liveBase(circuit().url);
+    const js = await bridge.text(base + 'javascript/config.js');
     const host = (js.match(/configHost\s*=\s*["']([^"']+)/) || [])[1] || 'live-data.apex-timing.com';
     const port = +((js.match(/configPort\s*=\s*(\d+)/) || [])[1] || 0);
     if (!port) throw new Error('config.js');
@@ -418,21 +418,19 @@ $('#btnCircuit').onclick = () => {
     saveCfg(); applyStatic(); $('#sheet').classList.add('hidden');
   }, { once: true, capture: true });
 };
-// Un circuito nuevo: basta con el enlace de su live timing (live.apex-timing.com/<nombre>/)
+// Un circuito nuevo: basta con el enlace de su live timing (live.apex-timing.com/<nombre>/ o www.apex-timing.com/live-timing/<nombre>/)
 $('#btnAddCircuit').onclick = () => {
   sheet(t('ph_add_circuit'), `<label class="fld"><span>${esc(t('ph_circuit_name'))}</span><input data-f="name" autocomplete="off"></label>
-    <label class="fld"><span>${esc(t('ph_circuit_url'))}</span><input data-f="url" autocomplete="off" autocapitalize="off" inputmode="url" placeholder="https://live.apex-timing.com/…"></label>
+    <label class="fld"><span>${esc(t('ph_circuit_url'))}</span><input data-f="url" autocomplete="off" autocapitalize="off" inputmode="url" placeholder="Enlace de Apex Timing"></label>
     <div class="s err" data-f="err"></div>
     <button class="btn wide primary" data-f="add">${esc(t('ph_add'))}</button>`, () => {});
   const F = k => $('#sheetBody').querySelector(`[data-f="${k}"]`);
   F('add').onclick = () => {
     const name = F('name').value.trim();
-    let url = F('url').value.trim();
-    if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
-    const m = url.match(/^https?:\/\/live\.apex-timing\.com\/([a-z0-9_-]+)/i);
-    if (!m) { F('err').textContent = t('ph_bad_url'); return; }
-    const slug = m[1].toLowerCase();
-    const c = { id: 'u_' + slug, name: name || slug, url: 'https://live.apex-timing.com/' + slug + '/' };
+    const p = S.apexurl.parseLiveUrl(F('url').value);
+    if (!p) { F('err').textContent = t('ph_bad_url'); return; }
+    const slug = p.slug;
+    const c = { id: 'u_' + slug, name: name || slug, url: p.base };
     cfg.circuits = (cfg.circuits || []).filter(x => x.id !== c.id).concat([c]);
     cfg.circuitId = c.id; saveCfg(); applyStatic(); $('#sheet').classList.add('hidden'); startLive();
   };

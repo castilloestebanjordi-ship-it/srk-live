@@ -1,4 +1,5 @@
 'use strict';
+const { liveBase } = require('./apexurl');
 // Conexión en directo con Apex Timing.
 // 1) De la URL del live timing (p. ej. https://live.apex-timing.com/circuitosona/) se lee javascript/config.js
 //    para saber el host de datos y el puerto (configHost, configPort).
@@ -27,10 +28,7 @@ function getText(url) {
 }
 
 async function resolveConfig(liveUrl) {
-  let u = String(liveUrl || '').trim();
-  if (!/^https?:\/\//.test(u)) u = 'https://' + u;
-  u = u.replace(/#.*$/, '').replace(/\?.*$/, '');
-  if (!u.endsWith('/')) u += '/';
+  const u = liveBase(liveUrl);
   const js = await getText(u + 'javascript/config.js');
   const host = (js.match(/configHost\s*=\s*["']([^"']+)/) || [])[1] || 'live-data.apex-timing.com';
   const port = +((js.match(/configPort\s*=\s*(\d+)/) || [])[1] || 0);

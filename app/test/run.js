@@ -65,6 +65,15 @@ ok(F.goldCount(14) === 7 && F.goldCount(15) === 8, 'corte de Gold (mitad de arri
 ok(F.pointsFor(1) === 40 && F.pointsFor(34) === 1 && F.pointsFor(35) === 0, 'tabla de puntos');
 ok(F.FORMATS.filter(f => f.available).length === 1, 'solo Osona está implementado');
 
+{
+  const { parseLiveUrl, liveBase } = require('../src/core/apexurl');
+  ok(liveBase('https://www.apex-timing.com/live-timing/ariza-racing-circuit/index.html') === 'https://www.apex-timing.com/live-timing/ariza-racing-circuit/', 'enlace de Ariza (www.apex-timing.com/live-timing/…/index.html)');
+  ok(liveBase('www.apex-timing.com/live-timing/ariza-racing-circuit') === 'https://www.apex-timing.com/live-timing/ariza-racing-circuit/', 'enlace de Ariza sin https ni barra');
+  ok(liveBase('https://live.apex-timing.com/circuitosona/') === 'https://live.apex-timing.com/circuitosona/', 'enlace de Osona igual que siempre');
+  ok(liveBase('live.apex-timing.com/karting-vendrell/index.html?x=1#y') === 'https://live.apex-timing.com/karting-vendrell/', 'enlace con index.html, ?… y #…');
+  ok(parseLiveUrl('https://www.google.com/') === null && parseLiveUrl('https://live.apex-timing.com/index.html') === null, 'enlaces que no son de un circuito de Apex se rechazan');
+}
+
 // ---------- 4. modelo: recuperar el efecto real de cada kart ----------
 group('Modelo de karts y pilotos');
 const { Ranking } = require('../src/core/ranking');

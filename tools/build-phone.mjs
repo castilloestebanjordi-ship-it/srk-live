@@ -7,7 +7,7 @@ import { fileURLToPath } from 'url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CORE = join(ROOT, 'app', 'src', 'core');
 // Solo los módulos de cálculo puro: nada de ficheros, red ni ventanas.
-const MODS = ['parse', 'names', 'linalg', 'ranking', 'formats', 'i18n', 'model', 'predictor', 'projection', 'calibrate', 'apexParser', 'event', 'sim'];
+const MODS = ['parse', 'names', 'linalg', 'ranking', 'formats', 'i18n', 'model', 'predictor', 'projection', 'calibrate', 'apexParser', 'apexurl', 'event', 'sim'];
 
 const EVENTS = `
 // 'events' de Node, lo justo para el navegador

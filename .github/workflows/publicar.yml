@@ -3,11 +3,13 @@ name: Publicar actualización (fuente Jordi)
 # Botón "Run workflow" en la pestaña Actions. Publica la versión de app/VERSION como release de este
 # proyecto, firmada con la clave de Jordi (secreto SRK_SIGNING_KEY). Las copias instaladas la ven solas.
 on:
+  push:
+    tags: ['v*']          # subir una etiqueta vX.Y.Z también publica (las notas salen de CHANGELOG.md)
   workflow_dispatch:
     inputs:
       notas:
         description: "Qué hay nuevo en esta versión"
-        required: true
+        required: false
 
 permissions:
   contents: write
@@ -20,6 +22,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Notas de la versión
+        env:
+          NOTAS_IN: ${{ inputs.notas }}
+        run: |
+          V="$(cat app/VERSION)"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v$V" ]; then
+            echo "La etiqueta ${GITHUB_REF_NAME} no coincide con app/VERSION ($V)."; exit 1
+          fi
+          if [ -n "$NOTAS_IN" ]; then N="$NOTAS_IN"
+          else N="$(awk -v v="## $V" 'index($0,v)==1{f=1;next} /^## /{if(f)exit} f' CHANGELOG.md | sed '/^$/d')"; fi
+          [ -n "$N" ] || N="SRK Live $V"
+          { echo "NOTAS<<EOF_NOTAS"; echo "$N"; echo "EOF_NOTAS"; } >> "$GITHUB_ENV"
       - name: Comprobar que la versión no está publicada
         env:
           GH_TOKEN: ${{ github.token }}
@@ -31,7 +45,6 @@ jobs:
       - name: Pruebas, paquete y firma
         env:
           SRK_SIGNING_KEY: ${{ secrets.SRK_SIGNING_KEY }}
-          NOTAS: ${{ inputs.notas }}
         run: |
           [ -n "$SRK_SIGNING_KEY" ] || { echo "Falta el secreto SRK_SIGNING_KEY."; exit 1; }
           umask 077; printf '%s\n' "$SRK_SIGNING_KEY" > "$RUNNER_TEMP/key.pem"
@@ -40,7 +53,6 @@ jobs:
       - name: Publicar release
         env:
           GH_TOKEN: ${{ github.token }}
-          NOTAS: ${{ inputs.notas }}
         run: |
           V="$(cat app/VERSION)"; D="dist/v$V"
           gh release create "v$V" "$D/update.json" "$D/update.json.sig" "$D/app-$V.zip" \
