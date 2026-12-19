@@ -193,6 +193,15 @@ group('Resistencia');
     ok(P.pitClosedNow(P.raceStart() + 115 * 60e3) && !P.pitClosedNow(P.raceStart() + 100 * 60e3), 'resistencia: ventana de box cerrado');
     ok(an.advice.longLeft === 1, 'resistencia: cuenta la parada larga pendiente');
   }
+  {
+    const { EnduranceController: EC } = require('../src/core/enduranceLive');
+    const G = new EC({});
+    G.apex.colByType = { gap: 'g', int: 'i' };
+    const mk = (rank, kart, gap, iv) => ({ data: { rank, kart }, cells: { g: { val: gap }, i: { val: iv } } });
+    G.apex.rows = { a: mk(1, 29, 'Vuelta 66', ''), b: mk(2, 13, '1 Vuelta', '1 Vuelta'), c: mk(3, 23, '37.517', '37.517'), d: mk(4, 17, '47.513', '9.996'), e: mk(5, 12, '2 Vueltas', '47.983') };
+    const gg = G.gapsToLeader(100);
+    ok(gg['13'] === 100 && Math.abs(gg['17'] - 147.513) < 1e-6 && gg['12'] === 200 && gg['17'] > gg['13'], 'resistencia: el gap del live timing va por grupos de vueltas', JSON.stringify(gg));
+  }
   E1.setKart('1', '12'); ok(E1.analyze(s1.end, '1').teams.find(t => t.id === '1').printed === '12', 'resistencia: kart identificado a mano');
   ok(E1.equalizedGap('1', '2', 10, 30).raw === 20, 'pit equalizer: distancia con la columna Gap');
   // nada de karts de otros eventos: todo empieza en 0

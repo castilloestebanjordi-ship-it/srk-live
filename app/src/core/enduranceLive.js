@@ -144,28 +144,32 @@ class EnduranceController extends EventEmitter {
   // Distancia al líder de cada equipo en segundos, con la columna Gap del live timing
   // ("24.043", "1 Vuelta", "2 Vueltas"; el líder pone "Vuelta 81").
   gapsToLeader(lapRef) {
-    const out = {}, col = this.apex.colByType.gap;
-    // reserva: con los pasos por meta, contra el líder actual al pasar por la misma vuelta
-    let leadTm = null;
-    for (const [rid, row] of Object.entries(this.apex.rows)) if ((row.data.rank || 0) === 1) { const id = this._teamOf(rid); leadTm = id != null && this.engine.teams[id]; }
-    const byCross = id => {
-      const tm = this.engine.teams[id]; if (!tm || !leadTm || !tm.crossings.length || !leadTm.crossings.length) return null;
-      const n = Math.min(tm.crossings.length, leadTm.crossings.length);
-      return Math.max(0, (tm.crossings[n - 1] - leadTm.crossings[n - 1]) / 1000 + (leadTm.crossings.length - n) * (lapRef || 60));
-    };
-    for (const [rid, row] of Object.entries(this.apex.rows)) {
-      const id = this._teamOf(rid); if (id == null) continue;
-      if ((row.data.rank || 0) !== 1 && /^(vuelta|lap|tour|volta)\s*\d+/i.test(String((col && row.cells[col] && row.cells[col].val) || this.lastGap[id] || '').trim())) {
-        const g = byCross(id); if (g != null) { out[id] = g; continue; }
+    // El Gap del live timing va por grupos de vueltas: el primero doblado pone «1 Vuelta» y los que le siguen
+    // ponen los segundos que llevan con ESE coche, no con el líder (y así con «2 Vueltas», …). Se recorre la
+    // clasificación en orden: distancia = vueltas del grupo × vuelta media + segundos dentro del grupo.
+    // Las celdas que el live timing vacía un momento se rellenan con el último valor, o con el intervalo.
+    const L = lapRef || 60, out = {}, col = this.apex.colByType.gap, ci = this.apex.colByType.int;
+    const secs = raw => { const m = String(raw || '').trim().match(/^\+?(?:(\d+):)?(\d+(?:[.,]\d+)?)$/); return m ? (+m[1] || 0) * 60 + parseFloat(m[2].replace(',', '.')) : null; };
+    const rows = Object.entries(this.apex.rows).map(([rid, row]) => ({ rid, row, id: this._teamOf(rid) }))
+      .filter(x => x.id != null).sort((a, b) => (a.row.data.rank || 999) - (b.row.data.rank || 999));
+    let group = 0, prev = 0, first = true;
+    for (const { row, id } of rows) {
+      const cell = col && row.cells[col] ? String(row.cells[col].val || '').trim() : '';
+      const raw = cell || this.lastGap[id] || '';
+      let g = null;
+      if (first) { g = 0; group = 0; }
+      else {
+        const laps = raw.match(/^(\d+)\s*(vueltas?|laps?|tours?|voltes?)/i);
+        const sec = secs(raw);
+        if (laps) { group = +laps[1]; g = group * L; }
+        else if (sec != null && !/^(vuelta|lap|tour|volta)/i.test(raw)) g = group * L + sec;
+        if (g == null || g < prev) {
+          // sin dato fiable: el de delante más el intervalo
+          const iv = ci && row.cells[ci] ? secs(row.cells[ci].val) : null;
+          g = Math.max(prev, prev + (iv != null ? iv : 0));
+        }
       }
-      // el live timing vacía la celda un momento (al pasar por meta o entrar en box): se usa la última buena
-      const raw = (col && row.cells[col] ? String(row.cells[col].val || '').trim() : '') || this.lastGap[id] || '';
-      if ((row.data.rank || 0) === 1 || /^(vuelta|lap|tour|volta)\s*\d+/i.test(raw)) { out[id] = 0; continue; }
-      const laps = raw.match(/^(\d+)\s*(vueltas?|laps?|tours?|voltes?)/i);
-      if (laps) { out[id] = +laps[1] * (lapRef || 60); continue; }
-      const m = raw.match(/^(?:(\d+):)?(\d+(?:[.,]\d+)?)$/);
-      if (m) out[id] = (+m[1] || 0) * 60 + parseFloat(m[2].replace(',', '.'));
-      else if (row.data.gapS != null) out[id] = row.data.gapS;
+      out[id] = g; prev = g; first = false;
     }
     return out;
   }
