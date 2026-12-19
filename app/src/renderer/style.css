@@ -342,7 +342,7 @@ label.chk { display: flex; align-items: center; gap: .4rem; color: var(--mut); f
 .etable.live th { font-size: .62rem; letter-spacing: .04em; }
 .etable.live td.nm { max-width: none; }
 .etable.live col.c-pos { width: 24px; } .etable.live col.c-no { width: 28px; }
-.etable.live col.c-lap { width: 50px; } .etable.live col.c-gap { width: 62px; } .etable.live col.c-n { width: 34px; }
+.etable.live col.c-lap { width: 60px; } .etable.live col.c-gap { width: 54px; } .etable.live col.c-n { width: 34px; }
 .etable.live col.c-k { width: 44px; } .etable.live col.c-st { width: 42px; } .etable.live col.c-tb { width: 64px; }
 .etable.live td.tb { display: table-cell; text-align: right; white-space: nowrap; overflow: visible; }
 .btn.mini { display: inline-block; height: auto; min-height: 0; line-height: 1.25; padding: 0 .3rem; font-size: .64rem; min-width: 0; margin-left: .12rem; vertical-align: middle; }
