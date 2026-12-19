@@ -1,5 +1,10 @@
 # SRK Live · cambios
 
+## 2.1.4 — 19/12/2026
+- Pit equalizer: el gap del live timing va por grupos de vueltas (los segundos son con el primer doblado de
+  su grupo, no con el líder). Antes podía poner delante a un equipo que iba detrás con las mismas paradas.
+- Reloj de carrera y ventana de box cerrado con la hora de salida sacada de la cuenta atrás.
+
 ## 2.1.3 — 19/12/2026
 - Resistencia: al empezar la carrera los stints y las paradas vuelven a cero (antes seguían desde la
   clasificación y podía salir un «PARA YA» falso).
