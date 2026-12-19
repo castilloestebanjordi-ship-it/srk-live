@@ -1,5 +1,13 @@
 # SRK Live · cambios
 
+## 2.1.3 — 19/12/2026
+- Resistencia: al empezar la carrera los stints y las paradas vuelven a cero (antes seguían desde la
+  clasificación y podía salir un «PARA YA» falso).
+- Una ficha por cada equipo tuyo, con piloto actual, cronómetro en box y aviso si vas justo de paradas.
+- Pit equalizer como botón SÍ/NO para toda la tabla (todos o solo tuyos y rivales).
+- Parada larga (cambio de sentido) y ventana de box cerrado en Evento; reloj de carrera.
+- Gaps sin huecos cuando el live timing vacía la casilla; vueltas falsas del pit lane descartadas.
+
 ## 2.1.2 — 19/12/2026
 - Resistencia: la tabla de la derecha cabe a lo ancho sin desplazarse (columnas estrechas, nombre con «…»,
   botones M / R / #).
