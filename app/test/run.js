@@ -63,7 +63,7 @@ ok(cl('X', 'PREFINAL GRUP 2').type === 'PF' && cl('X', 'PREFINAL GRUP 2').group 
 ok(cl('X', 'FINAL 2 SILVER').type === 'F2' && cl('X', 'FINAL 2 SILVER').tier === 'silver', 'Final 2 Silver');
 ok(F.goldCount(14) === 7 && F.goldCount(15) === 8, 'corte de Gold (mitad de arriba)');
 ok(F.pointsFor(1) === 40 && F.pointsFor(34) === 1 && F.pointsFor(35) === 0, 'tabla de puntos');
-ok(F.FORMATS.filter(f => f.available).length === 1, 'solo Osona está implementado');
+ok(F.FORMATS.filter(f => f.available).map(f => f.id).join(',') === 'osona_sprint,resistencia', 'implementados: Osona y resistencia');
 
 {
   const { parseLiveUrl, liveBase } = require('../src/core/apexurl');
@@ -151,6 +151,48 @@ rk2.removeEvent('ev_test');
 ok(Math.abs(rk2.position('JORDI CASTILLO').puesto - before.puesto) <= 2, 'quitar el evento deja la clasificación como estaba');
 
 // ---------- 8. idiomas ----------
+group('Resistencia');
+{
+  const { EnduranceEngine } = require('../src/core/endurance');
+  const { simulateEndurance, feedEngine } = require('../src/core/endsim');
+  const { EnduranceController, sessionKind, cleanDriver } = require('../src/core/enduranceLive');
+  const corr = (a, b) => { const n = a.length, ma = a.reduce((x, y) => x + y) / n, mb = b.reduce((x, y) => x + y) / n; let s = 0, sa = 0, sb = 0; for (let i = 0; i < n; i++) { s += (a[i] - ma) * (b[i] - mb); sa += (a[i] - ma) ** 2; sb += (b[i] - mb) ** 2; } return s / Math.sqrt(sa * sb); };
+  const score = (E, sim) => { const a = E.analyze(sim.end, '1'); const e = [], tr = []; for (const t of a.teams) { e.push(t.eff); tr.push(sim.q[sim.teams.find(x => x.id === t.id).kart]); } return { a, c: corr(e, tr) }; };
+  // box de una sola fila: entran y salen en orden, se sabe qué kart lleva cada uno
+  const s1 = simulateEndurance({ seed: 3, cols: 1 });
+  const E1 = new EnduranceEngine({ nKarts: 20, cols: 1, rows: 5 }); feedEngine(E1, s1);
+  const r1 = score(E1, s1);
+  ok(r1.c > 0.85, `resistencia, box en fila: sabe qué kart lleva cada equipo (corr ${r1.c.toFixed(2)})`);
+  ok(E1.stints.length === s1.teams.length * 6 && Object.values(E1.teams).every(t => t.stops === 5), 'resistencia: cuenta stints y paradas');
+  // tres columnas apuntando la bola de cada parada
+  const s3 = simulateEndurance({ seed: 3, cols: 3 });
+  const E3 = new EnduranceEngine({ nKarts: 20, cols: 3, rows: 2 }); feedEngine(E3, s3);
+  const cnt = {}; for (const e of E3.events) if (e.type === 'swap') { const tm = s3.teams.find(x => x.id === e.team); cnt[e.team] = cnt[e.team] || 0; E3.manual.column.push({ team: e.team, col: tm.draws[cnt[e.team]++], stopNo: e.stopNo }); }
+  E3.chains = null; E3._rebuild();
+  const r3 = score(E3, s3);
+  ok(r3.c > 0.8, `resistencia, 3 columnas con las bolas apuntadas (corr ${r3.c.toFixed(2)})`);
+  ok(r3.a.box.length === 3 && r3.a.advice && ['stop', 'wait', 'neutral', 'too_early', 'must_stop', 'in_pit'].includes(r3.a.advice.verdict), 'resistencia: box por columnas y semáforo de parar');
+  // identificar un kart a mano: el número pintado queda asociado al equipo
+  E1.setKart('1', '12'); ok(E1.analyze(s1.end, '1').teams.find(t => t.id === '1').printed === '12', 'resistencia: kart identificado a mano');
+  ok(E1.equalizedGap('1', '2', 10, 30).raw === 20, 'pit equalizer: distancia con la columna Gap');
+  // nada de karts de otros eventos: todo empieza en 0
+  ok(new EnduranceEngine({}).manual.kart.length === 0 && Object.keys(new EnduranceEngine({}).manual.printedEff).length === 0, 'resistencia: sin karts de otros eventos');
+  ok(sessionKind({ title2: 'FP1' }, 'p') === 'practice' && sessionKind({ title2: 'Clasificación' }, 'r') === 'qualy' && sessionKind({ title1: '2HORAS AMATEUR', title2: 'Final' }, 'r') === 'race', 'resistencia: tipo de sesión por el título');
+  ok(cleanDriver('MATÍAS GARCÍA [0:42]') === 'MATÍAS GARCÍA', 'resistencia: nombre del piloto sin el tiempo');
+  // live timing: entra y sale de box por la columna de estado
+  const C = new EnduranceController({ myTeams: ['32'] });
+  const grid = '<tbody><tr data-id="r0" class="head"><td data-id="c1" data-type="sta"></td><td data-id="c2" data-type="rk">Clasif.</td><td data-id="c3" data-type="no">Kart</td><td data-id="c4" data-type="dr">Equipo</td><td data-id="c5" data-type="llp">Última</td><td data-id="c6" data-type="gap">Gap</td><td data-id="c7" data-type="pit">Pits</td></tr>' +
+    '<tr data-id="r1"><td data-id="r1c1"></td><td data-id="r1c2">1</td><td data-id="r1c3">32</td><td data-id="r1c4">KARTING NOW</td><td data-id="r1c5"></td><td data-id="r1c6"></td><td data-id="r1c7">0</td></tr>' +
+    '<tr data-id="r2"><td data-id="r2c1"></td><td data-id="r2c2">2</td><td data-id="r2c3">27</td><td data-id="r2c4">OTRO</td><td data-id="r2c5"></td><td data-id="r2c6">3.2</td><td data-id="r2c7">0</td></tr></tbody>';
+  C.feed('init|r|\ntitle1||4H\ntitle2||Carrera\ngrid||' + grid, 1000);
+  C.feed('r1c4|drteam|ANA PÉREZ [0:10]\nr1c5|tn|45.100', 46000);
+  C.feed('r1c1|si|\nr1c7|in|1', 60000);
+  C.feed('r1c1|so|', 160000);
+  const tm = C.engine.teams['32'];
+  ok(tm && tm.stops === 1 && !tm.inPit && C.engine.stints.filter(s => s.team === '32').length === 2, 'resistencia: paradas leídas del live timing (si / so)');
+  ok(C.engine.stints.find(s => s.team === '32').laps.some(l => l.driver === 'ANA PÉREZ'), 'resistencia: piloto de cada vuelta');
+}
+
 group('Idiomas');
 const i18n = require('../src/core/i18n');
 ok(i18n.KEYS.every(k => i18n.S[k].length === 3 && i18n.S[k].every(x => x && x.length)), 'los ' + i18n.KEYS.length + ' textos están en los tres idiomas');

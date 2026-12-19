@@ -1,5 +1,18 @@
 # SRK Live · cambios
 
+## Próxima versión (sin publicar todavía)
+- Modo resistencia (formato «Resistencia por equipos»), en el ordenador:
+  - Entrenos libres: mide cada kart por su número pintado.
+  - Clasificación y carrera: stints por dorsal, paradas leídas del live timing (entrada/salida de box y
+    contador de paradas) y piloto de cada vuelta.
+  - Sigue qué kart físico lleva cada equipo y qué hay en cada hueco del box, con el sorteo de columna
+    (sales con el primero de la columna que te toca y dejas el tuyo al final).
+  - Pantalla: aviones/normales/potes en pista y en box, el box dibujado por columnas, tu stint con mínimo
+    y máximo, semáforo de parar, equipos propios y rivales, y pit equalizer.
+  - Identificar a mano: número pintado del kart de un equipo y bola/columna de su última parada.
+  - Exporta los stints y paradas en CSV.
+- Ritmo: una vuelta absurda (p. ej. 4 s por un corte de cronometraje) ya no se toma como la mejor de la sesión.
+
 ## 2.0.6 — 19/12/2026
 - Igual que la 2.0.5 (enlaces de Ariza). La 2.0.5 salió con las notas vacías y su update.json no era JSON
   válido, así que las apps no la podían ver. Arreglado: las notas se pasan sin riesgo y, antes de firmar,

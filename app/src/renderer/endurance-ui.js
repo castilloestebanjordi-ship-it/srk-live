@@ -1,0 +1,137 @@
+'use strict';
+// Pantalla del modo resistencia. Todo el cálculo está en core/endurance*.js; aquí solo se pinta.
+// Tres columnas: el box y la pista (lo más visual), tu stint con el semáforo de parar, y los equipos
+// (tuyos, rivales y pit equalizer) con los karts medidos en entrenos.
+const { t } = require('../core/i18n');
+
+const COLS3 = [['#d9434b', 'end_col_red'], ['#e0b43a', 'end_col_yellow'], ['#2fb36b', 'end_col_green']];
+function colName(j, n) { return n === 3 ? t(COLS3[j][1]) : t('end_col_n', { n: j + 1 }); }
+function colColor(j, n) { return n === 3 ? COLS3[j][0] : '#5b8def'; }
+const pct = x => Math.round((x || 0) * 100) + ' %';
+const mmss = s => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+function catOf(q) { return q.pAvion > 0.5 ? 'avion' : q.pPote > 0.5 ? 'pote' : 'neutro'; }
+
+function renderEndurance(v, h) {
+  const { $, esc, sgn, n2 } = h;
+  const end = h.cfgEnd();
+  const mine = new Set((end.myTeams || []).map(String)), riv = new Set((end.rivals || []).map(String));
+  // ----- avisos de configuración -----
+  const need = !end.nKarts;
+  $('#endSetup').classList.toggle('hidden', !need);
+  if (need) $('#endSetup').innerHTML = `<span>${t('end_setup_needed')}</span><button class="btn primary" id="endSetupBtn">${t('end_setup')}</button>`;
+  if (!v || !v.started) {
+    $('#endBox').innerHTML = `<div class="empty">${t('end_waiting')}</div>`;
+    $('#endMe').innerHTML = ''; $('#endTeams').innerHTML = '';
+    renderPractice(v, h);
+    return;
+  }
+  // ----- 1) pista y box -----
+  const C = (v.cfg && v.cfg.cols) || v.box.length || 1;
+  const cnt = (o, k) => Math.round(o[k]);
+  const neu = o => Math.max(0, o.total - cnt(o, 'avion') - cnt(o, 'pote'));
+  const bar = (o, label) => `<div class="ebar"><div class="ebar-h">${label}<span>${o.total}</span></div>
+    <div class="ebar-row"><span class="eb avion" style="flex:${cnt(o, 'avion') || 0.001}">${cnt(o, 'avion')}</span><span class="eb neutro" style="flex:${neu(o) || 0.001}">${neu(o)}</span><span class="eb pote" style="flex:${cnt(o, 'pote') || 0.001}">${cnt(o, 'pote')}</span></div></div>`;
+  const maxRows = Math.max(1, ...v.box.map(c => c.length));
+  let grid = `<div class="egrid" style="grid-template-columns:repeat(${C},1fr)">`;
+  for (let j = 0; j < C; j++) grid += `<div class="ecolh" style="border-color:${colColor(j, C)}">${esc(colName(j, C))}</div>`;
+  for (let r = 0; r < maxRows; r++) for (let j = 0; j < C; j++) {
+    const q = v.box[j] && v.box[j][r];
+    grid += q ? `<div class="eslot ${q.cat} ${r === 0 ? 'front' : ''}" title="${t('end_slot_tip', { a: pct(q.pAvion), p: pct(q.pPote) })}">
+        <div class="es-v">${sgn(q.eff, 2)}</div><div class="es-p"><span class="fast">${pct(q.pAvion)}</span> · <span class="slow">${pct(q.pPote)}</span></div></div>`
+      : `<div class="eslot empty"></div>`;
+  }
+  grid += '</div>';
+  $('#endBox').innerHTML = bar(v.onTrack, t('end_on_track')) + bar(v.inBox, t('end_in_box')) +
+    `<div class="mini-h" style="margin-top:.9rem">${t('end_box_layout')}</div>` + grid +
+    `<div class="note">${t('end_box_note')}</div>`;
+  // ----- 2) tu stint -----
+  const my = (end.myTeams || [])[0];
+  const me = my != null && v.teams.find(x => x.id === String(my));
+  const a = v.advice;
+  if (!me) $('#endMe').innerHTML = `<div class="empty">${t('end_pick_team')}</div>`;
+  else {
+    const V = a ? a.verdict : 'neutral';
+    const vt = { stop: t('end_v_stop'), wait: t('end_v_wait'), neutral: t('end_v_neutral'), too_early: t('end_v_early'), must_stop: t('end_v_must'), in_pit: t('end_v_pit') }[V];
+    const col = { stop: 'go', must_stop: 'go', wait: 'hold', too_early: 'hold', neutral: 'mid', in_pit: 'mid' }[V];
+    const span = a ? a.stintMax : 1, pos = a ? Math.min(1, a.stintSec / span) : 0, minP = a ? a.stintMin / span : 0;
+    $('#endMe').innerHTML = `
+      <div class="eteam">#${esc(me.id)} · ${esc(me.name)}</div>
+      <div class="light ${col}">${esc(vt)}</div>
+      <div class="estint"><div class="es-h">${t('end_stint')}<b>${mmss(a && a.stintSec)}</b></div>
+        <div class="es-bar"><div class="es-min" style="left:${minP * 100}%"></div><div class="es-now" style="width:${pos * 100}%"></div></div>
+        <div class="es-l"><span>${t('end_min', { m: mmss(a && a.stintMin) })}</span><span>${t('end_max', { m: mmss(a && a.stintMax) })}</span></div></div>
+      <div class="row2">
+        <div class="mini"><div class="mini-h">${t('end_my_kart')}</div><div class="mini-v ${me.cat}">${sgn(me.eff, 2)}</div><div class="mini-s">${t({ avion: 'cat_avion', pote: 'cat_pote', neutro: 'cat_neutro' }[me.cat])}${me.printed ? ' · ' + t('end_printed', { n: esc(me.printed) }) : ''}</div></div>
+        <div class="mini"><div class="mini-h">${t('end_if_stop')}</div><div class="mini-v ${a && a.gain < -0.05 ? 'avion' : a && a.gain > 0.05 ? 'pote' : ''}">${sgn(a && a.gain, 2)}</div><div class="mini-s">${t('end_if_stop_sub', { a: pct(a && a.pAvion), p: pct(a && a.pPote) })}</div></div>
+        <div class="mini"><div class="mini-h">${t('end_stops')}</div><div class="mini-v">${me.stops}</div><div class="mini-s">${t('end_stops_left', { n: a ? a.stopsLeft : '—' })}</div></div>
+      </div>
+      <div class="note">${t('end_gain_note')}</div>`;
+  }
+  // ----- 3) equipos -----
+  const eq = {}; for (const e of v.equalizer || []) eq[e.team] = e;
+  const rows = v.teams.slice().sort((x, y) => (mine.has(y.id) - mine.has(x.id)) || (riv.has(y.id) - riv.has(x.id)) || ((+x.id || 0) - (+y.id || 0)));
+  $('#endTeams').innerHTML = `<table class="etable"><thead><tr><th>${t('end_th_no')}</th><th>${t('end_th_team')}</th><th>${t('end_th_kart')}</th><th>${t('end_th_stint')}</th><th>${t('end_th_stops')}</th><th>${t('end_th_eq')}</th><th></th></tr></thead><tbody>` +
+    rows.map(x => {
+      const e = eq[x.id];
+      const tag = mine.has(x.id) ? 'mine' : riv.has(x.id) ? 'rival' : '';
+      return `<tr class="${tag} ${x.inPit ? 'inpit' : ''}" data-team="${esc(x.id)}">
+        <td>${esc(x.id)}</td><td class="nm">${esc(x.name)}${x.inPit ? ` <span class="pill">${t('end_in_pit')}</span>` : ''}</td>
+        <td class="${x.cat}">${sgn(x.eff, 2)}${x.printed ? ` <small>#${esc(x.printed)}</small>` : ''}</td>
+        <td>${x.inPit ? '—' : mmss(x.stintSec)}</td><td>${x.stops}</td>
+        <td>${e && e.equalized != null ? `<b class="${e.equalized >= 0 ? 'avion' : 'pote'}">${sgn(e.equalized, 1)} s</b><small> (${sgn(e.raw, 1)})</small>` : ''}</td>
+        <td><button class="btn tiny" data-id-team="${esc(x.id)}">${t('end_identify')}</button></td></tr>`;
+    }).join('') + '</tbody></table>' +
+    `<div class="note">${t('end_eq_note', { s: n2(v.stopCost, 0) })}</div>`;
+  renderPractice(v, h);
+}
+
+function renderPractice(v, h) {
+  const { $, esc, sgn } = h;
+  const ks = (v && v.practice) || [];
+  $('#endPractice').innerHTML = ks.length
+    ? `<div class="pk">${ks.map(k => `<span class="pkk ${k.label || ''}">#${esc(k.kart)} <b>${sgn(k.eff, 2)}</b></span>`).join('')}</div>`
+    : `<div class="empty small">${t('end_no_practice')}</div>`;
+}
+
+// Formulario de la resistencia (karts, box, paradas, stints, equipos)
+function enduranceForm(end, esc) {
+  const v = (k, d) => end[k] != null ? end[k] : d;
+  return `<label>${t('end_f_karts')}</label><input id="eK" type="number" min="2" value="${esc(v('nKarts', ''))}" placeholder="${t('end_f_karts_ph')}">
+    <label>${t('end_f_cols')}</label><input id="eC" type="number" min="1" max="8" value="${esc(v('cols', 3))}">
+    <label>${t('end_f_rows')}</label><input id="eR" type="number" min="1" max="8" value="${esc(v('rows', 1))}">
+    <label>${t('end_f_pit')}</label><input id="eP" value="${esc(v('pitMin', 90))}">
+    <label>${t('end_f_smin')}</label><input id="eS1" type="number" value="${esc(v('stintMinMin', 15))}">
+    <label>${t('end_f_smax')}</label><input id="eS2" type="number" value="${esc(v('stintMaxMin', 45))}">
+    <label>${t('end_f_stops')}</label><input id="eN" type="number" value="${esc(v('stops', 5))}">
+    <label>${t('end_f_mine')}</label><input id="eM" value="${esc((end.myTeams || []).join(', '))}" placeholder="${t('end_f_mine_ph')}">
+    <label>${t('end_f_rivals')}</label><input id="eV" value="${esc((end.rivals || []).join(', '))}" placeholder="${t('end_f_rivals_ph')}">
+    <label></label><div class="help">${t('end_f_help')}</div>`;
+}
+function readEnduranceForm(b) {
+  const num = (id, d) => { const x = parseFloat(String(b.querySelector(id).value).replace(',', '.')); return isNaN(x) ? d : x; };
+  const list = id => String(b.querySelector(id).value).split(/[\s,;]+/).map(s => s.trim()).filter(Boolean);
+  const pit = String(b.querySelector('#eP').value).trim();
+  const pitS = /:/.test(pit) ? pit.split(':').reduce((a, x) => a * 60 + (+x || 0), 0) : (parseFloat(pit) || 90);
+  return {
+    nKarts: num('#eK', 0) || 0, cols: Math.max(1, Math.round(num('#eC', 3))), rows: Math.max(1, Math.round(num('#eR', 1))),
+    pitMin: pitS, stintMinMin: num('#eS1', 15), stintMaxMin: num('#eS2', 45), stops: Math.round(num('#eN', 5)),
+    myTeams: list('#eM'), rivals: list('#eV'),
+  };
+}
+function engineOpts(end) {
+  return { nKarts: end.nKarts || 0, cols: end.cols || 3, rows: end.rows || 1, pitMin: end.pitMin || 90,
+    stintMin: (end.stintMinMin || 15) * 60, stintMax: (end.stintMaxMin || 45) * 60, stops: end.stops != null ? end.stops : 5 };
+}
+// Identificar a mano el kart de un equipo o la columna que sacó
+function identifyForm(team, C, esc) {
+  const opts = Array.from({ length: C }, (_, j) => `<option value="${j}">${esc(colName(j, C))}</option>`).join('');
+  return `<h3>${t('end_identify')} · #${esc(team.id)} ${esc(team.name)}</h3>
+    <p class="help">${t('end_identify_help')}</p>
+    <div class="form">
+      <label>${t('end_printed_now')}</label><input id="iK" placeholder="${t('end_printed_ph')}">
+      <label>${t('end_col_drawn')}</label><select id="iC"><option value="">—</option>${opts}</select>
+    </div>`;
+}
+
+module.exports = { renderEndurance, enduranceForm, readEnduranceForm, engineOpts, identifyForm, colName };

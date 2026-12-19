@@ -9,6 +9,8 @@ const P = ipcRenderer.sendSync('paths');
 if (P.bundledDir) process.env.SRK_BUNDLED = P.bundledDir;
 const { Ranking, pickRankingData } = require('../core/ranking');
 const { EventController } = require('../core/event');
+const { EnduranceController } = require('../core/enduranceLive');
+const EUI = require('./endurance-ui');
 const { ApexClient } = require('../core/apexClient');
 const { FORMATS, sessionLabel } = require('../core/formats');
 const { buildEvent } = require('../core/sim');
@@ -63,8 +65,19 @@ let recStream = null, dismissed = new Set(), notified = new Set(), upd = null, u
 const circuit = () => cfg.circuits.find(c => c.id === cfg.circuitId) || cfg.circuits[0];
 const today = () => new Date().toISOString().slice(0, 10);
 const formatAvailable = () => (FORMATS.find(f => f.id === cfg.format) || {}).available;
+const isEndurance = () => cfg.format === 'resistencia';
+const cfgEnd = () => (cfg.end = cfg.end || { cols: 3, rows: 1, pitMin: 90, stintMinMin: 15, stintMaxMin: 45, stops: 5, myTeams: [], rivals: [] });
 
 function newController() {
+  document.body.classList.toggle('mode-end', isEndurance());
+  if (isEndurance()) {
+    const e = cfgEnd();
+    ctl = new EnduranceController({ myTeams: e.myTeams, rivals: e.rivals, engine: EUI.engineOpts(e) });
+    ctl.endurance = true;
+    ctl.on('session', () => { dirty = true; });
+    dirty = true;
+    return;
+  }
   ctl = new EventController(ranking, { myName: cfg.myName, format: cfg.format, myKarts: cfg.myKarts });
   ctl.on('session', () => { dirty = true; });
   ctl.on('alert', () => { dirty = true; });
@@ -101,6 +114,7 @@ function connectLive() {
     if (lines.length) toast(t('recovered', { n: lines.length }));
     const ov = (cfg.overrides || {})[path.basename(recFile)] || {};
     for (const [k, p] of Object.entries(ov)) ctl.setSessionOverride(k, p);
+    if (ctl.endurance) ctl.applyManual(((cfg.endManual || {})[path.basename(recFile)]) || []);
   }
   recStream = fs.createWriteStream(recFile, { flags: 'a' });
   recStream.on('error', e => console.error('grabación:', e.message));
@@ -179,9 +193,45 @@ function applyStatic() {
 // ---------- pintar ----------
 function render() {
   if (!ctl) return;
+  if (ctl.endurance) return renderEnd();
   const v = ctl.view();
   renderHeader(v); renderAlerts(v); renderKarts(v); renderFocus(v); renderChase(v); renderLive(v); renderSectors(v); renderSessions(v);
 }
+// ---------- modo resistencia ----------
+function renderEnd() {
+  const v = ctl.view(mode === 'live' ? Date.now() : (lastMsgAt || undefined));
+  $('#meName').textContent = String(cfg.myName).toUpperCase();
+  const e = cfgEnd();
+  $('#meRank').textContent = e.myTeams && e.myTeams.length ? t('end_my_teams', { list: e.myTeams.join(', ') }) : t('end_no_teams');
+  const c = circuit();
+  $('#circuitName').textContent = [c.name, ctl.apex.titles.title1, ctl.apex.titles.title2].filter(Boolean).join(' · ');
+  $('#sessTitle').textContent = v.cur ? t({ practice: 'end_kind_practice', qualy: 'end_kind_qualy', race: 'end_kind_race' }[v.cur.kind] || 'end_kind_race') + (v.cur.label ? ' · ' + v.cur.label : '') : (mode === 'live' ? t('waiting_session') : t('choose_circuit'));
+  const chip = $('#statusChip');
+  const map = { connected: [t('st_live'), 'live'], connecting: [t('st_connecting'), 'wait'], resolving: [t('st_connecting'), 'wait'], reconnecting: [t('st_reconnecting'), 'wait'], demo: [t('st_demo'), 'demo'], replay: [t('st_replay'), 'demo'], 'demo-end': [t('st_demo_end'), 'demo'] };
+  const [txt, cls] = map[status] || [t('st_offline'), ''];
+  chip.textContent = txt; chip.className = 'chip ' + cls;
+  $('#sessFlag').className = 'flag ' + ({ lg: 'green', ly: 'yellow', lr: 'red', lf: 'chequered' }[ctl.apex.light] || '');
+  const cd = ctl.apex.countdown;
+  if (cd && cd.ms != null) { const s = Math.round(Math.max(0, cd.ms - (mode === 'live' ? Date.now() - cd.at : 0)) / 1000); $('#sessClock').textContent = t('time_left', { m: Math.floor(s / 60), s: String(s % 60).padStart(2, '0') }); }
+  else $('#sessClock').textContent = '';
+  $('#calibChip').classList.add('hidden');
+  $('#endBoxTitle').textContent = t('end_box_title'); $('#endBoxSub').textContent = e.nKarts ? t('end_box_sub', { k: e.nKarts, c: e.cols, r: e.rows }) : '';
+  $('#endPracticeTitle').textContent = t('end_practice_title');
+  $('#endMeTitle').textContent = t('end_me_title'); $('#endTeamsTitle').textContent = t('end_teams_title'); $('#endTeamsSub').textContent = t('end_teams_sub');
+  EUI.renderEndurance(v, { $, esc, sgn, n2, cfgEnd });
+}
+document.addEventListener('click', ev => {
+  if (ev.target.closest('#endSetupBtn')) return MODALS.event();
+  const b = ev.target.closest('[data-id-team]'); if (!b || !ctl || !ctl.endurance) return;
+  const tm = ctl.engine.teams[b.dataset.idTeam]; if (!tm) return;
+  openModal(EUI.identifyForm(tm, cfgEnd().cols || 3, esc) + `<div class="btns"><button class="btn primary" id="iSave">${t('save')}</button></div>`, m => {
+    m.querySelector('#iSave').onclick = () => {
+      const add = ctl.identify(tm.id, m.querySelector('#iK').value.trim(), m.querySelector('#iC').value);
+      if (recFile && add.length) { cfg.endManual = cfg.endManual || {}; const f = path.basename(recFile); cfg.endManual[f] = (cfg.endManual[f] || []).concat(add); saveCfg(); }
+      closeModal(); dirty = true; toast(t('saved'));
+    };
+  });
+});
 function renderHeader(v) {
   $('#meName').textContent = String(cfg.myName).toUpperCase();
   const rk = v.rk;
@@ -437,21 +487,36 @@ const MODALS = {
         <label>${t('format')}</label><select id="fFmt">${fopts}</select>
         <label></label><div class="help">${esc(f.desc || '')}</div>
         <label>${t('your_name')}</label><div style="display:flex;gap:.5rem"><input id="fName" value="${esc(cfg.myName)}"><button class="btn" id="pickMe">${t('pick_from_grid')}</button></div>
-        <label>${t('kart_q')}</label><input id="kQ" placeholder="${t('if_known')}" value="${esc(cfg.myKarts.Q || '')}">
+        ${isEndurance() ? EUI.enduranceForm(cfgEnd(), esc) : `<label>${t('kart_q')}</label><input id="kQ" placeholder="${t('if_known')}" value="${esc(cfg.myKarts.Q || '')}">
         <label>${t('stage_f1')}</label><input id="kF1" placeholder="${t('optional')}" value="${esc(cfg.myKarts.F1 || '')}">
-        <label>${t('stage_f2')}</label><input id="kF2" placeholder="${t('optional')}" value="${esc(cfg.myKarts.F2 || '')}">
+        <label>${t('stage_f2')}</label><input id="kF2" placeholder="${t('optional')}" value="${esc(cfg.myKarts.F2 || '')}">`}
       </div>
       <div class="btns"><button class="btn primary" id="saveEv">${t('save')}</button></div>
       <h4>${t('after_event')}</h4>
       <p class="help">${t('close_event_help')}</p>
       <div class="form"><label>${t('event_name')}</label><input id="evName" value="${esc(circuit().name + ' ' + today())}"></div>
       <div class="btns"><button class="btn primary" id="closeEv">${t('close_event')}</button><button class="btn" id="expEv">${t('export_csv')}</button><button class="btn" id="expRep">${t('export_report')}</button><button class="btn ghost" id="openRec">${t('data_folder')}</button></div>`, b => {
+      b.querySelector('#fFmt').onchange = () => {
+        // cambiar entre sprint y resistencia cambia el formulario: se guarda el formato y se vuelve a abrir
+        cfg.format = b.querySelector('#fFmt').value; const c = circuit(); c.format = cfg.format; saveCfg();
+        if (mode === 'live') connectLive(); else newController();
+        MODALS.event();
+      };
       b.querySelector('#saveEv').onclick = () => {
+        const was = cfg.format;
         cfg.format = b.querySelector('#fFmt').value;
         cfg.myName = b.querySelector('#fName').value.trim() || cfg.myName;
+        if (isEndurance()) {
+          cfg.end = Object.assign(cfgEnd(), EUI.readEnduranceForm(b));
+          const c = circuit(); c.format = cfg.format; saveCfg();
+          if (ctl && ctl.endurance && was === cfg.format) { ctl.setTeams(cfg.end.myTeams, cfg.end.rivals); ctl.setConfig(EUI.engineOpts(cfg.end)); }
+          else if (mode === 'live') connectLive(); else newController();
+          closeModal(); dirty = true; toast(t('saved')); return;
+        }
         cfg.myKarts = { Q: b.querySelector('#kQ').value.trim(), F1: b.querySelector('#kF1').value.trim(), F2: b.querySelector('#kF2').value.trim() };
         const c = circuit(); c.format = cfg.format; saveCfg();
-        if (ctl) { ctl.cfg.myKarts = cfg.myKarts; ctl.cfg.format = cfg.format; ctl.setMe(cfg.myName); }
+        if (ctl && !ctl.endurance && was === cfg.format) { ctl.cfg.myKarts = cfg.myKarts; ctl.cfg.format = cfg.format; ctl.setMe(cfg.myName); }
+        else if (mode === 'live') connectLive(); else newController();
         closeModal(); dirty = true; toast(t('saved'));
       };
       b.querySelector('#pickMe').onclick = () => pickDriver(name => { b.querySelector('#fName').value = name; });
@@ -508,7 +573,7 @@ const MODALS = {
       b.querySelector('#sLang').onchange = e => {
         cfg.lang = setLang(e.target.value); saveCfg(); applyStatic();
         // los nombres de las sesiones ya creadas se vuelven a poner en el idioma nuevo
-        if (ctl) for (const ss of Object.values(ctl.model.sessions)) if (ss && ss.cls) ss.label = sessionLabel(ss.cls);
+        if (ctl && ctl.model) for (const ss of Object.values(ctl.model.sessions)) if (ss && ss.cls) ss.label = sessionLabel(ss.cls);
         dirty = true; closeModal(); MODALS.settings();
       };
       b.querySelector('#sLook').onchange = e => { cfg.look = e.target.value; document.body.classList.toggle('sun', cfg.look === 'sun'); saveCfg(); };
@@ -533,7 +598,7 @@ const MODALS = {
 
 // quién eres tú: elegir de la lista del live timing en vez de escribir el nombre
 function pickDriver(cb) {
-  const cur = ctl && ctl.model.sessions[ctl.current];
+  const cur = ctl && ctl.model && ctl.model.sessions[ctl.current];
   const rows = cur && cur.results ? cur.results : [];
   if (!rows.length) return toast(t('no_grid_yet'));
   openModal(`<h3>${t('pick_driver')}</h3><div class="dlist">${rows.map(r => `<div class="ditem" data-n="${esc(r.name)}"><div class="k">${esc(r.kart)}</div><div>${esc(prettyName(r.name))}</div><div class="help">${lapStr(r.best)}</div></div>`).join('')}</div>`, b => {
@@ -595,6 +660,7 @@ $('#meName').onclick = () => pickDriver();
 
 // ---------- cerrar evento y exportar ----------
 function closeEvent(name) {
+  if (ctl && ctl.endurance) { exportCSV(); return toast(t('end_no_ranking'), 6000); }
   if (!ctl || !ctl.model.order.length) return toast(t('no_event_data'));
   const rows = ctl.model.eventOnlyLevels().filter(r => r.n >= 1);
   if (rows.length < 5) return toast(t('too_few'));
@@ -611,6 +677,7 @@ function closeEvent(name) {
 }
 function exportCSV() {
   if (!ctl) return;
+  if (ctl.endurance) return exportEnduranceCSV();
   const v = ctl.view(), lines = ['tipo;sesion;pos;kart;piloto;mejor_vuelta;vueltas'];
   for (const s of v.sessions) for (const [i, r] of s.results.entries()) lines.push([s.cls.type, s.label, i + 1, r.kart, r.name, r.best != null ? r.best.toFixed(3).replace('.', ',') : '', r.laps].join(';'));
   lines.push('', 'kart;efecto_s;margen_s;etiqueta;sesiones;vueltas');
@@ -620,8 +687,26 @@ function exportCSV() {
   toast(t('exported', { f }), 6000);
 }
 // Informe del evento en una página que se puede abrir, imprimir o mandar por WhatsApp
+// Resistencia: cada stint (equipo, piloto, inicio, fin, vueltas, ritmo) y las paradas, para compararlo con el oficial
+function exportEnduranceCSV() {
+  const E = ctl.engine, f0 = E.fit(), v = ctl.view(lastMsgAt || Date.now());
+  const iso = ts => ts ? new Date(ts).toISOString().replace('T', ' ').slice(0, 19) : '';
+  const lines = ['dorsal;equipo;stint;inicio;fin;vueltas;mejor_vuelta;efecto_kart_s;pilotos'];
+  for (const s of E.stints) {
+    const tm = E.teams[s.team], fs_ = f0.stint[s.i];
+    const best = s.laps.length ? Math.min(...s.laps.map(l => l.t)) : null;
+    lines.push([s.team, tm ? tm.name : '', s.i, iso(s.start), iso(s.end), s.laps.length, best != null ? best.toFixed(3).replace('.', ',') : '', fs_ ? fs_.eff.toFixed(3).replace('.', ',') : '', [...new Set(s.laps.map(l => l.driver).filter(Boolean))].join(' / ')].join(';'));
+  }
+  lines.push('', 'dorsal;equipo;paradas;tiempos_parada_s');
+  for (const tm of Object.values(E.teams)) lines.push([tm.id, tm.name, Math.max(tm.stops, tm.stopsApex || 0), tm.pitTimes.map(x => Math.round(x / 1000)).join(' ')].join(';'));
+  if (v && v.practice && v.practice.length) { lines.push('', 'kart_entrenos;efecto_s;margen_s'); for (const k of v.practice) lines.push([k.kart, k.eff.toFixed(3).replace('.', ','), k.sd.toFixed(3).replace('.', ',')].join(';')); }
+  const f = path.join(dirs.exp, `${today()}_${circuit().id}_resistencia.csv`);
+  fs.writeFileSync(f, '\ufeff' + lines.join('\r\n'));
+  toast(t('exported', { f }), 6000);
+}
 function exportReport() {
   if (!ctl) return;
+  if (ctl.endurance) return exportEnduranceCSV();
   const v = ctl.view(), me = v.meKey;
   const kart = k => { const kk = v.fit.kartMap[String(k)]; return kk ? `${k} (${sgn(kk.eff, 2)} s${kk.label ? ' ' + kk.label : ''})` : k; };
   const ses = v.sessions.map(s => {
@@ -738,3 +823,5 @@ if (cfg.autoUpdate) setTimeout(() => checkUpdates(false), 6000);
 setInterval(() => { if (cfg.autoUpdate && !updBusy && (!upd || ['current', 'error'].includes(upd.state))) checkUpdates(false); }, 6 * 3600 * 1000);
 window.__srk = { get ctl() { return ctl; }, startDemo, startReplay, connectLive, cfg, MODALS, checkUpdates };
 if (process.env.SRK_DEMO) setTimeout(() => startDemo(+process.env.SRK_DEMO, +(process.env.SRK_UPTO || 0)), 300);
+// para las capturas de prueba (test/shot.js): acceso a la interfaz desde fuera
+if (process.env.SRK_SHOT) window.SRK_DEBUG = { get cfg() { return cfg; }, playMessages, newController, render: () => { dirty = true; } };

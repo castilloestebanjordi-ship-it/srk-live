@@ -74,7 +74,9 @@ class EventModel {
     for (const sk of this.order) {
       const s = this.sessions[sk]; if (s.excluded || s.wet || s.laps.length < 3) continue;
       const times = s.laps.map(l => l.t);
-      const best = Math.min(...times), med = quantile(times, 0.5);
+      const med = quantile(times, 0.5);
+      // una vuelta absurda (p. ej. 4 s por un corte de cronometraje) no puede ser la mejor de la sesión
+      const best = Math.min(...times.filter(t => t >= 0.85 * med));
       const ruined = this._trafficLaps(s);                        // vueltas estropeadas en un solo sector (tráfico)
       const byD = {};
       for (const l of s.laps) {

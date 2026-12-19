@@ -13,7 +13,10 @@ const FORMATS = [
   { id: 'skc', name: 'SKC (2 qualys puntuables, 2 carreras con parrilla invertida y final por puntos)', available: false },
   { id: 'sprint_clasico', name: 'Sprint convencional (qualy + carrera con parrilla de qualy + 1 o 2 finales)', available: false },
   { id: 'sprint_qualys_mixtas', name: 'Sprint con qualys que puntúan y qualys que no', available: false },
-  { id: 'resistencia', name: 'Resistencia por equipos', available: false },
+  {
+    id: 'resistencia', name: 'Resistencia por equipos', available: true, endurance: true,
+    desc: 'Entrenos libres (sale el número pintado del kart), clasificación y carrera (sale el dorsal del equipo). En cada parada se cambia de kart: se sortea columna y sales con el primero de esa columna. La app sigue qué kart lleva cada equipo y qué hay en el box, y te dice cuándo conviene parar.',
+  },
 ];
 
 // Clasifica una sesión por el título del live timing

@@ -256,7 +256,10 @@ const FORMATS = [
   { id: 'skc', name: 'SKC (2 qualys puntuables, 2 carreras con parrilla invertida y final por puntos)', available: false },
   { id: 'sprint_clasico', name: 'Sprint convencional (qualy + carrera con parrilla de qualy + 1 o 2 finales)', available: false },
   { id: 'sprint_qualys_mixtas', name: 'Sprint con qualys que puntúan y qualys que no', available: false },
-  { id: 'resistencia', name: 'Resistencia por equipos', available: false },
+  {
+    id: 'resistencia', name: 'Resistencia por equipos', available: true, endurance: true,
+    desc: 'Entrenos libres (sale el número pintado del kart), clasificación y carrera (sale el dorsal del equipo). En cada parada se cambia de kart: se sortea columna y sales con el primero de esa columna. La app sigue qué kart lleva cada equipo y qué hay en el box, y te dice cuándo conviene parar.',
+  },
 ];
 
 // Clasifica una sesión por el título del live timing
@@ -604,6 +607,77 @@ const S = {
   before_top: [' (antes {n})', ' (abans {n})', ' (was {n})'],
   one_circuit: ['Tiene que quedar al menos un circuito', 'Hi ha d\'haver almenys un circuit', 'At least one circuit must stay'],
   update_ready_toast: ['Hay una versión nueva ({v}). Ábrela en Ajustes.', 'Hi ha una versió nova ({v}). Obre-la als Ajustos.', 'A new version is out ({v}). Open Settings to get it.'],
+  end_col_red: ['Roja', 'Vermella', 'Red'],
+  end_col_yellow: ['Amarilla', 'Groga', 'Yellow'],
+  end_col_green: ['Verde', 'Verda', 'Green'],
+  end_col_n: ['Columna {n}', 'Columna {n}', 'Column {n}'],
+  cat_avion: ['Avión', 'Avió', 'Fast'],
+  cat_pote: ['Pote', 'Pot', 'Slow'],
+  cat_neutro: ['Normal', 'Normal', 'Average'],
+  end_kind_practice: ['Entrenos libres', 'Entrenaments lliures', 'Free practice'],
+  end_kind_qualy: ['Clasificación', 'Classificació', 'Qualifying'],
+  end_kind_race: ['Carrera', 'Cursa', 'Race'],
+  end_setup_needed: ['Resistencia: dime cuántos karts hay en total y cómo es el box para seguir los karts.', 'Resistència: digues quants karts hi ha en total i com és el box per seguir els karts.', 'Endurance: tell me how many karts there are and how the pit queue is laid out.'],
+  end_setup: ['Configurar', 'Configurar', 'Set up'],
+  end_waiting: ['Esperando a la clasificación o a la carrera. En entrenos se miden los karts por su número pintado.', 'Esperant la classificació o la cursa. Als entrenaments es mesuren els karts pel número pintat.', 'Waiting for qualifying or the race. Practice measures karts by their painted number.'],
+  end_box_title: ['Pista y box', 'Pista i box', 'Track and pit'],
+  end_box_sub: ['{k} karts · box {c}×{r}', '{k} karts · box {c}×{r}', '{k} karts · pit {c}×{r}'],
+  end_on_track: ['En pista', 'A pista', 'On track'],
+  end_in_box: ['En el box', 'Al box', 'In the pit'],
+  end_box_layout: ['Karts esperando (el de arriba de cada columna es el que se lleva quien saque esa bola)', 'Karts esperant (el de dalt de cada columna és el que s\'emporta qui tregui aquesta bola)', 'Waiting karts (the top one in each column goes to whoever draws it)'],
+  end_slot_tip: ['Avión {a} · pote {p}', 'Avió {a} · pot {p}', 'Fast {a} · slow {p}'],
+  end_box_note: ['Efecto en s/vuelta (negativo = rápido) y probabilidad de avión · pote. Con varias columnas, cuantas más bolas apuntes (botón Identificar), más fino.', 'Efecte en s/volta (negatiu = ràpid) i probabilitat d\'avió · pot. Amb diverses columnes, com més boles apuntis (botó Identificar), més fi.', 'Effect in s/lap (negative = fast) and chance of fast · slow. With several columns, the more draws you log (Identify), the sharper it gets.'],
+  end_practice_title: ['Karts en entrenos (número pintado)', 'Karts als entrenaments (número pintat)', 'Karts in practice (painted number)'],
+  end_no_practice: ['Sin entrenos todavía.', 'Encara sense entrenaments.', 'No practice yet.'],
+  end_me_title: ['Tu stint', 'El teu stint', 'Your stint'],
+  end_pick_team: ['Pon tu dorsal en Evento (equipos propios) para ver tu stint y el semáforo de parar.', 'Posa el teu dorsal a Esdeveniment (equips propis) per veure el teu stint i el semàfor.', 'Set your number in Event (own teams) to see your stint and the stop light.'],
+  end_v_stop: ['PARA AHORA: hay buenos karts esperando', 'PARA ARA: hi ha bons karts esperant', 'STOP NOW: good karts are waiting'],
+  end_v_wait: ['ESPERA: en el box hay peores karts que el tuyo', 'ESPERA: al box hi ha karts pitjors que el teu', 'WAIT: the pit has worse karts than yours'],
+  end_v_neutral: ['Da igual parar ahora o después', 'Tant fa parar ara o després', 'No gain either way right now'],
+  end_v_early: ['Aún no puedes parar (stint mínimo)', 'Encara no pots parar (stint mínim)', 'Too early to stop (minimum stint)'],
+  end_v_must: ['PARA YA: llegas al stint máximo', 'PARA JA: arribes al stint màxim', 'STOP NOW: maximum stint reached'],
+  end_v_pit: ['En box', 'Al box', 'In the pit'],
+  end_stint: ['Stint ', 'Stint ', 'Stint '],
+  end_min: ['mín. {m}', 'mín. {m}', 'min {m}'],
+  end_max: ['máx. {m}', 'màx. {m}', 'max {m}'],
+  end_my_kart: ['Tu kart', 'El teu kart', 'Your kart'],
+  end_printed: ['nº {n}', 'núm. {n}', 'no. {n}'],
+  end_if_stop: ['Si paras ahora', 'Si pares ara', 'If you stop now'],
+  end_if_stop_sub: ['avión {a} · pote {p}', 'avió {a} · pot {p}', 'fast {a} · slow {p}'],
+  end_stops: ['Paradas', 'Parades', 'Stops'],
+  end_stops_left: ['faltan {n}', 'en falten {n}', '{n} left'],
+  end_gain_note: ['«Si paras ahora»: lo que te tocaría (primer kart de una columna al azar) menos lo que llevas, en s/vuelta. Negativo = ganas.', '«Si pares ara»: el que et tocaria (primer kart d\'una columna a l\'atzar) menys el que portes, en s/volta. Negatiu = guanyes.', '"If you stop now": what you would get (top kart of a random column) minus yours, in s/lap. Negative = gain.'],
+  end_teams_title: ['Equipos', 'Equips', 'Teams'],
+  end_teams_sub: ['tuyos arriba, luego rivales', 'els teus a dalt, després rivals', 'yours first, then rivals'],
+  end_th_no: ['Dorsal', 'Dorsal', 'No.'],
+  end_th_team: ['Equipo', 'Equip', 'Team'],
+  end_th_kart: ['Kart', 'Kart', 'Kart'],
+  end_th_stint: ['Stint', 'Stint', 'Stint'],
+  end_th_stops: ['Paradas', 'Parades', 'Stops'],
+  end_th_eq: ['Igualado', 'Igualat', 'Equalised'],
+  end_in_pit: ['BOX', 'BOX', 'PIT'],
+  end_identify: ['Identificar', 'Identificar', 'Identify'],
+  end_eq_note: ['Igualado: distancia real con el primero de tus equipos a igualdad de paradas (entre paréntesis, la del live timing). Cada parada cuesta {s} s, medido hoy.', 'Igualat: distància real amb el primer dels teus equips a igualtat de parades (entre parèntesis, la del live timing). Cada parada costa {s} s, mesurat avui.', 'Equalised: real gap to your first team with equal stops (live timing gap in brackets). Each stop costs {s} s, measured today.'],
+  end_identify_help: ['Si ves qué kart se lleva un equipo (el número pintado) o qué bola sacó en su última parada, apúntalo: manda sobre el cálculo.', 'Si veus quin kart s\'emporta un equip (el número pintat) o quina bola ha tret a l\'última parada, apunta-ho: mana sobre el càlcul.', 'If you see which kart a team takes (painted number) or which ball it drew at its last stop, log it: it overrides the estimate.'],
+  end_printed_now: ['Número pintado del kart que lleva ahora', 'Número pintat del kart que porta ara', 'Painted number of the kart it has now'],
+  end_printed_ph: ['p. ej. 12', 'p. ex. 12', 'e.g. 12'],
+  end_col_drawn: ['Bola / columna de su última parada', 'Bola / columna de l\'última parada', 'Ball / column at its last stop'],
+  end_my_teams: ['Tus equipos: {list}', 'Els teus equips: {list}', 'Your teams: {list}'],
+  end_no_teams: ['Resistencia · pon tus dorsales en Evento', 'Resistència · posa els teus dorsals a Esdeveniment', 'Endurance · set your numbers in Event'],
+  end_no_ranking: ['En resistencia no se actualiza la clasificación de Cataluña. He exportado los stints.', 'En resistència no s\'actualitza la classificació de Catalunya. He exportat els stints.', 'Endurance does not update the Catalonia ranking. Stints exported.'],
+  end_f_karts: ['Karts en total (con los de reserva)', 'Karts en total (amb els de reserva)', 'Total karts (including spares)'],
+  end_f_karts_ph: ['p. ej. 20 para 15 equipos', 'p. ex. 20 per a 15 equips', 'e.g. 20 for 15 teams'],
+  end_f_cols: ['Columnas del box (las que se sortean)', 'Columnes del box (les que se sortegen)', 'Pit columns (drawn)'],
+  end_f_rows: ['Karts por columna', 'Karts per columna', 'Karts per column'],
+  end_f_pit: ['Parada mínima (s o m:ss)', 'Parada mínima (s o m:ss)', 'Minimum stop (s or m:ss)'],
+  end_f_smin: ['Stint mínimo (min)', 'Stint mínim (min)', 'Minimum stint (min)'],
+  end_f_smax: ['Stint máximo (min)', 'Stint màxim (min)', 'Maximum stint (min)'],
+  end_f_stops: ['Paradas obligatorias', 'Parades obligatòries', 'Mandatory stops'],
+  end_f_mine: ['Tus equipos (dorsales)', 'Els teus equips (dorsals)', 'Your teams (numbers)'],
+  end_f_mine_ph: ['p. ej. 12, 31', 'p. ex. 12, 31', 'e.g. 12, 31'],
+  end_f_rivals: ['Rivales a seguir (dorsales)', 'Rivals a seguir (dorsals)', 'Rivals to follow (numbers)'],
+  end_f_rivals_ph: ['p. ej. 7, 22', 'p. ex. 7, 22', 'e.g. 7, 22'],
+  end_f_help: ['Lo puedes corregir en cualquier momento. El primero de tus equipos es el del semáforo y el de referencia del pit equalizer.', 'Ho pots corregir en qualsevol moment. El primer dels teus equips és el del semàfor i el de referència del pit equalizer.', 'You can change this at any time. Your first team drives the stop light and is the pit equalizer reference.'],
 };
 
 const LANGS = [['es', 'Castellano'], ['ca', 'Català'], ['en', 'English']];
@@ -696,7 +770,9 @@ class EventModel {
     for (const sk of this.order) {
       const s = this.sessions[sk]; if (s.excluded || s.wet || s.laps.length < 3) continue;
       const times = s.laps.map(l => l.t);
-      const best = Math.min(...times), med = quantile(times, 0.5);
+      const med = quantile(times, 0.5);
+      // una vuelta absurda (p. ej. 4 s por un corte de cronometraje) no puede ser la mejor de la sesión
+      const best = Math.min(...times.filter(t => t >= 0.85 * med));
       const ruined = this._trafficLaps(s);                        // vueltas estropeadas en un solo sector (tráfico)
       const byD = {};
       for (const l of s.laps) {
