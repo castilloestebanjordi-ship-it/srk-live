@@ -58,6 +58,7 @@ class EnduranceEngine {
   // Salida de la carrera: cada equipo arranca con su kart (el de la qualy).
   start(ts, teamList) {
     if (teamList) for (const t of teamList) this.team(t.id, t.name);
+    if (!(ts > 1e11)) ts = Date.now();
     this.started = true; this.t0 = ts;
     for (const tm of Object.values(this.teams)) if (!tm.stint) this._newStint(tm, ts, true);
     this._rebuild();
@@ -373,7 +374,9 @@ class EnduranceEngine {
     const teams = Object.values(this.teams).map(tm => {
       const q = fin(teamQ[tm.id] || acc());
       const st = this.stints[tm.stint];
-      const stintSec = tm.inPit ? 0 : Math.max(0, ((now || tm.lastLapTs || 0) - (st ? st.start : 0)) / 1000);
+      // inicio del stint: si no hay hora buena (p. ej. el live timing se cargó sin hora), la primera vuelta
+      const s0 = st && st.start > 1e11 ? st.start : st && st.laps[0] ? st.laps[0].ts : null;
+      const stintSec = tm.inPit || !s0 ? 0 : Math.max(0, ((now || tm.lastLapTs || s0) - s0) / 1000);
       const lb = labels[tm.id] ? Object.entries(labels[tm.id]).sort((a, b) => b[1] - a[1])[0] : null;
       return Object.assign({ id: tm.id, name: tm.name, inPit: tm.inPit, stops: Math.max(tm.stops, tm.stopsApex || 0), stintSec, cat: cat(q), printed: lb && lb[1] > 0.5 ? lb[0] : null }, q);
     });
