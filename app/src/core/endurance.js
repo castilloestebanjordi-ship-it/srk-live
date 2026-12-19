@@ -20,6 +20,9 @@ const DEF = {
   cols: 3,              // columnas del box (las que se sortean)
   rows: 1,              // karts esperando en cada columna al empezar
   pitMin: 90,           // s, parada mínima (pit-in → pit-out)
+  longStops: 0,         // paradas largas obligatorias (p. ej. cambio de sentido), incluidas en «stops»
+  longSec: 300,         // s, duración de la parada larga
+  pitClosed: null,      // [desde, hasta] en minutos de carrera con el box cerrado
   stintMin: 15 * 60,    // s, sin contar el tiempo en box
   stintMax: 45 * 60,
   stops: 5,             // paradas obligatorias
@@ -63,10 +66,24 @@ class EnduranceEngine {
     for (const tm of Object.values(this.teams)) if (!tm.stint) this._newStint(tm, ts, true);
     this._rebuild();
   }
+  // Hora de salida de la carrera: la primera vuelta de los stints de carrera menos su tiempo
+  raceStart() {
+    let t = Infinity;
+    for (const s of this.stints) if ((s.phase || (s.first && !this.hadPhase)) && s.laps[0]) t = Math.min(t, s.laps[0].ts - (s.laps[0].t || 0) * 1000);
+    return isFinite(t) ? t : null;
+  }
+  longDone(tm) { return tm.pitTimes.filter(x => x >= this.o.longSec * 800).length; }
+  // ¿Está cerrado el box ahora? (minutos de carrera)
+  pitClosedNow(now) {
+    const pc = this.o.pitClosed, rs = this.raceStart();
+    if (!pc || rs == null || !now) return false;
+    const m = (now - rs) / 60000; return m >= pc[0] && m < pc[1];
+  }
   // Empieza la carrera después de la clasificación: mismo kart, pero stint, paradas y tiempos desde cero.
   newPhase(ts) {
     if (!this.started) return;
     if (!(ts > 1e11)) ts = Date.now();
+    this.hadPhase = true;
     for (const tm of Object.values(this.teams)) {
       const s = this.stints[tm.stint]; if (s && s.end == null) s.end = ts;
       tm.inPit = false; tm.stops = 0; tm.stopsApex = 0; tm.pitTimes = []; tm.crossings = []; tm.laps = 0;
@@ -85,6 +102,9 @@ class EnduranceEngine {
   lap(teamId, t, ts, driver) {
     const tm = this.team(teamId);
     if (!this.started) { this.start(ts); }
+    // vueltas imposibles (p. ej. 3,5 s al pasar por la línea del pit lane) no cuentan como paso por meta
+    const ref = this.lapRef;
+    if (ref && t > 0 && t < 0.6 * ref) return;
     tm.laps++; tm.crossings.push(ts); tm.lastLapTs = ts;
     if (tm.inPit) return;                       // vuelta con la parada dentro
     const s = this.stints[tm.stint]; if (!s) return;
@@ -397,7 +417,8 @@ class EnduranceEngine {
       const s0 = st && st.start > 1e11 ? st.start : st && st.laps[0] ? st.laps[0].ts - (st.laps[0].t || 0) * 1000 : null;
       const stintSec = tm.inPit || !s0 ? 0 : Math.max(0, ((now || tm.lastLapTs || s0) - s0) / 1000);
       const lb = labels[tm.id] ? Object.entries(labels[tm.id]).sort((a, b) => b[1] - a[1])[0] : null;
-      return Object.assign({ id: tm.id, name: tm.name, inPit: tm.inPit, stops: Math.max(tm.stops, tm.stopsApex || 0), stintSec, cat: cat(q), printed: lb && lb[1] > 0.5 ? lb[0] : null }, q);
+      const lastL = st && st.laps.length ? st.laps[st.laps.length - 1] : null;
+      return Object.assign({ id: tm.id, name: tm.name, inPit: tm.inPit, driver: lastL && lastL.driver, laps: tm.laps, pitSec: tm.inPit && tm.pitInTs && now ? Math.max(0, (now - tm.pitInTs) / 1000) : 0, stops: Math.max(tm.stops, tm.stopsApex || 0), stintSec, cat: cat(q), printed: lb && lb[1] > 0.5 ? lb[0] : null }, q);
     });
     const box = slotQ.map(col => (col || []).map(o => { const q = fin(o); return Object.assign({ cat: cat(q) }, q); }));
     const count = list => ({ avion: list.reduce((a, q) => a + q.pAvion, 0), pote: list.reduce((a, q) => a + q.pPote, 0), total: list.length });
@@ -418,13 +439,16 @@ class EnduranceEngine {
     const tm = this.teams[tid];
     const left = Math.max(0, o.stops - Math.max(tm.stops, tm.stopsApex || 0));
     let verdict;
+    const closed = this.pitClosedNow(now);
+    const longLeft = Math.max(0, this.o.longStops - this.longDone(tm));
     if (me.inPit) verdict = 'in_pit';
+    else if (closed) verdict = 'pit_closed';
     else if (st < o.stintMin) verdict = 'too_early';
     else if (st >= o.stintMax - 120) verdict = 'must_stop';
     else if (gain < -this.o.thr && pA > pP) verdict = 'stop';
     else if (gain > this.o.thr) verdict = 'wait';
     else verdict = 'neutral';
-    return { verdict, gain, expEff: exp, pAvion: pA, pPote: pP, stintSec: st, stintMin: o.stintMin, stintMax: o.stintMax, stopsLeft: left, minLeft: Math.max(0, o.stintMin - st), maxLeft: Math.max(0, o.stintMax - st) };
+    return { verdict, closed, longLeft, pitSec: me.pitSec, pitMin: o.pitMin, longSec: o.longSec, gain, expEff: exp, pAvion: pA, pPote: pP, stintSec: st, stintMin: o.stintMin, stintMax: o.stintMax, stopsLeft: left, minLeft: Math.max(0, o.stintMin - st), maxLeft: Math.max(0, o.stintMax - st) };
   }
 
   // ¿Acierta el modelo? En cada parada se apunta lo que esperaba que le tocara al equipo; cuando el stint

@@ -710,6 +710,19 @@ const S = {
   end_off: ['NO', 'NO', 'OFF'],
   end_eq_tip: ['live timing: {g} · le faltan {n} paradas', 'live timing: {g} · li falten {n} parades', 'live timing: {g} · {n} stops left'],
   end_eq_note2: ['Pit equalizer activado: posición y gap como si todos hubieran hecho ya todas sus paradas (cada parada cuesta {s} s, medido hoy). Pasa el ratón por el gap para ver el del live timing.', 'Pit equalizer activat: posició i gap com si tothom ja hagués fet totes les parades (cada parada costa {s} s, mesurat avui). Passa el ratolí pel gap per veure el del live timing.', 'Pit equalizer on: position and gap as if everyone had already made all their stops (each stop costs {s} s, measured today). Hover the gap to see the live timing one.'],
+  end_f_long: ['Paradas largas (p. ej. cambio de sentido, incluidas arriba)', 'Parades llargues (p. ex. canvi de sentit, incloses a dalt)', 'Long stops (e.g. direction change, included above)'],
+  end_f_longsec: ['Duración de la parada larga (s o m:ss)', 'Durada de la parada llarga (s o m:ss)', 'Long stop length (s or m:ss)'],
+  end_f_closed: ['Box cerrado (minutos de carrera)', 'Box tancat (minuts de cursa)', 'Pit closed (race minutes)'],
+  end_f_closed_ph: ['p. ej. 110-130', 'p. ex. 110-130', 'e.g. 110-130'],
+  end_v_closed: ['Box cerrado ahora', 'Box tancat ara', 'Pit closed now'],
+  end_v_pit_t: ['En box {t} · faltan {l} para el mínimo', 'Al box {t} · falten {l} pel mínim', 'In pit {t} · {l} to the minimum'],
+  end_v_pit_go: ['En box {t} · ya puede salir', 'Al box {t} · ja pot sortir', 'In pit {t} · can leave now'],
+  end_driver_now: ['Piloto: {n}', 'Pilot: {n}', 'Driver: {n}'],
+  end_tight: ['Vas justo para las paradas que faltan (margen {s})', 'Vas just per a les parades que falten (marge {s})', 'Tight for the remaining stops (margin {s})'],
+  end_long_left: ['Falta {n} parada larga de {m}', 'Falta {n} parada llarga de {m}', '{n} long stop of {m} left'],
+  end_race_clock: ['Carrera {e} · quedan {r}', 'Cursa {e} · queden {r}', 'Race {e} · {r} left'],
+  end_pit_closed: ['BOX CERRADO', 'BOX TANCAT', 'PIT CLOSED'],
+  end_eq_tip_long: ['le falta la parada larga ({n})', 'li falta la parada llarga ({n})', 'long stop pending ({n})'],
 };
 
 const LANGS = [['es', 'Castellano'], ['ca', 'Català'], ['en', 'English']];

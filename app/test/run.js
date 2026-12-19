@@ -180,6 +180,19 @@ group('Resistencia');
     const sc = ES.score();
     ok(sc.n > 40 && sc.mae < sc.mae0, 'resistencia: mide en cada parada si el modelo acertó (y con fila única gana a no saber nada)', sc.n + ' ' + sc.mae + ' ' + sc.mae0);
   }
+  {
+    const { EnduranceEngine: EP } = require('../src/core/endurance');
+    const P = new EP({ nKarts: 6, cols: 1, rows: 3, stops: 6, longStops: 1, longSec: 300, pitClosed: [110, 130] });
+    const T0 = 1.8e12;
+    P.start(T0, [{ id: '1' }, { id: '2' }]);
+    for (let k = 1; k <= 8; k++) { P.lap('1', 60, T0 + k * 60e3); P.lap('2', 61, T0 + k * 61e3); }
+    P.newPhase(T0 + 3600e3);
+    for (let k = 1; k <= 5; k++) { P.lap('1', 60, T0 + 3600e3 + 30e3 + k * 60e3); P.lap('2', 61, T0 + 3600e3 + 30e3 + k * 61e3); }
+    const an = P.analyze(T0 + 3600e3 + 330e3, '1'), me = an.teams.find(x => x.id === '1');
+    ok(me.stintSec > 250 && me.stintSec < 400 && me.stops === 0, 'resistencia: al empezar la carrera los stints y las paradas vuelven a cero', me.stintSec + ' ' + me.stops);
+    ok(P.pitClosedNow(P.raceStart() + 115 * 60e3) && !P.pitClosedNow(P.raceStart() + 100 * 60e3), 'resistencia: ventana de box cerrado');
+    ok(an.advice.longLeft === 1, 'resistencia: cuenta la parada larga pendiente');
+  }
   E1.setKart('1', '12'); ok(E1.analyze(s1.end, '1').teams.find(t => t.id === '1').printed === '12', 'resistencia: kart identificado a mano');
   ok(E1.equalizedGap('1', '2', 10, 30).raw === 20, 'pit equalizer: distancia con la columna Gap');
   // nada de karts de otros eventos: todo empieza en 0

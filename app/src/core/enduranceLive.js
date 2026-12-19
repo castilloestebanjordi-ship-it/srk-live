@@ -30,6 +30,7 @@ class EnduranceController extends EventEmitter {
     this.sessions = [];       // {key, kind, label, ts}
     this.cur = null;
     this.rowState = {};       // rid -> {team, driver, sta}
+    this.lastGap = {};        // dorsal -> último gap no vacío
     this.apex.on('session', s => this._onSession(s));
     this.apex.on('grid', ts => this._onGrid(ts));
     this.apex.on('lap', l => this._onLap(l));
@@ -111,6 +112,7 @@ class EnduranceController extends EventEmitter {
           if (typ === 'drteam') st.driver = cleanDriver(val);
           else { st.teamName = val; const id = this._teamOf(m[1]); if (id != null && this.engine.teams[id]) this.engine.teams[id].name = val; }
         }
+        if (type === 'gap' && String(val || '').trim()) { const id = this._teamOf(m[1]); if (id != null) this.lastGap[id] = String(val).trim(); }
         if (type === 'sta' && this.cur && this.cur.kind === 'race') {
           const id = this._teamOf(m[1]);
           if (id != null) {
@@ -143,13 +145,27 @@ class EnduranceController extends EventEmitter {
   // ("24.043", "1 Vuelta", "2 Vueltas"; el líder pone "Vuelta 81").
   gapsToLeader(lapRef) {
     const out = {}, col = this.apex.colByType.gap;
+    // reserva: con los pasos por meta, contra el líder actual al pasar por la misma vuelta
+    let leadTm = null;
+    for (const [rid, row] of Object.entries(this.apex.rows)) if ((row.data.rank || 0) === 1) { const id = this._teamOf(rid); leadTm = id != null && this.engine.teams[id]; }
+    const byCross = id => {
+      const tm = this.engine.teams[id]; if (!tm || !leadTm || !tm.crossings.length || !leadTm.crossings.length) return null;
+      const n = Math.min(tm.crossings.length, leadTm.crossings.length);
+      return Math.max(0, (tm.crossings[n - 1] - leadTm.crossings[n - 1]) / 1000 + (leadTm.crossings.length - n) * (lapRef || 60));
+    };
     for (const [rid, row] of Object.entries(this.apex.rows)) {
       const id = this._teamOf(rid); if (id == null) continue;
-      const raw = col && row.cells[col] ? String(row.cells[col].val || '').trim() : '';
+      if ((row.data.rank || 0) !== 1 && /^(vuelta|lap|tour|volta)\s*\d+/i.test(String((col && row.cells[col] && row.cells[col].val) || this.lastGap[id] || '').trim())) {
+        const g = byCross(id); if (g != null) { out[id] = g; continue; }
+      }
+      // el live timing vacía la celda un momento (al pasar por meta o entrar en box): se usa la última buena
+      const raw = (col && row.cells[col] ? String(row.cells[col].val || '').trim() : '') || this.lastGap[id] || '';
       if ((row.data.rank || 0) === 1 || /^(vuelta|lap|tour|volta)\s*\d+/i.test(raw)) { out[id] = 0; continue; }
       const laps = raw.match(/^(\d+)\s*(vueltas?|laps?|tours?|voltes?)/i);
       if (laps) { out[id] = +laps[1] * (lapRef || 60); continue; }
-      if (row.data.gapS != null) out[id] = row.data.gapS;
+      const m = raw.match(/^(?:(\d+):)?(\d+(?:[.,]\d+)?)$/);
+      if (m) out[id] = (+m[1] || 0) * 60 + parseFloat(m[2].replace(',', '.'));
+      else if (row.data.gapS != null) out[id] = row.data.gapS;
     }
     return out;
   }
@@ -164,23 +180,38 @@ class EnduranceController extends EventEmitter {
     for (const k of this.practiceKarts()) this.engine.setPrintedEffect(k.kart, k.eff, Math.max(0.06, k.sd || 0.12));
     const my = this.cfg.myTeams[0];
     const a = this.engine.analyze(now, my);
-    const live = this.apex.standings().map(r => ({ rank: r.rank, kart: r.kart, driver: r.driver, last: r.last, best: r.best, gap: r.gap, laps: r.laps }));
+    const live = this.apex.standings().map(r => {
+      const tm = r.kart != null && this.engine.teams[String(r.kart)];
+      return { rank: r.rank, kart: r.kart, driver: r.driver, last: r.last, best: r.best, gap: r.gap, laps: r.laps != null && r.laps !== '' ? r.laps : (tm && tm.laps ? tm.laps : '') };
+    });
     if (!a) return { started: false, sessions: this.sessions, practice: this.practiceKarts(), cur: this.cur, live };
     const ref = my != null ? String(my) : null;
     const gl = this.gapsToLeader(a.lapRef);
     const eq = ref ? this.cfg.myTeams.slice(1).concat(this.cfg.rivals).map(r => Object.assign({ team: String(r), mine: this.cfg.myTeams.map(String).includes(String(r)) }, this.engine.equalizedGap(ref, r, gl[ref], gl[String(r)]) || {})) : [];
-    const advices = this.cfg.myTeams.map(String).filter(id => this.engine.teams[id]).map(id => Object.assign({ id }, this.engine.advice(id, a, now) || {}));
+    // tiempo que queda de carrera (cuenta atrás del live timing)
+    const cd = this.apex.countdown, o = this.engine.o;
+    const remaining = cd && cd.ms != null && this.cur && this.cur.kind === 'race' ? Math.max(0, (cd.ms - ((now || cd.at) - cd.at)) / 1000) : null;
+    const advices = this.cfg.myTeams.map(String).filter(id => this.engine.teams[id]).map(id => {
+      const ad = Object.assign({ id }, this.engine.advice(id, a, now) || {});
+      // ¿caben las paradas que faltan? cada una pide parada + stint mínimo después
+      if (remaining != null && ad.stopsLeft > 0) {
+        const need = Math.max(0, (ad.stintMin || 0) - (ad.stintSec || 0)) + ad.stopsLeft * (o.pitMin + (ad.stintMin || 0)) + (ad.longLeft || 0) * (o.longSec - o.pitMin);
+        ad.remaining = remaining; ad.slack = remaining - need; ad.tight = ad.slack < 10 * 60;
+      }
+      return ad;
+    });
     // pit equalizer para toda la tabla: distancia al líder + lo que le falta por parar × coste de la parada
     const cost = this.engine.stopCost(), eqAll = {};
     const adj = [];
     for (const [id, g] of Object.entries(gl)) {
       const tm = this.engine.teams[id]; if (!tm || g == null) continue;
       const left = Math.max(0, this.engine.o.stops - Math.max(tm.stops, tm.stopsApex || 0));
-      adj.push({ id, v: g + left * cost, left });
+      const longLeft = Math.max(0, (this.engine.o.longStops || 0) - this.engine.longDone(tm));
+      adj.push({ id, v: g + left * cost + longLeft * Math.max(0, this.engine.o.longSec - this.engine.o.pitMin), left, longLeft });
     }
     adj.sort((x, y) => x.v - y.v);
-    adj.forEach((x, i) => { eqAll[x.id] = { pos: i + 1, gap: x.v - adj[0].v, left: x.left }; });
-    return Object.assign(a, { advices, eqAll, started: true, sessions: this.sessions, cur: this.cur, practice: this.practiceKarts(), live, equalizer: eq, stopCost: this.engine.stopCost(), countdown: this.apex.countdown, cfg: this.engine.o, score: this.engine.score() });
+    adj.forEach((x, i) => { eqAll[x.id] = { pos: i + 1, gap: x.v - adj[0].v, left: x.left, longLeft: x.longLeft }; });
+    return Object.assign(a, { advices, eqAll, remaining, lastTs: now, raceStart: this.engine.raceStart(), pitClosed: this.engine.pitClosedNow(now), started: true, sessions: this.sessions, cur: this.cur, practice: this.practiceKarts(), live, equalizer: eq, stopCost: this.engine.stopCost(), countdown: this.apex.countdown, cfg: this.engine.o, score: this.engine.score() });
   }
 }
 
