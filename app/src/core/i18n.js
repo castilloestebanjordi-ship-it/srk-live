@@ -330,7 +330,7 @@ const S = {
   end_th_eq: ['Igualado', 'Igualat', 'Equalised'],
   end_in_pit: ['BOX', 'BOX', 'PIT'],
   end_identify: ['Identificar', 'Identificar', 'Identify'],
-  end_eq_note: ['Igualado: distancia real con el primero de tus equipos a igualdad de paradas (entre paréntesis, la del live timing). Cada parada cuesta {s} s, medido hoy.', 'Igualat: distància real amb el primer dels teus equips a igualtat de parades (entre parèntesis, la del live timing). Cada parada costa {s} s, mesurat avui.', 'Equalised: real gap to your first team with equal stops (live timing gap in brackets). Each stop costs {s} s, measured today.'],
+  end_eq_note: ['Igualado: distancia real con el primero de tus equipos a igualdad de paradas (positivo = vas por delante). Cada parada cuesta {s} s, medido hoy.', 'Igualat: distància real amb el primer dels teus equips a igualtat de parades (positiu = vas per davant). Cada parada costa {s} s, mesurat avui.', 'Equalised: real gap to your first team with equal stops (positive = you are ahead). Each stop costs {s} s, measured today.'],
   end_identify_help: ['Si ves qué kart se lleva un equipo (el número pintado) o de qué columna lo sacó en su última parada, apúntalo: manda sobre el cálculo.', 'Si veus quin kart s\'emporta un equip (el número pintat) o de quina columna l\'ha tret a l\'última parada, apunta-ho: mana sobre el càlcul.', 'If you see which kart a team takes (painted number) or which column it took it from at its last stop, log it: it overrides the estimate.'],
   end_printed_now: ['Número pintado del kart que lleva ahora', 'Número pintat del kart que porta ara', 'Painted number of the kart it has now'],
   end_printed_ph: ['p. ej. 12', 'p. ex. 12', 'e.g. 12'],
@@ -359,6 +359,10 @@ const S = {
   end_f_eq_help: ['mostrar la distancia real a igualdad de paradas', 'mostrar la distància real a igualtat de parades', 'show the real gap with equal stops'],
   end_score: ['El modelo, en las paradas de hoy: acertó si el kart nuevo era avión, normal o pote en {h} de {n}. Error medio {e} s/vuelta (sin modelo, {e0}).', 'El model, a les parades d\'avui: ha encertat si el kart nou era avió, normal o pot en {h} de {n}. Error mitjà {e} s/volta (sense model, {e0}).', 'The model at today\'s stops: guessed fast/average/slow for the new kart in {h} of {n}. Mean error {e} s/lap (no model: {e0}).'],
   end_score_none: ['El acierto del modelo se mide en cada parada en cuanto el stint siguiente tiene unas cuantas vueltas.', 'L\'encert del model es mesura a cada parada quan el stint següent té unes quantes voltes.', 'Model accuracy is measured at each stop once the next stint has a few laps.'],
+  end_eq_title: ['Pit equalizer', 'Pit equalizer', 'Pit equalizer'],
+  end_eq_vs: ['contra {n}', 'contra {n}', 'vs {n}'],
+  end_eq_empty: ['Marca tu equipo con «Mío» y los rivales con «Rival» en la tabla de equipos: aquí salen solo esos.', 'Marca el teu equip amb «Meu» i els rivals amb «Rival» a la taula d\'equips: aquí només surten aquests.', 'Mark your team with "Mine" and rivals with "Rival" in the teams table: only those show here.'],
+  end_eq_raw: ['live timing {s} s · paradas de más que le faltan {p}', 'live timing {s} s · parades de més que li falten {p}', 'live timing {s} s · extra stops left {p}'],
 };
 
 const LANGS = [['es', 'Castellano'], ['ca', 'Català'], ['en', 'English']];

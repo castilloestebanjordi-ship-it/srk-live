@@ -70,21 +70,27 @@ function renderEndurance(v, h) {
       <div class="note">${t('end_gain_note')}</div>`;
   }
   // ----- 3) equipos -----
-  const eq = {}; if (end.showEq !== false) for (const e of v.equalizer || []) eq[e.team] = e;
   const showEq = end.showEq !== false;
+  // pit equalizer: solo tus otros equipos y los rivales, contra el primero de los tuyos
+  const ref = v.teams.find(x => mine.has(x.id) && String(x.id) === String((end.myTeams || [])[0]));
+  const eqRows = (v.equalizer || []).filter(e => e.equalized != null || e.raw != null).map(e => Object.assign({ tm: v.teams.find(x => x.id === e.team) }, e)).filter(e => e.tm);
+  const eqHtml = !showEq ? '' : `<div class="eqbox"><div class="mini-h">${t('end_eq_title')}${ref ? ' · ' + t('end_eq_vs', { n: esc(ref.name) }) : ''}</div>` +
+    (!ref || !eqRows.length ? `<div class="empty small">${t('end_eq_empty')}</div>` :
+      `<table class="etable"><tbody>` + eqRows.sort((a, b) => (b.equalized || 0) - (a.equalized || 0)).map(e => `<tr class="${e.mine ? 'mine' : 'rival'}">
+        <td>${esc(e.team)}</td><td class="nm">${esc(e.tm.name)}</td>
+        <td>${e.equalized != null ? `<b class="${e.equalized >= 0 ? 'avion' : 'pote'}">${sgn(e.equalized, 1)} s</b>` : '—'}</td>
+        <td><small>${t('end_eq_raw', { s: e.raw != null ? sgn(e.raw, 1) : '—', p: e.stopsLeftDiff != null ? sgn(e.stopsLeftDiff, 0) : '—' })}</small></td></tr>`).join('') + `</tbody></table>`) +
+    `<div class="note">${t('end_eq_note', { s: n2(v.stopCost, 0) })}</div></div>`;
   const rows = v.teams.slice().sort((x, y) => (mine.has(y.id) - mine.has(x.id)) || (riv.has(y.id) - riv.has(x.id)) || ((+x.id || 0) - (+y.id || 0)));
-  $('#endTeams').innerHTML = `<table class="etable"><thead><tr><th>${t('end_th_no')}</th><th>${t('end_th_team')}</th><th>${t('end_th_kart')}</th><th>${t('end_th_stint')}</th><th>${t('end_th_stops')}</th>${showEq ? `<th>${t('end_th_eq')}</th>` : ''}<th></th></tr></thead><tbody>` +
+  $('#endTeams').innerHTML = eqHtml + `<table class="etable"><thead><tr><th>${t('end_th_no')}</th><th>${t('end_th_team')}</th><th>${t('end_th_kart')}</th><th>${t('end_th_stint')}</th><th>${t('end_th_stops')}</th><th></th></tr></thead><tbody>` +
     rows.map(x => {
-      const e = eq[x.id];
       const tag = mine.has(x.id) ? 'mine' : riv.has(x.id) ? 'rival' : '';
       return `<tr class="${tag} ${x.inPit ? 'inpit' : ''}" data-team="${esc(x.id)}">
         <td>${esc(x.id)}</td><td class="nm">${esc(x.name)}${x.inPit ? ` <span class="pill">${t('end_in_pit')}</span>` : ''}</td>
         <td class="${x.cat}">${sgn(x.eff, 2)}${x.printed ? ` <small>#${esc(x.printed)}</small>` : ''}</td>
         <td>${x.inPit ? '—' : mmss(x.stintSec)}</td><td>${x.stops}</td>
-        ${showEq ? `<td>${e && e.equalized != null ? `<b class="${e.equalized >= 0 ? 'avion' : 'pote'}">${sgn(e.equalized, 1)} s</b><small> (${sgn(e.raw, 1)})</small>` : ''}</td>` : ''}
         <td class="tb"><button class="btn tiny ${tag === 'mine' ? 'on' : ''}" data-mark="mine" data-t="${esc(x.id)}" title="${t('end_mark_mine')}">${t('end_mine_short')}</button><button class="btn tiny ${tag === 'rival' ? 'on' : ''}" data-mark="rival" data-t="${esc(x.id)}" title="${t('end_mark_rival')}">${t('end_rival_short')}</button><button class="btn tiny" data-id-team="${esc(x.id)}">${t('end_identify')}</button></td></tr>`;
-    }).join('') + '</tbody></table>' +
-    (showEq ? `<div class="note">${t('end_eq_note', { s: n2(v.stopCost, 0) })}</div>` : '');
+    }).join('') + '</tbody></table>';
   renderPractice(v, h);
 }
 

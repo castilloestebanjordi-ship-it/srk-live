@@ -156,8 +156,89 @@ class EnduranceEngine {
     for (const e of this.events) if (e.type === 'swap') { const m = this.manual.column.find(m => m.team === e.team && m.stopNo === e.stopNo); if (m) f[si] = m.col; si++; }
     return f;
   }
+  // ----- filtro de partículas (por defecto) -----
+  // Se recorre la carrera en orden. Cada partícula es un box posible: qué kart físico hay en cada hueco y qué
+  // se sabe de cada kart (media y varianza de su efecto). En cada parada el kart que entra se queda con lo que
+  // se sabe de él (sus stints), y para el que sale se prueban las columnas: pesa más la columna cuyo primer
+  // kart explica mejor los tiempos del stint siguiente. Si el que "debía" ser bueno no aparece rápido en
+  // pista, las partículas que lo dejan en el box ganan peso. Con una sola columna no hay nada que adivinar.
+  _searchPF(nP) {
+    const ids = Object.keys(this.teams).sort((a, b) => (+a || 0) - (+b || 0) || a.localeCompare(b));
+    const N = this.nKarts(), C = Math.max(1, this.o.cols);
+    const fit = this.fit(), tau2 = Math.pow(this.o.kartSd * fit.scale, 2), forced = this._forced();
+    const obsOf = si => { const f = fit.stint[si]; return f && f.n >= 3 ? f : null; };
+    const prEff = pr => { const pe = this.manual.printedEff[pr]; return pe ? [pe.eff * fit.scale, Math.pow(pe.sd * fit.scale, 2)] : null; };
+    const upd = (P, k, e, w) => { const v = P.kv[k], m = P.km[k]; const g = v / (v + w); P.km[k] = m + g * (e - m); P.kv[k] = v * (1 - g); };
+    const lab = (P, k, pr) => {
+      if (P.label[k] != null && P.label[k] !== pr) return false;
+      if (P.byLabel[pr] != null && P.byLabel[pr] !== k) return false;
+      if (P.label[k] == null) { P.label = Object.assign({}, P.label, { [k]: pr }); P.byLabel = Object.assign({}, P.byLabel, { [pr]: k }); const o = prEff(pr); if (o) upd(P, k, o[0], o[1]); }
+      return true;
+    };
+    // primer stint de cada equipo y stint que sigue a cada parada
+    const firstStint = {}; for (const s of this.stints) if (s.first) firstStint[s.team] = s.i;
+    const nextStint = []; { const pend = {}; let si = 0;
+      for (const e of this.events) { if (e.type === 'swap') pend[e.team] = si++; else if (e.type === 'stint' && pend[e.team] != null) { nextStint[pend[e.team]] = e.stint; delete pend[e.team]; } } }
+    // estado inicial
+    const kartOf0 = {}; ids.forEach((id, i) => { kartOf0[id] = i; });
+    const q0 = Array.from({ length: C }, () => []);
+    for (let k = ids.length, j = 0; k < N; k++, j++) q0[j % C].push(k);
+    let Ps = [];
+    for (let n = 0; n < nP; n++) {
+      const P = { kartOf: Object.assign({}, kartOf0), queues: q0.map(q => q.slice()), km: new Float64Array(N), kv: new Float64Array(N).fill(tau2), label: {}, byLabel: {}, lw: 0, draws: [] };
+      for (const id of ids) { const f = obsOf(firstStint[id]); if (f) upd(P, P.kartOf[id], f.obs, f.obsVar); }
+      let okP = true; for (const m of this.manual.kart) if (m.stopNo === 0) okP = lab(P, P.kartOf[m.team], m.printed) && okP;
+      if (!okP) P.lw = -Infinity;
+      Ps.push(P);
+    }
+    const clone = P => ({ kartOf: Object.assign({}, P.kartOf), queues: P.queues.map(q => q.slice()), km: P.km.slice(), kv: P.kv.slice(), label: P.label, byLabel: P.byLabel, lw: 0, draws: P.draws.slice() });
+    const resample = () => {
+      const mx = Math.max(...Ps.map(P => P.lw));
+      if (!isFinite(mx)) { for (const P of Ps) P.lw = 0; return; }
+      const w = Ps.map(P => Math.exp(P.lw - mx)), z = w.reduce((a, b) => a + b, 0);
+      const ess = z * z / w.reduce((a, b) => a + b * b, 0);
+      if (ess > nP / 2) return;
+      const out = []; let u = this.rand() * z / nP, c = w[0], i = 0;
+      for (let n = 0; n < nP; n++) { const t = u + n * z / nP; while (t > c && i < nP - 1) c += w[++i]; out.push(clone(Ps[i])); }
+      Ps = out;
+    };
+    let si = 0;
+    for (const e of this.events) {
+      if (e.type !== 'swap') continue;
+      const f = obsOf(nextStint[si]), fc = forced[si];
+      for (const P of Ps) {
+        if (P.lw === -Infinity) { P.draws.push(0); continue; }
+        const cand = [];
+        for (let j = 0; j < C; j++) {
+          if (fc != null && j !== fc) continue;
+          if (!P.queues[j].length) continue;
+          const k = P.queues[j][0];
+          // verosimilitud del stint siguiente si sale con el kart k
+          const l = f ? -0.5 * Math.log(P.kv[k] + f.obsVar) - 0.5 * Math.pow(f.obs - P.km[k], 2) / (P.kv[k] + f.obsVar) : 0;
+          cand.push([j, l]);
+        }
+        if (!cand.length) { P.draws.push(0); continue; }
+        const mx = Math.max(...cand.map(c => c[1])), ps = cand.map(c => Math.exp(c[1] - mx)), z = ps.reduce((a, b) => a + b, 0);
+        let u = this.rand() * z, x = 0; while (u > ps[x] && x < ps.length - 1) { u -= ps[x]; x++; }
+        const j = cand[x][0];
+        // peso: media de las verosimilitudes de las columnas posibles (elección guiada)
+        P.lw += mx + Math.log(z / (fc != null ? 1 : C));
+        const out = P.queues[j].shift(); P.queues[j].push(P.kartOf[e.team]); P.kartOf[e.team] = out; P.draws.push(j);
+        if (f) upd(P, out, f.obs, f.obsVar);
+        for (const m of this.manual.kart) if (m.team === e.team && m.stopNo === e.stopNo && !lab(P, out, m.printed)) P.lw = -Infinity;
+      }
+      si++;
+      resample();
+    }
+    const mx = Math.max(...Ps.map(P => P.lw));
+    const w = Ps.map(P => isFinite(mx) ? Math.exp(P.lw - mx) : 1), z = w.reduce((a, b) => a + b, 0) || 1;
+    this.P = Ps.map((P, i) => Object.assign(P, { w: w[i] / z }));
+    this._searchedAt = this._infoMark();
+  }
+
   // sweeps: cuántas pasadas de Gibbs; chains: cuántas cadenas independientes
   _search(sweeps, chains) {
+    if (this.o.method !== 'gibbs') return this._searchPF(this.o.particles || 600);
     const nSw = this.events.filter(e => e.type === 'swap').length, C = Math.max(1, this.o.cols);
     const fit = this.fit(), tau2 = Math.pow(this.o.kartSd * fit.scale, 2), forced = this._forced();
     this.chains = this.chains || [];
@@ -279,8 +360,8 @@ class EnduranceEngine {
     const teamQ = {}, slotQ = [], labels = {};
     for (const p of this.P) {
       if (!p.w) continue;
-      const obs = this._kartObs(p, fit), q = {};
-      const kq = k => q[k] || (q[k] = this._kq(obs[k], tau2));
+      const obs = p.km ? null : this._kartObs(p, fit), q = {};
+      const kq = k => q[k] || (q[k] = p.km ? { m: p.km[k], v: p.kv[k] } : this._kq(obs[k], tau2));
       for (const [tid, k] of Object.entries(p.kartOf)) { add(teamQ[tid] = teamQ[tid] || acc(), kq(k), p.w); const lb = p.label[k]; if (lb) (labels[tid] = labels[tid] || {})[lb] = (labels[tid][lb] || 0) + p.w; }
       for (let j = 0; j < C; j++) {
         slotQ[j] = slotQ[j] || [];
@@ -381,7 +462,7 @@ class EnduranceEngine {
     const cost = this.stopCost();
     const sA = Math.max(A.stops, A.stopsApex || 0), sB = Math.max(B.stops, B.stopsApex || 0);
     const leftA = Math.max(0, this.o.stops - sA), leftB = Math.max(0, this.o.stops - sB);
-    return { raw: gap, equalized: gap - (leftA - leftB) * cost, stopsA: sA, stopsB: sB, stopCost: cost, lapRef: this.lapRef || 60 };
+    return { raw: gap, equalized: gap - (leftA - leftB) * cost, stopsLeftDiff: leftB - leftA, stopsA: sA, stopsB: sB, stopCost: cost, lapRef: this.lapRef || 60 };
   }
 }
 

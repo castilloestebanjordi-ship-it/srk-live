@@ -334,3 +334,5 @@ body:not(.mode-end) #endGrid, body:not(.mode-end) .endsetup { display: none; }
 .escore { margin-top: .6rem; font-size: .8rem; color: var(--mut); line-height: 1.4; border-top: 1px solid var(--line); padding-top: .5rem; }
 .escore.dim { color: var(--dim); }
 label.chk { display: flex; align-items: center; gap: .4rem; color: var(--mut); font-size: .85rem; }
+.eqbox { margin-bottom: .8rem; padding: .6rem .7rem; border: 1px solid var(--line); border-radius: 8px; }
+.eqbox .etable { margin-top: .4rem; }
