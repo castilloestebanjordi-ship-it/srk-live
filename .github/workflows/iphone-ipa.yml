@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   ipa:
     runs-on: macos-15-intel
@@ -43,3 +46,13 @@ jobs:
           name: SRK-Live-iPhone-ipa
           path: out/*.ipa
           retention-days: 90
+
+      - name: Subir el .ipa a la release de esta versión (si ya está publicada)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="$(cat app/VERSION)"
+          cp out/*.ipa out/SRK-Live-iPhone.ipa
+          if gh release view "v$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "v$V" out/SRK-Live-iPhone.ipa --clobber --repo "$GITHUB_REPOSITORY"
+          else echo "La $V aún no está publicada: el .ipa queda solo en Artifacts."; fi
