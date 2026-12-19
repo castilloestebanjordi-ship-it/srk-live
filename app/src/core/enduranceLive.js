@@ -58,7 +58,12 @@ class EnduranceController extends EventEmitter {
   }
   _onSession(s) {
     const kind = sessionKind(s.titles, s.mode);
+    const prev = this.cur;
     this.cur = { key: s.key, kind, label: (s.titles.title2 || s.titles.title1 || '').trim(), ts: s.ts };
+    // de la clasificación a la carrera: los stints y las paradas vuelven a cero (el kart es el mismo)
+    if (kind === 'race' && this.engine.started && !this.racePhase) { this.racePhase = true; this.engine.newPhase(s.ts); }
+    if (kind === 'race') this.racePhase = true;
+    void prev;
     this.sessions.push(this.cur);
     this.rowState = {};
     if (kind === 'practice') this.practice.addSession({ key: s.key, title: this.cur.label, type: 'Q', mode: 'p', ts: s.ts });
@@ -164,7 +169,18 @@ class EnduranceController extends EventEmitter {
     const ref = my != null ? String(my) : null;
     const gl = this.gapsToLeader(a.lapRef);
     const eq = ref ? this.cfg.myTeams.slice(1).concat(this.cfg.rivals).map(r => Object.assign({ team: String(r), mine: this.cfg.myTeams.map(String).includes(String(r)) }, this.engine.equalizedGap(ref, r, gl[ref], gl[String(r)]) || {})) : [];
-    return Object.assign(a, { started: true, sessions: this.sessions, cur: this.cur, practice: this.practiceKarts(), live, equalizer: eq, stopCost: this.engine.stopCost(), countdown: this.apex.countdown, cfg: this.engine.o, score: this.engine.score() });
+    const advices = this.cfg.myTeams.map(String).filter(id => this.engine.teams[id]).map(id => Object.assign({ id }, this.engine.advice(id, a, now) || {}));
+    // pit equalizer para toda la tabla: distancia al líder + lo que le falta por parar × coste de la parada
+    const cost = this.engine.stopCost(), eqAll = {};
+    const adj = [];
+    for (const [id, g] of Object.entries(gl)) {
+      const tm = this.engine.teams[id]; if (!tm || g == null) continue;
+      const left = Math.max(0, this.engine.o.stops - Math.max(tm.stops, tm.stopsApex || 0));
+      adj.push({ id, v: g + left * cost, left });
+    }
+    adj.sort((x, y) => x.v - y.v);
+    adj.forEach((x, i) => { eqAll[x.id] = { pos: i + 1, gap: x.v - adj[0].v, left: x.left }; });
+    return Object.assign(a, { advices, eqAll, started: true, sessions: this.sessions, cur: this.cur, practice: this.practiceKarts(), live, equalizer: eq, stopCost: this.engine.stopCost(), countdown: this.apex.countdown, cfg: this.engine.o, score: this.engine.score() });
   }
 }
 

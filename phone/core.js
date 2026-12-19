@@ -706,6 +706,10 @@ const S = {
   end_rival_icon: ['R', 'R', 'R'],
   end_pit_s: ['PIT', 'PIT', 'PIT'],
   end_th_pos_s: ['P', 'P', 'P'],
+  end_on: ['SÍ', 'SÍ', 'ON'],
+  end_off: ['NO', 'NO', 'OFF'],
+  end_eq_tip: ['live timing: {g} · le faltan {n} paradas', 'live timing: {g} · li falten {n} parades', 'live timing: {g} · {n} stops left'],
+  end_eq_note2: ['Pit equalizer activado: posición y gap como si todos hubieran hecho ya todas sus paradas (cada parada cuesta {s} s, medido hoy). Pasa el ratón por el gap para ver el del live timing.', 'Pit equalizer activat: posició i gap com si tothom ja hagués fet totes les parades (cada parada costa {s} s, mesurat avui). Passa el ratolí pel gap per veure el del live timing.', 'Pit equalizer on: position and gap as if everyone had already made all their stops (each stop costs {s} s, measured today). Hover the gap to see the live timing one.'],
 };
 
 const LANGS = [['es', 'Castellano'], ['ca', 'Català'], ['en', 'English']];

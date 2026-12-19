@@ -223,6 +223,8 @@ function renderEnd() {
 document.addEventListener('click', ev => {
   if (ev.target.closest('#endSetupBtn')) return MODALS.event();
   // marcar un equipo como tuyo o rival desde la tabla
+  const eqb = ev.target.closest('[data-eq]');
+  if (eqb && ctl && ctl.endurance) { cfgEnd().eqOn = eqb.dataset.eq === '1'; saveCfg(); dirty = true; return; }
   const on = ev.target.closest('[data-only]');
   if (on && ctl && ctl.endurance) { cfgEnd().onlyMarked = on.dataset.only === '1'; saveCfg(); dirty = true; return; }
   const mk = ev.target.closest('[data-mark]');

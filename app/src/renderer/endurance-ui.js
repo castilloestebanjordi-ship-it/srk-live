@@ -23,7 +23,7 @@ function renderEndurance(v, h) {
   if (!v || !v.started) {
     $('#endBox').innerHTML = `<div class="empty">${t('end_waiting')}</div>`;
     $('#endMe').innerHTML = '';
-    renderTeams(v, h, end, mine, riv, '');
+    renderTeams(v, h, end, mine, riv);
     renderPractice(v, h);
     return;
   }
@@ -47,17 +47,17 @@ function renderEndurance(v, h) {
     `<div class="mini-h" style="margin-top:.9rem">${t('end_box_layout')}</div>` + grid +
     `<div class="note">${t('end_box_note')}</div>` +
     (v.score && v.score.n ? `<div class="escore">${t('end_score', { h: v.score.hits, n: v.score.n, e: n2(v.score.mae, 2), e0: n2(v.score.mae0, 2) })}</div>` : `<div class="escore dim">${t('end_score_none')}</div>`);
-  // ----- 2) tu stint -----
-  const my = (end.myTeams || [])[0];
-  const me = my != null && v.teams.find(x => x.id === String(my));
-  const a = v.advice;
-  if (!me) $('#endMe').innerHTML = `<div class="empty">${t('end_pick_team')}</div>`;
+  // ----- 2) tus stints: una ficha por cada equipo tuyo -----
+  const mineList = (end.myTeams || []).map(String).map(id => ({ me: v.teams.find(x => x.id === id), a: (v.advices || []).find(x => x.id === id) || (String((end.myTeams || [])[0]) === id ? v.advice : null) })).filter(x => x.me);
+  if (!mineList.length) $('#endMe').innerHTML = `<div class="empty">${t('end_pick_team')}</div>`;
   else {
-    const V = a ? a.verdict : 'neutral';
-    const vt = { stop: t('end_v_stop'), wait: t('end_v_wait'), neutral: t('end_v_neutral'), too_early: t('end_v_early'), must_stop: t('end_v_must'), in_pit: t('end_v_pit') }[V];
-    const col = { stop: 'go', must_stop: 'go', wait: 'hold', too_early: 'hold', neutral: 'mid', in_pit: 'mid' }[V];
-    const span = a ? a.stintMax : 1, pos = a ? Math.min(1, a.stintSec / span) : 0, minP = a ? a.stintMin / span : 0;
-    $('#endMe').innerHTML = `
+    const compact = mineList.length > 1;
+    $('#endMe').innerHTML = mineList.map(({ me, a }) => {
+      const V = a && a.verdict ? a.verdict : 'neutral';
+      const vt = { stop: t('end_v_stop'), wait: t('end_v_wait'), neutral: t('end_v_neutral'), too_early: t('end_v_early'), must_stop: t('end_v_must'), in_pit: t('end_v_pit') }[V];
+      const col = { stop: 'go', must_stop: 'go', wait: 'hold', too_early: 'hold', neutral: 'mid', in_pit: 'mid' }[V];
+      const span = a && a.stintMax ? a.stintMax : 1, pos = a ? Math.min(1, (a.stintSec || 0) / span) : 0, minP = a ? (a.stintMin || 0) / span : 0;
+      return `<div class="emecard ${compact ? 'compact' : ''}">
       <div class="eteam">#${esc(me.id)} · ${esc(me.name)}</div>
       <div class="light ${col}">${esc(vt)}</div>
       <div class="estint"><div class="es-h">${t('end_stint')}<b>${mmss(a && a.stintSec)}</b></div>
@@ -66,30 +66,19 @@ function renderEndurance(v, h) {
       <div class="row2">
         <div class="mini"><div class="mini-h">${t('end_my_kart')}</div><div class="mini-v ${me.cat}">${sgn(me.eff, 2)}</div><div class="mini-s">${t({ avion: 'cat_avion', pote: 'cat_pote', neutro: 'cat_neutro' }[me.cat])}${me.printed ? ' · ' + t('end_printed', { n: esc(me.printed) }) : ''}</div></div>
         <div class="mini"><div class="mini-h">${t('end_if_stop')}</div><div class="mini-v ${a && a.gain < -0.05 ? 'avion' : a && a.gain > 0.05 ? 'pote' : ''}">${sgn(a && a.gain, 2)}</div><div class="mini-s">${t('end_if_stop_sub', { a: pct(a && a.pAvion), p: pct(a && a.pPote) })}</div></div>
-        <div class="mini"><div class="mini-h">${t('end_stops')}</div><div class="mini-v">${me.stops}</div><div class="mini-s">${t('end_stops_left', { n: a ? a.stopsLeft : '—' })}</div></div>
-      </div>
-      <div class="note">${t('end_gain_note')}</div>`;
+        <div class="mini"><div class="mini-h">${t('end_stops')}</div><div class="mini-v">${me.stops}</div><div class="mini-s">${t('end_stops_left', { n: a && a.stopsLeft != null ? a.stopsLeft : '—' })}</div></div>
+      </div></div>`;
+    }).join('') + `<div class="note">${t('end_gain_note')}</div>`;
   }
   // ----- 3) equipos -----
-  const showEq = end.showEq !== false;
-  // pit equalizer: solo tus otros equipos y los rivales, contra el primero de los tuyos
-  const ref = v.teams.find(x => mine.has(x.id) && String(x.id) === String((end.myTeams || [])[0]));
-  const eqRows = (v.equalizer || []).filter(e => e.equalized != null || e.raw != null).map(e => Object.assign({ tm: v.teams.find(x => x.id === e.team) }, e)).filter(e => e.tm);
-  const eqHtml = !showEq ? '' : `<div class="eqbox"><div class="mini-h">${t('end_eq_title')}${ref ? ' · ' + t('end_eq_vs', { n: esc(ref.name) }) : ''}</div>` +
-    (!ref || !eqRows.length ? `<div class="empty small">${t('end_eq_empty')}</div>` :
-      `<table class="etable"><tbody>` + eqRows.sort((a, b) => (b.equalized || 0) - (a.equalized || 0)).map(e => `<tr class="${e.mine ? 'mine' : 'rival'}">
-        <td>${esc(e.team)}</td><td class="nm">${esc(e.tm.name)}</td>
-        <td>${e.equalized != null ? `<b class="${e.equalized >= 0 ? 'avion' : 'pote'}">${sgn(e.equalized, 1)} s</b>` : '—'}</td>
-        <td><small>${t('end_eq_raw', { s: e.raw != null ? sgn(e.raw, 1) : '—', p: e.stopsLeftDiff != null ? sgn(e.stopsLeftDiff, 0) : '—' })}</small></td></tr>`).join('') + `</tbody></table>`) +
-    `<div class="note">${t('end_eq_note', { s: n2(v.stopCost, 0) })}</div></div>`;
-  renderTeams(v, h, end, mine, riv, eqHtml);
+  renderTeams(v, h, end, mine, riv);
   renderPractice(v, h);
 }
 
 // Tabla de la derecha: el live timing completo (por defecto) o solo tus equipos y rivales.
 // En clasificación y carrera cada fila lleva además lo que calcula la app (kart, stint) y los botones.
-function renderTeams(v, h, end, mine, riv, eqHtml) {
-  const { $, esc, sgn } = h;
+function renderTeams(v, h, end, mine, riv) {
+  const { $, esc, sgn, n2 } = h;
   const started = !!(v && v.started);
   const marked = mine.size + riv.size > 0;
   const only = started && marked && end.onlyMarked;
@@ -97,7 +86,12 @@ function renderTeams(v, h, end, mine, riv, eqHtml) {
   let rows = ((v && v.live) || []).slice();
   if (!rows.length && started) rows = v.teams.map(x => ({ kart: x.id, driver: x.name }));
   if (only) rows = rows.filter(r => mine.has(String(r.kart)) || riv.has(String(r.kart)));
-  const tog = started && marked ? `<div class="seg"><button class="btn tiny ${only ? '' : 'on'}" data-only="0">${t('end_show_all')}</button><button class="btn tiny ${only ? 'on' : ''}" data-only="1">${t('end_show_marked')}</button></div>` : '';
+  // pit equalizer: un botón con dos posiciones que vale para las dos vistas (todos / solo marcados)
+  const eqOn = started && !!end.eqOn && v.eqAll;
+  if (eqOn) rows.sort((a, b) => ((v.eqAll[String(a.kart)] || {}).pos || 999) - ((v.eqAll[String(b.kart)] || {}).pos || 999));
+  const tog = !started ? '' : `<div class="seg">` +
+    (marked ? `<button class="btn tiny ${only ? '' : 'on'}" data-only="0">${t('end_show_all')}</button><button class="btn tiny ${only ? 'on' : ''}" data-only="1">${t('end_show_marked')}</button>` : '') +
+    `<span class="sp"></span><button class="btn tiny eqtog ${eqOn ? 'on' : ''}" data-eq="${eqOn ? '0' : '1'}" title="${t('end_eq_note', { s: n2(v.stopCost, 0) })}">${t('end_eq_title')}: <b>${eqOn ? t('end_on') : t('end_off')}</b></button></div>`;
   // anchos fijos para que quepa sin barra horizontal: el nombre se lleva lo que sobra y se corta con «…»
   const cols = ['pos', 'no', 'nm', 'lap', 'lap', 'gap', 'n'].concat(started ? ['n', 'k', 'st', 'tb'] : []);
   const cg = '<colgroup>' + cols.map(c => `<col class="c-${c}">`).join('') + '</colgroup>';
@@ -109,13 +103,16 @@ function renderTeams(v, h, end, mine, riv, eqHtml) {
     const tag = mine.has(id) ? 'mine' : riv.has(id) ? 'rival' : '';
     const name = x ? x.name : (r.driver || '');
     const nm = String(name).replace(/<[^>]*>/g, '');
-    let tr = `<tr class="${tag} ${x && x.inPit ? 'inpit' : ''}"><td>${esc(r.rank || i + 1)}</td><td>${esc(id)}</td><td class="nm" title="${esc(nm)}">${x && x.inPit ? `<span class="pill">${t('end_pit_s')}</span> ` : ''}${esc(nm)}</td>` +
-      `<td>${esc(r.last || '')}</td><td>${esc(r.best || '')}</td><td class="gp" title="${esc(r.gap || '')}">${esc(r.gap || '')}</td><td>${esc(r.laps || '')}</td>`;
+    const qe = eqOn ? v.eqAll[id] : null;
+    const pos = qe ? qe.pos : (r.rank || i + 1);
+    const gapTxt = qe ? (qe.pos === 1 ? '—' : '+' + n2(qe.gap, 1)) : (r.gap || '');
+    let tr = `<tr class="${tag} ${x && x.inPit ? 'inpit' : ''}"><td>${esc(pos)}</td><td>${esc(id)}</td><td class="nm" title="${esc(nm)}">${x && x.inPit ? `<span class="pill">${t('end_pit_s')}</span> ` : ''}${esc(nm)}</td>` +
+      `<td>${esc(r.last || '')}</td><td>${esc(r.best || '')}</td><td class="gp ${qe ? 'eq' : ''}" title="${esc(qe ? t('end_eq_tip', { g: r.gap || '—', n: qe.left }) : (r.gap || ''))}">${esc(gapTxt)}</td><td>${esc(r.laps || '')}</td>`;
     if (started) tr += x ? `<td>${x.stops}</td><td class="${x.cat}">${sgn(x.eff, 2)}${x.printed ? ` <small>#${esc(x.printed)}</small>` : ''}</td><td>${x.inPit ? '—' : mmss(x.stintSec)}</td>
         <td class="tb"><button class="btn mini ${tag === 'mine' ? 'on mine' : ''}" data-mark="mine" data-t="${esc(id)}" title="${t('end_mark_mine')}">${t('end_mine_icon')}</button><button class="btn mini ${tag === 'rival' ? 'on rival' : ''}" data-mark="rival" data-t="${esc(id)}" title="${t('end_mark_rival')}">${t('end_rival_icon')}</button><button class="btn mini" data-id-team="${esc(id)}" title="${t('end_identify')}">#</button></td>` : '<td></td><td></td><td></td><td></td>';
     return tr + '</tr>';
   }).join('');
-  $('#endTeams').innerHTML = (eqHtml || '') + tog + (rows.length ? `<table class="etable live">${cg}<thead>${head}</thead><tbody>${body}</tbody></table>` : `<div class="empty small">${t('end_no_live')}</div>`);
+  $('#endTeams').innerHTML = tog + (eqOn ? `<div class="note eqnote">${t('end_eq_note2', { s: n2(v.stopCost, 0) })}</div>` : '') + (rows.length ? `<table class="etable live">${cg}<thead>${head}</thead><tbody>${body}</tbody></table>` : `<div class="empty small">${t('end_no_live')}</div>`);
 }
 
 function renderPractice(v, h) {
@@ -138,7 +135,6 @@ function enduranceForm(end, esc) {
     <label>${t('end_f_stops')}</label><input id="eN" type="number" value="${esc(v('stops', 5))}">
     <label>${t('end_f_mine')}</label><input id="eM" value="${esc((end.myTeams || []).join(', '))}" placeholder="${t('end_f_mine_ph')}">
     <label>${t('end_f_rivals')}</label><input id="eV" value="${esc((end.rivals || []).join(', '))}" placeholder="${t('end_f_rivals_ph')}">
-    <label>${t('end_f_eq')}</label><label class="chk"><input type="checkbox" id="eQ" ${end.showEq !== false ? 'checked' : ''}> ${t('end_f_eq_help')}</label>
     <label></label><div class="help">${t('end_f_help')}</div>`;
 }
 function readEnduranceForm(b) {
@@ -149,7 +145,7 @@ function readEnduranceForm(b) {
   return {
     nKarts: num('#eK', 0) || 0, cols: Math.max(1, Math.round(num('#eC', 3))), rows: Math.max(1, Math.round(num('#eR', 1))),
     pitMin: pitS, stintMinMin: num('#eS1', 15), stintMaxMin: num('#eS2', 45), stops: Math.round(num('#eN', 5)),
-    myTeams: list('#eM'), rivals: list('#eV'), showEq: b.querySelector('#eQ').checked,
+    myTeams: list('#eM'), rivals: list('#eV'),
   };
 }
 function engineOpts(end) {

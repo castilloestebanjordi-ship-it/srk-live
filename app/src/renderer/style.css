@@ -350,3 +350,13 @@ label.chk { display: flex; align-items: center; gap: .4rem; color: var(--mut); f
 .btn.mini.on.rival { border-color: var(--info); color: var(--txt); }
 .etable.live .pill { font-size: .58rem; padding: 0 .25rem; }
 #endTeams { overflow-y: auto; overflow-x: hidden; }
+.seg { align-items: center; }
+.seg .sp { flex: 1; }
+.btn.tiny.eqtog.on { border-color: var(--good, #2fb36b); color: var(--txt); }
+.etable.live td.gp.eq { color: var(--txt); font-weight: 600; }
+.note.eqnote { margin: 0 0 .4rem; }
+#endMe { overflow-y: auto; }
+.emecard + .emecard { margin-top: .7rem; padding-top: .7rem; border-top: 1px solid var(--line); }
+.emecard.compact .light { padding: .45rem .6rem; font-size: .95rem; margin: .35rem 0; }
+.emecard.compact .row2 .mini-v { font-size: 1.25rem; }
+.emecard.compact .eteam { font-size: .9rem; }

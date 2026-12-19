@@ -63,6 +63,20 @@ class EnduranceEngine {
     for (const tm of Object.values(this.teams)) if (!tm.stint) this._newStint(tm, ts, true);
     this._rebuild();
   }
+  // Empieza la carrera después de la clasificación: mismo kart, pero stint, paradas y tiempos desde cero.
+  newPhase(ts) {
+    if (!this.started) return;
+    if (!(ts > 1e11)) ts = Date.now();
+    for (const tm of Object.values(this.teams)) {
+      const s = this.stints[tm.stint]; if (s && s.end == null) s.end = ts;
+      tm.inPit = false; tm.stops = 0; tm.stopsApex = 0; tm.pitTimes = []; tm.crossings = []; tm.laps = 0;
+      // la hora de inicio la pone la primera vuelta (la sesión de carrera se carga antes de la salida)
+      const ns = this._newStint(tm, ts, false); ns.phase = true; ns.start = 0;
+      this.events.push({ type: 'stint', team: tm.id, ts, stint: ns.i, phase: true });
+    }
+    this.predictions = [];
+    this.fitCache = null; this._rebuild();
+  }
   _newStint(tm, ts, first) {
     const s = { i: this.stints.length, team: tm.id, start: ts, end: null, laps: [], first: !!first };
     this.stints.push(s); tm.stint = s.i; tm.pitOutTs = ts;
@@ -205,6 +219,11 @@ class EnduranceEngine {
     };
     let si = 0;
     for (const e of this.events) {
+      if (e.type === 'stint' && e.phase) {   // nueva fase (clasificación → carrera): mismo kart, más datos de él
+        const f = obsOf(e.stint);
+        if (f) for (const P of Ps) if (P.lw !== -Infinity) upd(P, P.kartOf[e.team], f.obs, f.obsVar);
+        continue;
+      }
       if (e.type !== 'swap') continue;
       const f = obsOf(nextStint[si]), fc = forced[si];
       for (const P of Ps) {
@@ -375,7 +394,7 @@ class EnduranceEngine {
       const q = fin(teamQ[tm.id] || acc());
       const st = this.stints[tm.stint];
       // inicio del stint: si no hay hora buena (p. ej. el live timing se cargó sin hora), la primera vuelta
-      const s0 = st && st.start > 1e11 ? st.start : st && st.laps[0] ? st.laps[0].ts : null;
+      const s0 = st && st.start > 1e11 ? st.start : st && st.laps[0] ? st.laps[0].ts - (st.laps[0].t || 0) * 1000 : null;
       const stintSec = tm.inPit || !s0 ? 0 : Math.max(0, ((now || tm.lastLapTs || s0) - s0) / 1000);
       const lb = labels[tm.id] ? Object.entries(labels[tm.id]).sort((a, b) => b[1] - a[1])[0] : null;
       return Object.assign({ id: tm.id, name: tm.name, inPit: tm.inPit, stops: Math.max(tm.stops, tm.stopsApex || 0), stintSec, cat: cat(q), printed: lb && lb[1] > 0.5 ? lb[0] : null }, q);
