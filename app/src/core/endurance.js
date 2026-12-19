@@ -68,6 +68,7 @@ class EnduranceEngine {
   }
   // Hora de salida de la carrera: la primera vuelta de los stints de carrera menos su tiempo
   raceStart() {
+    if (this.raceStartFixed) return this.raceStartFixed;
     let t = Infinity;
     for (const s of this.stints) if ((s.phase || (s.first && !this.hadPhase)) && s.laps[0]) t = Math.min(t, s.laps[0].ts - (s.laps[0].t || 0) * 1000);
     return isFinite(t) ? t : null;

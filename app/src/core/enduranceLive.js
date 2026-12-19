@@ -191,6 +191,15 @@ class EnduranceController extends EventEmitter {
     // tiempo que queda de carrera (cuenta atrás del live timing)
     const cd = this.apex.countdown, o = this.engine.o;
     const remaining = cd && cd.ms != null && this.cur && this.cur.kind === 'race' ? Math.max(0, (cd.ms - ((now || cd.at) - cd.at)) / 1000) : null;
+    // Salida de la carrera: con la cuenta atrás es exacta (duración redondeada a 15 min − lo que queda);
+    // si no, la primera vuelta vista. Con ella se calculan el reloj y la ventana de box cerrado.
+    if (remaining != null && now) {
+      const rs0 = this.engine.raceStart();
+      if (rs0 != null) {
+        const D = Math.round(((now - rs0) / 1000 + remaining) / 900) * 900;
+        if (D > 0) this.engine.raceStartFixed = now - (D - remaining) * 1000;
+      }
+    }
     const advices = this.cfg.myTeams.map(String).filter(id => this.engine.teams[id]).map(id => {
       const ad = Object.assign({ id }, this.engine.advice(id, a, now) || {});
       // ¿caben las paradas que faltan? cada una pide parada + stint mínimo después
