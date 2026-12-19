@@ -80,7 +80,7 @@ cat > "$D/update.json" <<JSON
 {
   "version": "$V",
   "bootApi": 2,
-  "notes": $(node -e 'process.stdout.write(JSON.stringify(process.argv[1]))' "$NOTES"),
+  "notes": $(NOTES="$NOTES" node -e 'process.stdout.write(JSON.stringify(process.env.NOTES || ""))'),
   "date": "$(date +%Y-%m-%d)",
   "app": { "name": "app-$V.zip", "sha256": "$SHA", "size": $SIZE }
 }

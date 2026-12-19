@@ -1,5 +1,10 @@
 # SRK Live · cambios
 
+## 2.0.6 — 19/12/2026
+- Igual que la 2.0.5 (enlaces de Ariza). La 2.0.5 salió con las notas vacías y su update.json no era JSON
+  válido, así que las apps no la podían ver. Arreglado: las notas se pasan sin riesgo y, antes de firmar,
+  se comprueba que update.json se puede leer.
+
 ## 2.0.5 — 19/12/2026
 - Circuitos con enlace de Apex Timing de la forma www.apex-timing.com/live-timing/<circuito>/index.html
   (por ejemplo Ariza): ahora se aceptan en el ordenador y en el móvil. El enlace se puede pegar tal cual
