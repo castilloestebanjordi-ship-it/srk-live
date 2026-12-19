@@ -351,6 +351,14 @@ const S = {
   end_f_rivals: ['Rivales a seguir (dorsales)', 'Rivals a seguir (dorsals)', 'Rivals to follow (numbers)'],
   end_f_rivals_ph: ['p. ej. 7, 22', 'p. ex. 7, 22', 'e.g. 7, 22'],
   end_f_help: ['Lo puedes corregir en cualquier momento. El primero de tus equipos es el del semáforo y el de referencia del pit equalizer.', 'Ho pots corregir en qualsevol moment. El primer dels teus equips és el del semàfor i el de referència del pit equalizer.', 'You can change this at any time. Your first team drives the stop light and is the pit equalizer reference.'],
+  end_mark_mine: ['Marcar como equipo tuyo (el primero es el del semáforo)', 'Marcar com a equip teu (el primer és el del semàfor)', 'Mark as your team (the first one drives the stop light)'],
+  end_mark_rival: ['Marcar como rival', 'Marcar com a rival', 'Mark as rival'],
+  end_mine_short: ['Mío', 'Meu', 'Mine'],
+  end_rival_short: ['Rival', 'Rival', 'Rival'],
+  end_f_eq: ['Pit equalizer', 'Pit equalizer', 'Pit equalizer'],
+  end_f_eq_help: ['mostrar la distancia real a igualdad de paradas', 'mostrar la distància real a igualtat de parades', 'show the real gap with equal stops'],
+  end_score: ['El modelo, en las paradas de hoy: acertó si el kart nuevo era avión, normal o pote en {h} de {n}. Error medio {e} s/vuelta (sin modelo, {e0}).', 'El model, a les parades d\'avui: ha encertat si el kart nou era avió, normal o pot en {h} de {n}. Error mitjà {e} s/volta (sense model, {e0}).', 'The model at today\'s stops: guessed fast/average/slow for the new kart in {h} of {n}. Mean error {e} s/lap (no model: {e0}).'],
+  end_score_none: ['El acierto del modelo se mide en cada parada en cuanto el stint siguiente tiene unas cuantas vueltas.', 'L\'encert del model es mesura a cada parada quan el stint següent té unes quantes voltes.', 'Model accuracy is measured at each stop once the next stint has a few laps.'],
 };
 
 const LANGS = [['es', 'Castellano'], ['ca', 'Català'], ['en', 'English']];

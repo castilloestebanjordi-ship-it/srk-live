@@ -173,6 +173,13 @@ group('Resistencia');
   ok(r3.c > 0.8, `resistencia, 3 columnas con las bolas apuntadas (corr ${r3.c.toFixed(2)})`);
   ok(r3.a.box.length === 3 && r3.a.advice && ['stop', 'wait', 'neutral', 'too_early', 'must_stop', 'in_pit'].includes(r3.a.advice.verdict), 'resistencia: box por columnas y semáforo de parar');
   // identificar un kart a mano: el número pintado queda asociado al equipo
+  {
+    const { simulateEndurance: simS, feedEngine: feedS } = require('../src/core/endsim');
+    const { EnduranceEngine: EE } = require('../src/core/endurance');
+    const sS = simS({ seed: 1, cols: 1 }); const ES = new EE({ nKarts: 20, cols: 1, rows: 5 }); feedS(ES, sS);
+    const sc = ES.score();
+    ok(sc.n > 40 && sc.mae < sc.mae0, 'resistencia: mide en cada parada si el modelo acertó (y con fila única gana a no saber nada)', sc.n + ' ' + sc.mae + ' ' + sc.mae0);
+  }
   E1.setKart('1', '12'); ok(E1.analyze(s1.end, '1').teams.find(t => t.id === '1').printed === '12', 'resistencia: kart identificado a mano');
   ok(E1.equalizedGap('1', '2', 10, 30).raw === 20, 'pit equalizer: distancia con la columna Gap');
   // nada de karts de otros eventos: todo empieza en 0

@@ -222,6 +222,14 @@ function renderEnd() {
 }
 document.addEventListener('click', ev => {
   if (ev.target.closest('#endSetupBtn')) return MODALS.event();
+  // marcar un equipo como tuyo o rival desde la tabla
+  const mk = ev.target.closest('[data-mark]');
+  if (mk && ctl && ctl.endurance) {
+    const e = cfgEnd(), id = mk.dataset.t, key = mk.dataset.mark === 'mine' ? 'myTeams' : 'rivals', other = key === 'myTeams' ? 'rivals' : 'myTeams';
+    e[key] = (e[key] || []).map(String); e[other] = (e[other] || []).map(String).filter(x => x !== id);
+    e[key] = e[key].includes(id) ? e[key].filter(x => x !== id) : e[key].concat([id]);
+    saveCfg(); ctl.setTeams(e.myTeams, e.rivals); dirty = true; return;
+  }
   const b = ev.target.closest('[data-id-team]'); if (!b || !ctl || !ctl.endurance) return;
   const tm = ctl.engine.teams[b.dataset.idTeam]; if (!tm) return;
   openModal(EUI.identifyForm(tm, cfgEnd().cols || 3, esc) + `<div class="btns"><button class="btn primary" id="iSave">${t('save')}</button></div>`, m => {

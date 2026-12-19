@@ -44,7 +44,8 @@ function renderEndurance(v, h) {
   grid += '</div>';
   $('#endBox').innerHTML = bar(v.onTrack, t('end_on_track')) + bar(v.inBox, t('end_in_box')) +
     `<div class="mini-h" style="margin-top:.9rem">${t('end_box_layout')}</div>` + grid +
-    `<div class="note">${t('end_box_note')}</div>`;
+    `<div class="note">${t('end_box_note')}</div>` +
+    (v.score && v.score.n ? `<div class="escore">${t('end_score', { h: v.score.hits, n: v.score.n, e: n2(v.score.mae, 2), e0: n2(v.score.mae0, 2) })}</div>` : `<div class="escore dim">${t('end_score_none')}</div>`);
   // ----- 2) tu stint -----
   const my = (end.myTeams || [])[0];
   const me = my != null && v.teams.find(x => x.id === String(my));
@@ -69,9 +70,10 @@ function renderEndurance(v, h) {
       <div class="note">${t('end_gain_note')}</div>`;
   }
   // ----- 3) equipos -----
-  const eq = {}; for (const e of v.equalizer || []) eq[e.team] = e;
+  const eq = {}; if (end.showEq !== false) for (const e of v.equalizer || []) eq[e.team] = e;
+  const showEq = end.showEq !== false;
   const rows = v.teams.slice().sort((x, y) => (mine.has(y.id) - mine.has(x.id)) || (riv.has(y.id) - riv.has(x.id)) || ((+x.id || 0) - (+y.id || 0)));
-  $('#endTeams').innerHTML = `<table class="etable"><thead><tr><th>${t('end_th_no')}</th><th>${t('end_th_team')}</th><th>${t('end_th_kart')}</th><th>${t('end_th_stint')}</th><th>${t('end_th_stops')}</th><th>${t('end_th_eq')}</th><th></th></tr></thead><tbody>` +
+  $('#endTeams').innerHTML = `<table class="etable"><thead><tr><th>${t('end_th_no')}</th><th>${t('end_th_team')}</th><th>${t('end_th_kart')}</th><th>${t('end_th_stint')}</th><th>${t('end_th_stops')}</th>${showEq ? `<th>${t('end_th_eq')}</th>` : ''}<th></th></tr></thead><tbody>` +
     rows.map(x => {
       const e = eq[x.id];
       const tag = mine.has(x.id) ? 'mine' : riv.has(x.id) ? 'rival' : '';
@@ -79,10 +81,10 @@ function renderEndurance(v, h) {
         <td>${esc(x.id)}</td><td class="nm">${esc(x.name)}${x.inPit ? ` <span class="pill">${t('end_in_pit')}</span>` : ''}</td>
         <td class="${x.cat}">${sgn(x.eff, 2)}${x.printed ? ` <small>#${esc(x.printed)}</small>` : ''}</td>
         <td>${x.inPit ? '—' : mmss(x.stintSec)}</td><td>${x.stops}</td>
-        <td>${e && e.equalized != null ? `<b class="${e.equalized >= 0 ? 'avion' : 'pote'}">${sgn(e.equalized, 1)} s</b><small> (${sgn(e.raw, 1)})</small>` : ''}</td>
-        <td><button class="btn tiny" data-id-team="${esc(x.id)}">${t('end_identify')}</button></td></tr>`;
+        ${showEq ? `<td>${e && e.equalized != null ? `<b class="${e.equalized >= 0 ? 'avion' : 'pote'}">${sgn(e.equalized, 1)} s</b><small> (${sgn(e.raw, 1)})</small>` : ''}</td>` : ''}
+        <td class="tb"><button class="btn tiny ${tag === 'mine' ? 'on' : ''}" data-mark="mine" data-t="${esc(x.id)}" title="${t('end_mark_mine')}">${t('end_mine_short')}</button><button class="btn tiny ${tag === 'rival' ? 'on' : ''}" data-mark="rival" data-t="${esc(x.id)}" title="${t('end_mark_rival')}">${t('end_rival_short')}</button><button class="btn tiny" data-id-team="${esc(x.id)}">${t('end_identify')}</button></td></tr>`;
     }).join('') + '</tbody></table>' +
-    `<div class="note">${t('end_eq_note', { s: n2(v.stopCost, 0) })}</div>`;
+    (showEq ? `<div class="note">${t('end_eq_note', { s: n2(v.stopCost, 0) })}</div>` : '');
   renderPractice(v, h);
 }
 
@@ -106,6 +108,7 @@ function enduranceForm(end, esc) {
     <label>${t('end_f_stops')}</label><input id="eN" type="number" value="${esc(v('stops', 5))}">
     <label>${t('end_f_mine')}</label><input id="eM" value="${esc((end.myTeams || []).join(', '))}" placeholder="${t('end_f_mine_ph')}">
     <label>${t('end_f_rivals')}</label><input id="eV" value="${esc((end.rivals || []).join(', '))}" placeholder="${t('end_f_rivals_ph')}">
+    <label>${t('end_f_eq')}</label><label class="chk"><input type="checkbox" id="eQ" ${end.showEq !== false ? 'checked' : ''}> ${t('end_f_eq_help')}</label>
     <label></label><div class="help">${t('end_f_help')}</div>`;
 }
 function readEnduranceForm(b) {
@@ -116,7 +119,7 @@ function readEnduranceForm(b) {
   return {
     nKarts: num('#eK', 0) || 0, cols: Math.max(1, Math.round(num('#eC', 3))), rows: Math.max(1, Math.round(num('#eR', 1))),
     pitMin: pitS, stintMinMin: num('#eS1', 15), stintMaxMin: num('#eS2', 45), stops: Math.round(num('#eN', 5)),
-    myTeams: list('#eM'), rivals: list('#eV'),
+    myTeams: list('#eM'), rivals: list('#eV'), showEq: b.querySelector('#eQ').checked,
   };
 }
 function engineOpts(end) {

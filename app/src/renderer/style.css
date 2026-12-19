@@ -329,3 +329,8 @@ body:not(.mode-end) #endGrid, body:not(.mode-end) .endsetup { display: none; }
 .pkk { border: 1px solid var(--line2); border-radius: .3rem; padding: .2rem .45rem; font-size: .78rem; color: var(--mut); }
 .pkk b { color: var(--txt); font-weight: 600; }
 .pkk.avion { border-color: var(--fast); } .pkk.pote { border-color: var(--slow); }
+.etable td.tb { display: flex; gap: .25rem; justify-content: flex-end; }
+.btn.tiny.on { border-color: var(--accent); color: var(--txt); }
+.escore { margin-top: .6rem; font-size: .8rem; color: var(--mut); line-height: 1.4; border-top: 1px solid var(--line); padding-top: .5rem; }
+.escore.dim { color: var(--dim); }
+label.chk { display: flex; align-items: center; gap: .4rem; color: var(--mut); font-size: .85rem; }

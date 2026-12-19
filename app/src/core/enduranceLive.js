@@ -163,7 +163,7 @@ class EnduranceController extends EventEmitter {
     const ref = my != null ? String(my) : null;
     const gl = this.gapsToLeader(a.lapRef);
     const eq = ref ? this.cfg.myTeams.slice(1).concat(this.cfg.rivals).map(r => Object.assign({ team: String(r), mine: this.cfg.myTeams.map(String).includes(String(r)) }, this.engine.equalizedGap(ref, r, gl[ref], gl[String(r)]) || {})) : [];
-    return Object.assign(a, { started: true, sessions: this.sessions, cur: this.cur, practice: this.practiceKarts(), equalizer: eq, stopCost: this.engine.stopCost(), countdown: this.apex.countdown, cfg: this.engine.o });
+    return Object.assign(a, { started: true, sessions: this.sessions, cur: this.cur, practice: this.practiceKarts(), equalizer: eq, stopCost: this.engine.stopCost(), countdown: this.apex.countdown, cfg: this.engine.o, score: this.engine.score() });
   }
 }
 

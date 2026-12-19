@@ -42,6 +42,7 @@ class EnduranceEngine {
     this.stints = [];       // {i, team, start, end, laps:[{t, ts, driver}], kart:{particle -> latent} (en partículas)}
     this.events = [];       // historial para re-simular (pits y datos manuales)
     this.manual = { kart: [], column: [], printedEff: {} };
+    this.predictions = [];  // lo que se esperaba en cada parada, para medir después si acertó
     this.started = false;
     this.P = null;          // partículas
     this.fitCache = null;
@@ -78,6 +79,15 @@ class EnduranceEngine {
   pitIn(teamId, ts) {
     const tm = this.team(teamId);
     if (!this.started || tm.inPit) return;
+    // antes de la parada: lo que el modelo espera que le toque (primer kart de una columna al azar)
+    if (this.o.track !== false) {
+      try {
+        const a = this.analyze(ts);
+        const fr = a && a.box.map(c => c[0]).filter(Boolean);
+        if (fr && fr.length) this.predictions.push({ team: tm.id, ts, stopNo: tm.stops + 1,
+          exp: fr.reduce((x, q) => x + q.eff, 0) / fr.length, pAvion: fr.reduce((x, q) => x + q.pAvion, 0) / fr.length, pPote: fr.reduce((x, q) => x + q.pPote, 0) / fr.length });
+      } catch (e) {}
+    }
     tm.inPit = true; tm.pitInTs = ts; tm.stops++;
     const s = this.stints[tm.stint]; if (s) { s.end = ts; s.inLapDrop = true; }
     this.events.push({ type: 'swap', team: tm.id, ts, stopNo: tm.stops });
@@ -312,6 +322,28 @@ class EnduranceEngine {
     else if (gain > this.o.thr) verdict = 'wait';
     else verdict = 'neutral';
     return { verdict, gain, expEff: exp, pAvion: pA, pPote: pP, stintSec: st, stintMin: o.stintMin, stintMax: o.stintMax, stopsLeft: left, minLeft: Math.max(0, o.stintMin - st), maxLeft: Math.max(0, o.stintMax - st) };
+  }
+
+  // ¿Acierta el modelo? En cada parada se apunta lo que esperaba que le tocara al equipo; cuando el stint
+  // siguiente lleva suficientes vueltas, se compara con lo que ha valido de verdad ese kart.
+  // Solo cuenta lo que no se sabía: el ritmo del stint nuevo no entra en la predicción, que se hizo antes.
+  score(minLaps) {
+    minLaps = minLaps || 8;
+    const fit = this.fit(), out = [];
+    for (const p of this.predictions) {
+      const s = this.stints.find(x => x.team === p.team && x.start >= p.ts);
+      const f = s && fit.stint[s.i];
+      if (!f || f.n < minLaps) continue;
+      const obs = f.eff / fit.scale, thr = this.o.thr;
+      const realCat = obs < -thr ? 'avion' : obs > thr ? 'pote' : 'neutro';
+      const predCat = p.pAvion > 0.5 ? 'avion' : p.pPote > 0.5 ? 'pote' : p.exp < -thr / 2 ? 'avion' : p.exp > thr / 2 ? 'pote' : 'neutro';
+      out.push({ team: p.team, ts: p.ts, exp: p.exp, obs, err: obs - p.exp, predCat, realCat, hit: predCat === realCat });
+    }
+    const n = out.length;
+    const mae = n ? out.reduce((a, x) => a + Math.abs(x.err), 0) / n : null;
+    // comparado con no saber nada (esperar siempre un kart normal, 0)
+    const mae0 = n ? out.reduce((a, x) => a + Math.abs(x.obs), 0) / n : null;
+    return { n, hits: out.filter(x => x.hit).length, mae, mae0, list: out };
   }
 
   // ----- pit equalizer -----
