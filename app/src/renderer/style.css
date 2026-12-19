@@ -280,7 +280,7 @@ body.sun .dist .b.exp i { background: #fff; }
 
 /* ---------- modo resistencia ---------- */
 body.mode-end #grid { display: none; }
-#endGrid { flex: 1; display: grid; grid-template-columns: 34fr 30fr 36fr; gap: 0.8rem; min-height: 0; }
+#endGrid { flex: 1; display: grid; grid-template-columns: 31fr 27fr 42fr; gap: 0.8rem; min-height: 0; }
 #endGrid.hidden, .endsetup.hidden { display: none; }
 body:not(.mode-end) #endGrid, body:not(.mode-end) .endsetup { display: none; }
 .endsetup { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .6rem .9rem; border: 1px solid #4a3d22; color: #d9b36a; border-radius: .4rem; font-size: .85rem; flex: none; }
@@ -337,6 +337,16 @@ label.chk { display: flex; align-items: center; gap: .4rem; color: var(--mut); f
 .eqbox { margin-bottom: .8rem; padding: .6rem .7rem; border: 1px solid var(--line); border-radius: 8px; }
 .eqbox .etable { margin-top: .4rem; }
 .seg { display: flex; gap: .25rem; margin-bottom: .5rem; }
-.etable.live td, .etable.live th { padding: .22rem .35rem; font-size: .8rem; white-space: nowrap; }
-.etable.live td.nm { white-space: normal; max-width: 16rem; }
-#endTeams { overflow: auto; }
+.etable.live { table-layout: fixed; width: 100%; font-size: .74rem; }
+.etable.live td, .etable.live th { padding: .2rem .25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.etable.live th { font-size: .62rem; letter-spacing: .04em; }
+.etable.live td.nm { max-width: none; }
+.etable.live col.c-pos { width: 24px; } .etable.live col.c-no { width: 28px; }
+.etable.live col.c-lap { width: 50px; } .etable.live col.c-gap { width: 62px; } .etable.live col.c-n { width: 34px; }
+.etable.live col.c-k { width: 44px; } .etable.live col.c-st { width: 42px; } .etable.live col.c-tb { width: 64px; }
+.etable.live td.tb { display: table-cell; text-align: right; white-space: nowrap; overflow: visible; }
+.btn.mini { display: inline-block; height: auto; min-height: 0; line-height: 1.25; padding: 0 .3rem; font-size: .64rem; min-width: 0; margin-left: .12rem; vertical-align: middle; }
+.btn.mini.on.mine { border-color: var(--accent); background: var(--accent-soft); color: var(--txt); }
+.btn.mini.on.rival { border-color: var(--info); color: var(--txt); }
+.etable.live .pill { font-size: .58rem; padding: 0 .25rem; }
+#endTeams { overflow-y: auto; overflow-x: hidden; }

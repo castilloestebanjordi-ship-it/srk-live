@@ -697,6 +697,15 @@ const S = {
   end_th_gap: ['Gap', 'Gap', 'Gap'],
   end_th_laps: ['Vueltas', 'Voltes', 'Laps'],
   end_no_live: ['Esperando al live timing.', 'Esperant el live timing.', 'Waiting for live timing.'],
+  end_th_no_s: ['Nº', 'Nº', 'No.'],
+  end_th_last_s: ['Últ.', 'Últ.', 'Last'],
+  end_th_best_s: ['Mej.', 'Mill.', 'Best'],
+  end_th_laps_s: ['Vtas', 'Vlt.', 'Laps'],
+  end_th_stops_s: ['Par.', 'Par.', 'Pits'],
+  end_mine_icon: ['M', 'M', 'M'],
+  end_rival_icon: ['R', 'R', 'R'],
+  end_pit_s: ['PIT', 'PIT', 'PIT'],
+  end_th_pos_s: ['P', 'P', 'P'],
 };
 
 const LANGS = [['es', 'Castellano'], ['ca', 'Català'], ['en', 'English']];

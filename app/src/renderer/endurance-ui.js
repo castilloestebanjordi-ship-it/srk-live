@@ -98,19 +98,24 @@ function renderTeams(v, h, end, mine, riv, eqHtml) {
   if (!rows.length && started) rows = v.teams.map(x => ({ kart: x.id, driver: x.name }));
   if (only) rows = rows.filter(r => mine.has(String(r.kart)) || riv.has(String(r.kart)));
   const tog = started && marked ? `<div class="seg"><button class="btn tiny ${only ? '' : 'on'}" data-only="0">${t('end_show_all')}</button><button class="btn tiny ${only ? 'on' : ''}" data-only="1">${t('end_show_marked')}</button></div>` : '';
-  const head = `<tr><th>${t('end_th_pos')}</th><th>${started ? t('end_th_no') : t('end_th_kartno')}</th><th>${started ? t('end_th_team') : t('end_th_driver')}</th><th>${t('end_th_last')}</th><th>${t('end_th_best')}</th><th>${t('end_th_gap')}</th><th>${t('end_th_laps')}</th>` +
-    (started ? `<th>${t('end_th_stops')}</th><th>${t('end_th_kart')}</th><th>${t('end_th_stint')}</th><th></th>` : '') + '</tr>';
+  // anchos fijos para que quepa sin barra horizontal: el nombre se lleva lo que sobra y se corta con «…»
+  const cols = ['pos', 'no', 'nm', 'lap', 'lap', 'gap', 'n'].concat(started ? ['n', 'k', 'st', 'tb'] : []);
+  const cg = '<colgroup>' + cols.map(c => `<col class="c-${c}">`).join('') + '</colgroup>';
+  const th = (k, full) => `<th title="${t(full)}">${t(k)}</th>`;
+  const head = `<tr>${th('end_th_pos_s', 'end_th_pos')}${th(started ? 'end_th_no_s' : 'end_th_kartno', started ? 'end_th_no' : 'end_th_kartno')}${th(started ? 'end_th_team' : 'end_th_driver', started ? 'end_th_team' : 'end_th_driver')}${th('end_th_last_s', 'end_th_last')}${th('end_th_best_s', 'end_th_best')}${th('end_th_gap', 'end_th_gap')}${th('end_th_laps_s', 'end_th_laps')}` +
+    (started ? `${th('end_th_stops_s', 'end_th_stops')}${th('end_th_kart', 'end_th_kart')}${th('end_th_stint', 'end_th_stint')}<th></th>` : '') + '</tr>';
   const body = rows.map((r, i) => {
     const id = String(r.kart == null ? '' : r.kart), x = byId[id];
     const tag = mine.has(id) ? 'mine' : riv.has(id) ? 'rival' : '';
     const name = x ? x.name : (r.driver || '');
-    let tr = `<tr class="${tag} ${x && x.inPit ? 'inpit' : ''}"><td>${esc(r.rank || i + 1)}</td><td>${esc(id)}</td><td class="nm">${esc(String(name).replace(/<[^>]*>/g, ''))}${x && x.inPit ? ` <span class="pill">${t('end_in_pit')}</span>` : ''}</td>` +
-      `<td>${esc(r.last || '')}</td><td>${esc(r.best || '')}</td><td>${esc(r.gap || '')}</td><td>${esc(r.laps || '')}</td>`;
+    const nm = String(name).replace(/<[^>]*>/g, '');
+    let tr = `<tr class="${tag} ${x && x.inPit ? 'inpit' : ''}"><td>${esc(r.rank || i + 1)}</td><td>${esc(id)}</td><td class="nm" title="${esc(nm)}">${x && x.inPit ? `<span class="pill">${t('end_pit_s')}</span> ` : ''}${esc(nm)}</td>` +
+      `<td>${esc(r.last || '')}</td><td>${esc(r.best || '')}</td><td class="gp" title="${esc(r.gap || '')}">${esc(r.gap || '')}</td><td>${esc(r.laps || '')}</td>`;
     if (started) tr += x ? `<td>${x.stops}</td><td class="${x.cat}">${sgn(x.eff, 2)}${x.printed ? ` <small>#${esc(x.printed)}</small>` : ''}</td><td>${x.inPit ? '—' : mmss(x.stintSec)}</td>
-        <td class="tb"><button class="btn tiny ${tag === 'mine' ? 'on' : ''}" data-mark="mine" data-t="${esc(id)}" title="${t('end_mark_mine')}">${t('end_mine_short')}</button><button class="btn tiny ${tag === 'rival' ? 'on' : ''}" data-mark="rival" data-t="${esc(id)}" title="${t('end_mark_rival')}">${t('end_rival_short')}</button><button class="btn tiny" data-id-team="${esc(id)}">${t('end_identify')}</button></td>` : '<td></td><td></td><td></td><td></td>';
+        <td class="tb"><button class="btn mini ${tag === 'mine' ? 'on mine' : ''}" data-mark="mine" data-t="${esc(id)}" title="${t('end_mark_mine')}">${t('end_mine_icon')}</button><button class="btn mini ${tag === 'rival' ? 'on rival' : ''}" data-mark="rival" data-t="${esc(id)}" title="${t('end_mark_rival')}">${t('end_rival_icon')}</button><button class="btn mini" data-id-team="${esc(id)}" title="${t('end_identify')}">#</button></td>` : '<td></td><td></td><td></td><td></td>';
     return tr + '</tr>';
   }).join('');
-  $('#endTeams').innerHTML = (eqHtml || '') + tog + (rows.length ? `<table class="etable live"><thead>${head}</thead><tbody>${body}</tbody></table>` : `<div class="empty small">${t('end_no_live')}</div>`);
+  $('#endTeams').innerHTML = (eqHtml || '') + tog + (rows.length ? `<table class="etable live">${cg}<thead>${head}</thead><tbody>${body}</tbody></table>` : `<div class="empty small">${t('end_no_live')}</div>`);
 }
 
 function renderPractice(v, h) {
