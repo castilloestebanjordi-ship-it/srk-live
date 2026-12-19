@@ -4,9 +4,9 @@
 // (tuyos, rivales y pit equalizer) con los karts medidos en entrenos.
 const { t } = require('../core/i18n');
 
-const COLS3 = [['#d9434b', 'end_col_red'], ['#e0b43a', 'end_col_yellow'], ['#2fb36b', 'end_col_green']];
-function colName(j, n) { return n === 3 ? t(COLS3[j][1]) : t('end_col_n', { n: j + 1 }); }
-function colColor(j, n) { return n === 3 ? COLS3[j][0] : '#5b8def'; }
+// Columnas del box por letra (A, B, C…), sin colores: el verde y el rojo ya significan avión y pote.
+function colName(j) { return t('end_col_n', { n: String.fromCharCode(65 + j) }); }
+function colColor() { return 'var(--line2)'; }
 const pct = x => Math.round((x || 0) * 100) + ' %';
 const mmss = s => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
