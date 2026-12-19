@@ -4,7 +4,8 @@ name: Publicar actualización (fuente Jordi)
 # proyecto, firmada con la clave de Jordi (secreto SRK_SIGNING_KEY). Las copias instaladas la ven solas.
 on:
   push:
-    tags: ['v*']          # subir una etiqueta vX.Y.Z también publica (las notas salen de CHANGELOG.md)
+    branches: [main]
+    paths: ['app/VERSION', '.github/workflows/publicar.yml']   # subir el número de versión publica (notas de CHANGELOG.md)
   workflow_dispatch:
     inputs:
       notas:
@@ -17,6 +18,8 @@ permissions:
 jobs:
   publicar:
     runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.ya.outputs.skip }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,22 +30,22 @@ jobs:
           NOTAS_IN: ${{ inputs.notas }}
         run: |
           V="$(cat app/VERSION)"
-          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v$V" ]; then
-            echo "La etiqueta ${GITHUB_REF_NAME} no coincide con app/VERSION ($V)."; exit 1
-          fi
           if [ -n "$NOTAS_IN" ]; then N="$NOTAS_IN"
           else N="$(awk -v v="## $V" 'index($0,v)==1{f=1;next} /^## /{if(f)exit} f' CHANGELOG.md | sed '/^$/d')"; fi
           [ -n "$N" ] || N="SRK Live $V"
           { echo "NOTAS<<EOF_NOTAS"; echo "$N"; echo "EOF_NOTAS"; } >> "$GITHUB_ENV"
       - name: Comprobar que la versión no está publicada
+        id: ya
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           V="$(cat app/VERSION)"
           if gh release view "v$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            if [ "$GITHUB_EVENT_NAME" = "push" ]; then echo "La $V ya está publicada: no hay nada que hacer."; echo "skip=1" >> "$GITHUB_OUTPUT"; exit 0; fi
             echo "La versión $V ya está publicada. Sube el número en app/VERSION y app/package.json."; exit 1
           fi
       - name: Pruebas, paquete y firma
+        if: steps.ya.outputs.skip != '1'
         env:
           SRK_SIGNING_KEY: ${{ secrets.SRK_SIGNING_KEY }}
         run: |
@@ -51,6 +54,7 @@ jobs:
           KEYFILE="$RUNNER_TEMP/key.pem" bash tools/package-update.sh "$NOTAS"
           rm -f "$RUNNER_TEMP/key.pem"
       - name: Publicar release
+        if: steps.ya.outputs.skip != '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -60,4 +64,5 @@ jobs:
 
   instaladores:
     needs: publicar
+    if: needs.publicar.outputs.skip != '1'
     uses: ./.github/workflows/instaladores.yml
