@@ -1,5 +1,10 @@
 # SRK Live · cambios
 
+## 2.1.2 — 19/12/2026
+- Resistencia: la tabla de la derecha cabe a lo ancho sin desplazarse (columnas estrechas, nombre con «…»,
+  botones M / R / #).
+- Resistencia: el tiempo de stint ya no sale disparado (29961771:00) cuando el live timing llega sin hora.
+
 ## 2.1.1 — 19/12/2026
 - Resistencia: la columna de la derecha enseña siempre el live timing completo (también en entrenos), con
   lo que calcula la app en cada fila. Botones «Todos» / «Solo tuyos y rivales» para filtrar. El pit

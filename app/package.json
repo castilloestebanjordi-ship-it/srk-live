@@ -1,6 +1,6 @@
 {
   "name": "srk-live",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "description": "Pit wall en directo para karting de alquiler: lee Apex Timing, encuentra los karts buenos y malos y predice tus resultados.",
   "main": "src/main.js",
   "scripts": {
