@@ -1,5 +1,10 @@
 # SRK Live · cambios
 
+## 2.1.1 — 19/12/2026
+- Resistencia: la columna de la derecha enseña siempre el live timing completo (también en entrenos), con
+  lo que calcula la app en cada fila. Botones «Todos» / «Solo tuyos y rivales» para filtrar. El pit
+  equalizer sigue saliendo solo con tus equipos y rivales.
+
 ## 2.1.0 — 19/12/2026
 - Modo resistencia (formato «Resistencia por equipos»), en el ordenador (el móvil, más adelante):
   - Entrenos libres: mide cada kart por su número pintado.
