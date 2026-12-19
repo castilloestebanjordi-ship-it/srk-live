@@ -159,11 +159,12 @@ class EnduranceController extends EventEmitter {
     for (const k of this.practiceKarts()) this.engine.setPrintedEffect(k.kart, k.eff, Math.max(0.06, k.sd || 0.12));
     const my = this.cfg.myTeams[0];
     const a = this.engine.analyze(now, my);
-    if (!a) return { started: false, sessions: this.sessions, practice: this.practiceKarts(), cur: this.cur };
+    const live = this.apex.standings().map(r => ({ rank: r.rank, kart: r.kart, driver: r.driver, last: r.last, best: r.best, gap: r.gap, laps: r.laps }));
+    if (!a) return { started: false, sessions: this.sessions, practice: this.practiceKarts(), cur: this.cur, live };
     const ref = my != null ? String(my) : null;
     const gl = this.gapsToLeader(a.lapRef);
     const eq = ref ? this.cfg.myTeams.slice(1).concat(this.cfg.rivals).map(r => Object.assign({ team: String(r), mine: this.cfg.myTeams.map(String).includes(String(r)) }, this.engine.equalizedGap(ref, r, gl[ref], gl[String(r)]) || {})) : [];
-    return Object.assign(a, { started: true, sessions: this.sessions, cur: this.cur, practice: this.practiceKarts(), equalizer: eq, stopCost: this.engine.stopCost(), countdown: this.apex.countdown, cfg: this.engine.o, score: this.engine.score() });
+    return Object.assign(a, { started: true, sessions: this.sessions, cur: this.cur, practice: this.practiceKarts(), live, equalizer: eq, stopCost: this.engine.stopCost(), countdown: this.apex.countdown, cfg: this.engine.o, score: this.engine.score() });
   }
 }
 

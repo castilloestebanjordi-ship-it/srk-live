@@ -223,6 +223,8 @@ function renderEnd() {
 document.addEventListener('click', ev => {
   if (ev.target.closest('#endSetupBtn')) return MODALS.event();
   // marcar un equipo como tuyo o rival desde la tabla
+  const on = ev.target.closest('[data-only]');
+  if (on && ctl && ctl.endurance) { cfgEnd().onlyMarked = on.dataset.only === '1'; saveCfg(); dirty = true; return; }
   const mk = ev.target.closest('[data-mark]');
   if (mk && ctl && ctl.endurance) {
     const e = cfgEnd(), id = mk.dataset.t, key = mk.dataset.mark === 'mine' ? 'myTeams' : 'rivals', other = key === 'myTeams' ? 'rivals' : 'myTeams';

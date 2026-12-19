@@ -363,6 +363,16 @@ const S = {
   end_eq_vs: ['contra {n}', 'contra {n}', 'vs {n}'],
   end_eq_empty: ['Marca tu equipo con «Mío» y los rivales con «Rival» en la tabla de equipos: aquí salen solo esos.', 'Marca el teu equip amb «Meu» i els rivals amb «Rival» a la taula d\'equips: aquí només surten aquests.', 'Mark your team with "Mine" and rivals with "Rival" in the teams table: only those show here.'],
   end_eq_raw: ['live timing {s} s · paradas de más que le faltan {p}', 'live timing {s} s · parades de més que li falten {p}', 'live timing {s} s · extra stops left {p}'],
+  end_show_all: ['Todos', 'Tots', 'All'],
+  end_show_marked: ['Solo tuyos y rivales', 'Només teus i rivals', 'Only yours and rivals'],
+  end_th_pos: ['Pos.', 'Pos.', 'Pos.'],
+  end_th_kartno: ['Kart', 'Kart', 'Kart'],
+  end_th_driver: ['Piloto', 'Pilot', 'Driver'],
+  end_th_last: ['Última', 'Última', 'Last'],
+  end_th_best: ['Mejor', 'Millor', 'Best'],
+  end_th_gap: ['Gap', 'Gap', 'Gap'],
+  end_th_laps: ['Vueltas', 'Voltes', 'Laps'],
+  end_no_live: ['Esperando al live timing.', 'Esperant el live timing.', 'Waiting for live timing.'],
 };
 
 const LANGS = [['es', 'Castellano'], ['ca', 'Català'], ['en', 'English']];

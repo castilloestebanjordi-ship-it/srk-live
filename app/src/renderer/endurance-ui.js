@@ -22,7 +22,8 @@ function renderEndurance(v, h) {
   if (need) $('#endSetup').innerHTML = `<span>${t('end_setup_needed')}</span><button class="btn primary" id="endSetupBtn">${t('end_setup')}</button>`;
   if (!v || !v.started) {
     $('#endBox').innerHTML = `<div class="empty">${t('end_waiting')}</div>`;
-    $('#endMe').innerHTML = ''; $('#endTeams').innerHTML = '';
+    $('#endMe').innerHTML = '';
+    renderTeams(v, h, end, mine, riv, '');
     renderPractice(v, h);
     return;
   }
@@ -81,17 +82,35 @@ function renderEndurance(v, h) {
         <td>${e.equalized != null ? `<b class="${e.equalized >= 0 ? 'avion' : 'pote'}">${sgn(e.equalized, 1)} s</b>` : '—'}</td>
         <td><small>${t('end_eq_raw', { s: e.raw != null ? sgn(e.raw, 1) : '—', p: e.stopsLeftDiff != null ? sgn(e.stopsLeftDiff, 0) : '—' })}</small></td></tr>`).join('') + `</tbody></table>`) +
     `<div class="note">${t('end_eq_note', { s: n2(v.stopCost, 0) })}</div></div>`;
-  const rows = v.teams.slice().sort((x, y) => (mine.has(y.id) - mine.has(x.id)) || (riv.has(y.id) - riv.has(x.id)) || ((+x.id || 0) - (+y.id || 0)));
-  $('#endTeams').innerHTML = eqHtml + `<table class="etable"><thead><tr><th>${t('end_th_no')}</th><th>${t('end_th_team')}</th><th>${t('end_th_kart')}</th><th>${t('end_th_stint')}</th><th>${t('end_th_stops')}</th><th></th></tr></thead><tbody>` +
-    rows.map(x => {
-      const tag = mine.has(x.id) ? 'mine' : riv.has(x.id) ? 'rival' : '';
-      return `<tr class="${tag} ${x.inPit ? 'inpit' : ''}" data-team="${esc(x.id)}">
-        <td>${esc(x.id)}</td><td class="nm">${esc(x.name)}${x.inPit ? ` <span class="pill">${t('end_in_pit')}</span>` : ''}</td>
-        <td class="${x.cat}">${sgn(x.eff, 2)}${x.printed ? ` <small>#${esc(x.printed)}</small>` : ''}</td>
-        <td>${x.inPit ? '—' : mmss(x.stintSec)}</td><td>${x.stops}</td>
-        <td class="tb"><button class="btn tiny ${tag === 'mine' ? 'on' : ''}" data-mark="mine" data-t="${esc(x.id)}" title="${t('end_mark_mine')}">${t('end_mine_short')}</button><button class="btn tiny ${tag === 'rival' ? 'on' : ''}" data-mark="rival" data-t="${esc(x.id)}" title="${t('end_mark_rival')}">${t('end_rival_short')}</button><button class="btn tiny" data-id-team="${esc(x.id)}">${t('end_identify')}</button></td></tr>`;
-    }).join('') + '</tbody></table>';
+  renderTeams(v, h, end, mine, riv, eqHtml);
   renderPractice(v, h);
+}
+
+// Tabla de la derecha: el live timing completo (por defecto) o solo tus equipos y rivales.
+// En clasificación y carrera cada fila lleva además lo que calcula la app (kart, stint) y los botones.
+function renderTeams(v, h, end, mine, riv, eqHtml) {
+  const { $, esc, sgn } = h;
+  const started = !!(v && v.started);
+  const marked = mine.size + riv.size > 0;
+  const only = started && marked && end.onlyMarked;
+  const byId = {}; for (const x of (started ? v.teams : [])) byId[String(x.id)] = x;
+  let rows = ((v && v.live) || []).slice();
+  if (!rows.length && started) rows = v.teams.map(x => ({ kart: x.id, driver: x.name }));
+  if (only) rows = rows.filter(r => mine.has(String(r.kart)) || riv.has(String(r.kart)));
+  const tog = started && marked ? `<div class="seg"><button class="btn tiny ${only ? '' : 'on'}" data-only="0">${t('end_show_all')}</button><button class="btn tiny ${only ? 'on' : ''}" data-only="1">${t('end_show_marked')}</button></div>` : '';
+  const head = `<tr><th>${t('end_th_pos')}</th><th>${started ? t('end_th_no') : t('end_th_kartno')}</th><th>${started ? t('end_th_team') : t('end_th_driver')}</th><th>${t('end_th_last')}</th><th>${t('end_th_best')}</th><th>${t('end_th_gap')}</th><th>${t('end_th_laps')}</th>` +
+    (started ? `<th>${t('end_th_stops')}</th><th>${t('end_th_kart')}</th><th>${t('end_th_stint')}</th><th></th>` : '') + '</tr>';
+  const body = rows.map((r, i) => {
+    const id = String(r.kart == null ? '' : r.kart), x = byId[id];
+    const tag = mine.has(id) ? 'mine' : riv.has(id) ? 'rival' : '';
+    const name = x ? x.name : (r.driver || '');
+    let tr = `<tr class="${tag} ${x && x.inPit ? 'inpit' : ''}"><td>${esc(r.rank || i + 1)}</td><td>${esc(id)}</td><td class="nm">${esc(String(name).replace(/<[^>]*>/g, ''))}${x && x.inPit ? ` <span class="pill">${t('end_in_pit')}</span>` : ''}</td>` +
+      `<td>${esc(r.last || '')}</td><td>${esc(r.best || '')}</td><td>${esc(r.gap || '')}</td><td>${esc(r.laps || '')}</td>`;
+    if (started) tr += x ? `<td>${x.stops}</td><td class="${x.cat}">${sgn(x.eff, 2)}${x.printed ? ` <small>#${esc(x.printed)}</small>` : ''}</td><td>${x.inPit ? '—' : mmss(x.stintSec)}</td>
+        <td class="tb"><button class="btn tiny ${tag === 'mine' ? 'on' : ''}" data-mark="mine" data-t="${esc(id)}" title="${t('end_mark_mine')}">${t('end_mine_short')}</button><button class="btn tiny ${tag === 'rival' ? 'on' : ''}" data-mark="rival" data-t="${esc(id)}" title="${t('end_mark_rival')}">${t('end_rival_short')}</button><button class="btn tiny" data-id-team="${esc(id)}">${t('end_identify')}</button></td>` : '<td></td><td></td><td></td><td></td>';
+    return tr + '</tr>';
+  }).join('');
+  $('#endTeams').innerHTML = (eqHtml || '') + tog + (rows.length ? `<table class="etable live"><thead>${head}</thead><tbody>${body}</tbody></table>` : `<div class="empty small">${t('end_no_live')}</div>`);
 }
 
 function renderPractice(v, h) {

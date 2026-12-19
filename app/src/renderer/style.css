@@ -336,3 +336,7 @@ body:not(.mode-end) #endGrid, body:not(.mode-end) .endsetup { display: none; }
 label.chk { display: flex; align-items: center; gap: .4rem; color: var(--mut); font-size: .85rem; }
 .eqbox { margin-bottom: .8rem; padding: .6rem .7rem; border: 1px solid var(--line); border-radius: 8px; }
 .eqbox .etable { margin-top: .4rem; }
+.seg { display: flex; gap: .25rem; margin-bottom: .5rem; }
+.etable.live td, .etable.live th { padding: .22rem .35rem; font-size: .8rem; white-space: nowrap; }
+.etable.live td.nm { white-space: normal; max-width: 16rem; }
+#endTeams { overflow: auto; }
