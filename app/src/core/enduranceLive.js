@@ -116,7 +116,8 @@ class EnduranceController extends EventEmitter {
         if (type === 'sta' && this.cur && this.cur.kind === 'race') {
           const id = this._teamOf(m[1]);
           if (id != null) {
-            if (typ === 'si') this.engine.pitIn(id, ts);
+            // tras la bandera a cuadros todos entran al box: eso no es una parada
+            if (typ === 'si') { if (!this._raceOver(ts)) this.engine.pitIn(id, ts); }
             else if (typ === 'so') this.engine.pitOut(id, ts);
           }
           st.sawStatus = true;
@@ -124,7 +125,7 @@ class EnduranceController extends EventEmitter {
         if (type === 'pit' && this.cur && this.cur.kind === 'race') {
           const n = parseInt(val, 10) || 0, id = this._teamOf(m[1]);
           // sin columna de estado: el contador de paradas marca la entrada
-          if (id != null && !st.sawStatus && st.pits != null && n > st.pits) { this.engine.pitIn(id, ts); st.pendingOut = true; }
+          if (id != null && !st.sawStatus && st.pits != null && n > st.pits && !this._raceOver(ts)) { this.engine.pitIn(id, ts); st.pendingOut = true; }
           st.pits = n;
           if (id != null && this.engine.teams[id]) this.engine.teams[id].stopsApex = n;
         }
@@ -143,6 +144,12 @@ class EnduranceController extends EventEmitter {
   _scan() {}
   // Distancia al líder de cada equipo en segundos, con la columna Gap del live timing
   // ("24.043", "1 Vuelta", "2 Vueltas"; el líder pone "Vuelta 81").
+  // ¿Se ha acabado ya la carrera? (cuenta atrás a cero)
+  _raceOver(ts) {
+    const cd = this.apex.countdown;
+    if (!cd || cd.ms == null || !cd.at) return false;
+    return cd.ms - ((ts || cd.at) - cd.at) <= 0;
+  }
   gapsToLeader(lapRef) {
     // El Gap del live timing va por grupos de vueltas: el primero doblado pone «1 Vuelta» y los que le siguen
     // ponen los segundos que llevan con ESE coche, no con el líder (y así con «2 Vueltas», …). Se recorre la
@@ -218,7 +225,7 @@ class EnduranceController extends EventEmitter {
     const adj = [];
     for (const [id, g] of Object.entries(gl)) {
       const tm = this.engine.teams[id]; if (!tm || g == null) continue;
-      const left = Math.max(0, this.engine.o.stops - Math.max(tm.stops, tm.stopsApex || 0));
+      const left = Math.max(0, this.engine.o.stops - (tm.stops || tm.stopsApex || 0));
       const longLeft = Math.max(0, (this.engine.o.longStops || 0) - this.engine.longDone(tm));
       adj.push({ id, v: g + left * cost + longLeft * Math.max(0, this.engine.o.longSec - this.engine.o.pitMin), left, longLeft });
     }

@@ -202,6 +202,14 @@ group('Resistencia');
     const gg = G.gapsToLeader(100);
     ok(gg['13'] === 100 && Math.abs(gg['17'] - 147.513) < 1e-6 && gg['12'] === 200 && gg['17'] > gg['13'], 'resistencia: el gap del live timing va por grupos de vueltas', JSON.stringify(gg));
   }
+  {
+    const { EnduranceEngine: ES2 } = require('../src/core/endurance');
+    const Q = new ES2({ nKarts: 5, cols: 1, rows: 3, pitMin: 90 }); const T0 = 1.8e12;
+    Q.start(T0, [{ id: '1' }, { id: '2' }]);
+    for (let k = 1; k <= 5; k++) Q.lap('1', 60, T0 + k * 60e3);
+    Q.pitIn('1', T0 + 330e3); Q.pitOut('1', T0 + 350e3);
+    ok(Q.teams['1'].stops === 0 && !Q.events.some(e => e.type === 'swap'), 'resistencia: un paso de 20 s por el box no cuenta como parada');
+  }
   E1.setKart('1', '12'); ok(E1.analyze(s1.end, '1').teams.find(t => t.id === '1').printed === '12', 'resistencia: kart identificado a mano');
   ok(E1.equalizedGap('1', '2', 10, 30).raw === 20, 'pit equalizer: distancia con la columna Gap');
   // nada de karts de otros eventos: todo empieza en 0

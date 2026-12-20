@@ -131,7 +131,19 @@ class EnduranceEngine {
   pitOut(teamId, ts) {
     const tm = this.team(teamId);
     if (!tm.inPit) return;
-    tm.inPit = false; tm.pitTimes.push(ts - tm.pitInTs);
+    const dur = ts - tm.pitInTs;
+    // entrar y salir en mucho menos que la parada mínima no es una parada (paso por el pit lane, error del
+    // live timing): se deshace y el stint sigue
+    if (dur < 0.5 * this.o.pitMin * 1000) {
+      tm.inPit = false; tm.stops = Math.max(0, tm.stops - 1);
+      for (let i = this.events.length - 1; i >= 0; i--) if (this.events[i].type === 'swap' && this.events[i].team === tm.id) { this.events.splice(i, 1); break; }
+      const s = this.stints[tm.stint]; if (s) { s.end = null; s.inLapDrop = false; }
+      for (let i = this.predictions.length - 1; i >= 0; i--) if (this.predictions[i].team === tm.id) { this.predictions.splice(i, 1); break; }
+      this._rebuild && this._rebuild();
+      return;
+    }
+    // una «parada» de más de 15 min no es una parada (coche retirado, corte del live timing…): no cuenta para el coste
+    tm.inPit = false; if (dur < 15 * 60e3) tm.pitTimes.push(dur);
     const s = this._newStint(tm, ts, false); s.outLapDrop = true;
     this.events.push({ type: 'stint', team: tm.id, ts, stint: s.i });
   }
@@ -419,7 +431,7 @@ class EnduranceEngine {
       const stintSec = tm.inPit || !s0 ? 0 : Math.max(0, ((now || tm.lastLapTs || s0) - s0) / 1000);
       const lb = labels[tm.id] ? Object.entries(labels[tm.id]).sort((a, b) => b[1] - a[1])[0] : null;
       const lastL = st && st.laps.length ? st.laps[st.laps.length - 1] : null;
-      return Object.assign({ id: tm.id, name: tm.name, inPit: tm.inPit, driver: lastL && lastL.driver, laps: tm.laps, pitSec: tm.inPit && tm.pitInTs && now ? Math.max(0, (now - tm.pitInTs) / 1000) : 0, stops: Math.max(tm.stops, tm.stopsApex || 0), stintSec, cat: cat(q), printed: lb && lb[1] > 0.5 ? lb[0] : null }, q);
+      return Object.assign({ id: tm.id, name: tm.name, inPit: tm.inPit, driver: lastL && lastL.driver, laps: tm.laps, pitSec: tm.inPit && tm.pitInTs && now ? Math.max(0, (now - tm.pitInTs) / 1000) : 0, stops: tm.stops || tm.stopsApex || 0, stintSec, cat: cat(q), printed: lb && lb[1] > 0.5 ? lb[0] : null }, q);
     });
     const box = slotQ.map(col => (col || []).map(o => { const q = fin(o); return Object.assign({ cat: cat(q) }, q); }));
     const count = list => ({ avion: list.reduce((a, q) => a + q.pAvion, 0), pote: list.reduce((a, q) => a + q.pPote, 0), total: list.length });
@@ -438,7 +450,7 @@ class EnduranceEngine {
     const gain = exp - me.eff;                         // <0: el kart que me tocaría es más rápido que el mío
     const st = me.stintSec, o = this.o;
     const tm = this.teams[tid];
-    const left = Math.max(0, o.stops - Math.max(tm.stops, tm.stopsApex || 0));
+    const left = Math.max(0, o.stops - (tm.stops || tm.stopsApex || 0));
     let verdict;
     const closed = this.pitClosedNow(now);
     const longLeft = Math.max(0, this.o.longStops - this.longDone(tm));
@@ -507,7 +519,7 @@ class EnduranceEngine {
       gap = la >= lb ? (B.crossings[lb - 1] - A.crossings[lb - 1]) / 1000 : -((A.crossings[la - 1] - B.crossings[la - 1]) / 1000);
     }
     const cost = this.stopCost();
-    const sA = Math.max(A.stops, A.stopsApex || 0), sB = Math.max(B.stops, B.stopsApex || 0);
+    const sA = A.stops || A.stopsApex || 0, sB = B.stops || B.stopsApex || 0;
     const leftA = Math.max(0, this.o.stops - sA), leftB = Math.max(0, this.o.stops - sB);
     return { raw: gap, equalized: gap - (leftA - leftB) * cost, stopsLeftDiff: leftB - leftA, stopsA: sA, stopsB: sB, stopCost: cost, lapRef: this.lapRef || 60 };
   }
