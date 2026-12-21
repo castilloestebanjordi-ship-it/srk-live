@@ -31,7 +31,9 @@ const DEF = {
   binSec: 600,          // franjas de pista
   kartSd: 0.30,         // s/vuelta a 60 s (como en sprint)
   driverSd: 0.60,
-  thr: 0.10,            // s/vuelta para avión / pote
+  thr: 0.15,            // s/vuelta para avión / pote
+  confThr: 0.75,        // prob. mínima para marcarlo (como en sprint)
+  maxLabel: 5,          // nunca más de 5 aviones ni 5 potes
   seed: 12345,
 };
 
@@ -422,7 +424,7 @@ class EnduranceEngine {
       }
     }
     const fin = o => ({ eff: o.w ? o.m / o.w / fit.scale : 0, pAvion: o.w ? o.pA / o.w : 0, pPote: o.w ? o.pP / o.w : 0 });
-    const cat = q => q.pAvion > 0.5 ? 'avion' : q.pPote > 0.5 ? 'pote' : 'neutro';
+    const cat = q => q.pAvion >= this.o.confThr ? 'avion' : q.pPote >= this.o.confThr ? 'pote' : 'neutro';
     const teams = Object.values(this.teams).map(tm => {
       const q = fin(teamQ[tm.id] || acc());
       const st = this.stints[tm.stint];
@@ -434,6 +436,11 @@ class EnduranceEngine {
       return Object.assign({ id: tm.id, name: tm.name, inPit: tm.inPit, driver: lastL && lastL.driver, laps: tm.laps, pitSec: tm.inPit && tm.pitInTs && now ? Math.max(0, (now - tm.pitInTs) / 1000) : 0, stops: tm.stops || tm.stopsApex || 0, stintSec, cat: cat(q), printed: lb && lb[1] > 0.5 ? lb[0] : null }, q);
     });
     const box = slotQ.map(col => (col || []).map(o => { const q = fin(o); return Object.assign({ cat: cat(q) }, q); }));
+    // como mucho 5 aviones y 5 potes en pista (los más seguros); el resto, normales
+    for (const side of ['avion', 'pote']) {
+      const key = side === 'avion' ? 'pAvion' : 'pPote';
+      teams.filter(t => t.cat === side).sort((a, b) => b[key] - a[key]).slice(this.o.maxLabel).forEach(t => { t.cat = 'neutro'; });
+    }
     const count = list => ({ avion: list.reduce((a, q) => a + q.pAvion, 0), pote: list.reduce((a, q) => a + q.pPote, 0), total: list.length });
     const onTrack = count(teams.filter(t => !t.inPit)), inBox = count([].concat(...box));
     const out = { teams, box, onTrack, inBox, lapRef: fit.med, stintFit: fit.stint };

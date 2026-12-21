@@ -756,10 +756,11 @@ const DEF = {
   lapSd: 0.35,            // ruido de una vuelta suelta
   paceSd: 0.12,           // variación de ritmo de un piloto entre sesiones
   unknownSdPct: 0.75,     // % de vuelta para pilotos sin historial
-  rankSdPct: 0.35,        // % de vuelta: lo que se equivoca la clasificación con un piloto que sí está
+  unknownQ: 0.5,          // un piloto que no está en la clasificación: de media
+  rankSdPct: 1.0,         // % de vuelta: lo que se puede equivocar la clasificación (sale de otros circuitos y karts)
   bestK: 3,               // media de las k mejores vueltas válidas
   avionThr: 0.15,         // s/vuelta (a 60 s) para que un kart sea avión/pote
-  confThr: 0.85,          // prob. mínima para marcarlo
+  confThr: 0.75,          // prob. mínima para marcarlo (calibrada con los 6 Open Sprint Osona 2026)
   maxLabel: 5,            // nunca más de 5 aviones ni 5 potes
   driftSd: 0.07,          // s/vuelta que puede cambiar un kart de una sesión a otra (mecánica, neumáticos…)
   wetKartSd: 0.20,        // s/vuelta: un kart en mojado no rinde igual que en seco
@@ -999,7 +1000,7 @@ class EventModel {
     const lv = [];
     for (const d of D) { const r = R && !d.startsWith('K#') ? R.get(d) : null; if (r) lv.push(r.lvl); }
     const m = lv.length ? lv.reduce((a, b) => a + b, 0) / lv.length : 0;
-    const qUnknown = R ? R.quantileLvl(0.7) : m + 0.5;
+    const qUnknown = R ? R.quantileLvl(this.o.unknownQ) : m + 0.5;
     for (const d of D) {
       const r = R && !d.startsWith('K#') ? R.get(d) : null;
       if (r) out[d] = { mean: (r.lvl - m) * L / 100, sd: L / 100 * (this.o.rankSdPct + 0.30 / Math.max(1, r.carreras)), ranked: true, lvl: r.lvl, puesto: r.puesto };

@@ -215,6 +215,12 @@ group('Resistencia');
     const bt = BS.evaluate(3, { wet: true, drift: true });
     ok(bt.bad / Math.max(1, bt.lab) < 0.08 && bt.perSes.every(p => p.maxSide <= 5), 'sprint: aviones/potes fiables (<8 % falsos) y nunca más de 5 por lado, con mojado y karts que cambian', bt.bad + '/' + bt.lab);
   }
+  {
+    const BO = require('../tools/backtest-osona');
+    const t = BO.run({});
+    const lab = t.av + t.po, okk = t.avOk + t.poOk;
+    ok(lab >= 15 && okk / lab >= 0.85 && t.maxSide <= 5, 'sprint (carreras reales, 6 Open Sprint Osona 2026): las etiquetas aciertan el lado en ≥85 %', okk + '/' + lab);
+  }
   E1.setKart('1', '12'); ok(E1.analyze(s1.end, '1').teams.find(t => t.id === '1').printed === '12', 'resistencia: kart identificado a mano');
   ok(E1.equalizedGap('1', '2', 10, 30).raw === 20, 'pit equalizer: distancia con la columna Gap');
   // nada de karts de otros eventos: todo empieza en 0
