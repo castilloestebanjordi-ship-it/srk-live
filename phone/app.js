@@ -354,13 +354,15 @@ function renderKarts(v) {
   const mine = new Set(v.myKartsSeen.map(k => String(k.kart)).concat(v.myKartsKnown.map(k => String(k.kart))));
   const R = Math.max(0.35, ...ks.map(k => Math.abs(k.eff) + k.sd));
   const solid = ks.reduce((a, k) => a + k.solidez, 0) / ks.length;
-  $('#kartSub').innerHTML = t('karts_sub', { n: ks.length, a: ks.filter(k => k.label === 'avion').length, p: ks.filter(k => k.label === 'pote').length, s: Math.round(solid * 100) });
+  if (v.fit.wetNow) $('#kartSub').dataset.wet = '1'; else delete $('#kartSub').dataset.wet;
+  $('#kartSub').innerHTML = t('karts_sub', { n: ks.length, a: ks.filter(k => k.label === 'avion').length, p: ks.filter(k => k.label === 'pote').length, s: Math.round(solid * 100) }) + (v.fit.wetNow ? ' · <b>' + t('karts_wet_now') + '</b>' : '');
   el.innerHTML = ks.map(k => {
     const mid = 50, w = Math.abs(k.eff) / R * 50, left = k.eff < 0 ? mid - w : mid;
     const lo = (k.eff - k.sd) / R * 50 + mid, hi = (k.eff + k.sd) / R * 50 + mid;
+    if (!k.nSes) return `<div class="krow nodata ${mine.has(String(k.kart)) ? 'isme' : ''}"><span class="n">${esc(k.kart)}</span><span class="bar"></span><span class="v">—</span><span class="tg">${t('kart_no_data_s')}</span></div>`;
     return `<div class="krow ${mine.has(String(k.kart)) ? 'isme' : ''}"><span class="n">${esc(k.kart)}</span>
       <span class="bar"><u style="left:${Math.max(0, lo)}%;width:${Math.max(1, hi - lo)}%"></u><i class="${k.label === 'avion' ? 'fast' : k.label === 'pote' ? 'slow' : ''}" style="left:${left}%;width:${Math.max(1.5, w)}%"></i></span>
-      <span class="v">${sgn(k.eff, 2)}</span><span class="tg ${k.label === 'avion' ? 'fast' : k.label === 'pote' ? 'slow' : ''}">${k.label === 'avion' ? t('tag_fast') : k.label === 'pote' ? t('tag_slow') : ''}</span></div>`;
+      <span class="v">${sgn(k.eff, 2)}${k.nSes > 1 && k.trend >= 0.15 ? '<small class="slow">↓</small>' : k.nSes > 1 && k.trend <= -0.15 ? '<small class="fast">↑</small>' : ''}</span><span class="tg ${k.label === 'avion' ? 'fast' : k.label === 'pote' ? 'slow' : ''}">${k.label === 'avion' ? t('tag_fast') : k.label === 'pote' ? t('tag_slow') : ''}</span></div>`;
   }).join('');
   const ad = v.advice;
   $('#kartAdvice').innerHTML = ad && ad.best && ad.best.length ? t('advice_pick', { good: '<b>' + ad.best.map(k => esc(k.kart)).join(', ') + '</b>', bad: '<b>' + ad.worst.map(k => esc(k.kart)).join(', ') + '</b>' }) : '';

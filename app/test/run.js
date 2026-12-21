@@ -210,6 +210,11 @@ group('Resistencia');
     Q.pitIn('1', T0 + 330e3); Q.pitOut('1', T0 + 350e3);
     ok(Q.teams['1'].stops === 0 && !Q.events.some(e => e.type === 'swap'), 'resistencia: un paso de 20 s por el box no cuenta como parada');
   }
+  {
+    const BS = require('../tools/bench-sprint');
+    const bt = BS.evaluate(3, { wet: true, drift: true });
+    ok(bt.bad / Math.max(1, bt.lab) < 0.08 && bt.perSes.every(p => p.maxSide <= 5), 'sprint: aviones/potes fiables (<8 % falsos) y nunca más de 5 por lado, con mojado y karts que cambian', bt.bad + '/' + bt.lab);
+  }
   E1.setKart('1', '12'); ok(E1.analyze(s1.end, '1').teams.find(t => t.id === '1').printed === '12', 'resistencia: kart identificado a mano');
   ok(E1.equalizedGap('1', '2', 10, 30).raw === 20, 'pit equalizer: distancia con la columna Gap');
   // nada de karts de otros eventos: todo empieza en 0

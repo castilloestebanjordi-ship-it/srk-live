@@ -399,6 +399,10 @@ const S = {
   end_race_clock: ['Carrera {e} · quedan {r}', 'Cursa {e} · queden {r}', 'Race {e} · {r} left'],
   end_pit_closed: ['BOX CERRADO', 'BOX TANCAT', 'PIT CLOSED'],
   end_eq_tip_long: ['le falta la parada larga ({n})', 'li falta la parada llarga ({n})', 'long stop pending ({n})'],
+  kart_no_data_s: ['sin datos', 'sense dades', 'no data'],
+  karts_wet_now: ['lectura en mojado', 'lectura en moll', 'wet reading'],
+  kart_trend_down: ['va a peor', 'va a pitjor', 'getting worse'],
+  kart_trend_up: ['va a mejor', 'va a millor', 'getting better'],
 };
 
 const LANGS = [['es', 'Castellano'], ['ca', 'Català'], ['en', 'English']];

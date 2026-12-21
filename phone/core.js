@@ -723,6 +723,10 @@ const S = {
   end_race_clock: ['Carrera {e} · quedan {r}', 'Cursa {e} · queden {r}', 'Race {e} · {r} left'],
   end_pit_closed: ['BOX CERRADO', 'BOX TANCAT', 'PIT CLOSED'],
   end_eq_tip_long: ['le falta la parada larga ({n})', 'li falta la parada llarga ({n})', 'long stop pending ({n})'],
+  kart_no_data_s: ['sin datos', 'sense dades', 'no data'],
+  karts_wet_now: ['lectura en mojado', 'lectura en moll', 'wet reading'],
+  kart_trend_down: ['va a peor', 'va a pitjor', 'getting worse'],
+  kart_trend_up: ['va a mejor', 'va a millor', 'getting better'],
 };
 
 const LANGS = [['es', 'Castellano'], ['ca', 'Català'], ['en', 'English']];
@@ -752,9 +756,15 @@ const DEF = {
   lapSd: 0.35,            // ruido de una vuelta suelta
   paceSd: 0.12,           // variación de ritmo de un piloto entre sesiones
   unknownSdPct: 0.75,     // % de vuelta para pilotos sin historial
+  rankSdPct: 0.35,        // % de vuelta: lo que se equivoca la clasificación con un piloto que sí está
   bestK: 3,               // media de las k mejores vueltas válidas
-  avionThr: 0.10,         // s/vuelta para marcar avión/pote
-  confThr: 0.80,          // prob. mínima para marcar
+  avionThr: 0.15,         // s/vuelta (a 60 s) para que un kart sea avión/pote
+  confThr: 0.85,          // prob. mínima para marcarlo
+  maxLabel: 5,            // nunca más de 5 aviones ni 5 potes
+  driftSd: 0.07,          // s/vuelta que puede cambiar un kart de una sesión a otra (mecánica, neumáticos…)
+  wetKartSd: 0.20,        // s/vuelta: un kart en mojado no rinde igual que en seco
+  wetDrvSd: 0.30,         // s/vuelta: hay pilotos mejores o peores en mojado
+  wetPct: 1.05,           // sesión en mojado: mediana un 5 % más lenta que la del evento
 };
 
 function quantile(arr, q) {
@@ -811,9 +821,11 @@ class EventModel {
     const meds = {};
     for (const sk of this.order) { const s = this.sessions[sk]; if (s.laps.length >= 3 && !s.excluded) meds[sk] = quantile(s.laps.map(l => l.t), 0.5); }
     const evMed = quantile(Object.values(meds), 0.5);
-    for (const sk of this.order) { const s = this.sessions[sk]; s.wet = !!(meds[sk] && evMed && meds[sk] > evMed * 1.10); }
+    // referencia del evento: la mediana de las sesiones más rápidas (el seco), no la de todas
+    const ref = quantile(Object.values(meds), 0.25);
+    for (const sk of this.order) { const s = this.sessions[sk]; s.wet = s.wetManual != null ? !!s.wetManual : !!(meds[sk] && ref && meds[sk] > ref * this.o.wetPct); }
     for (const sk of this.order) {
-      const s = this.sessions[sk]; if (s.excluded || s.wet || s.laps.length < 3) continue;
+      const s = this.sessions[sk]; if (s.excluded || s.laps.length < 3) continue;
       const times = s.laps.map(l => l.t);
       const med = quantile(times, 0.5);
       // una vuelta absurda (p. ej. 4 s por un corte de cronometraje) no puede ser la mejor de la sesión
@@ -832,7 +844,7 @@ class EventModel {
         const good = ts.filter(t => t <= pb + 1.5).sort((a, b) => a - b);
         const k = Math.min(this.o.bestK, good.length);
         const pace = good.slice(0, k).reduce((a, b) => a + b, 0) / k;
-        obs.push({ s: sk, key, kart: +kart || kart, pace, k, n: ts.length });
+        obs.push({ s: sk, key, kart: +kart || kart, pace, k, n: ts.length, wet: s.wet });
       }
     }
     return obs;
@@ -858,69 +870,126 @@ class EventModel {
     }
     return out;
   }
+  // Ajuste conjunto: ritmo = pista(sesión) + piloto (+ piloto en mojado) + kart(sesión) (+ kart en mojado) + ruido
+  // - El kart puede cambiar poco a poco de una sesión a otra (paseo aleatorio): un kart que cae se ve caer,
+  //   y lo de hace muchas sesiones pesa menos que lo de ahora.
+  // - El mojado tiene su propia diferencia por kart y por piloto: lo que hizo un kart en mojado no lo
+  //   convierte en avión en seco (ni al revés).
+  // - La lectura que se enseña es la de AHORA: la última sesión y sus condiciones.
+  // - Las incertidumbres se recalibran con los propios residuos: si el evento es más ruidoso de lo previsto,
+  //   la app se fía menos (y marca menos).
   fit() {
     if (!this.dirty && this.result) return this.result;
     const obs = this.observations();
     const o = this.o;
-    if (!obs.length) { this.result = { karts: [], drivers: [], sessions: {}, kartMap: {}, drvMap: {}, L: 60, sc: 1, nObs: 0, obs: [] }; this.dirty = false; return this.result; }
-    const L = quantile(obs.map(x => x.pace), 0.5);
+    if (!obs.length) { this.result = { karts: [], drivers: [], sessions: {}, kartMap: {}, drvMap: {}, L: 60, sc: 1, nObs: 0, obs: [], wetNow: false }; this.dirty = false; return this.result; }
+    const dryObs = obs.filter(x => !x.wet);
+    const L = quantile((dryObs.length ? dryObs : obs).map(x => x.pace), 0.5);
     const sc = L / 60;
-    const S = [...new Set(obs.map(x => x.s))], D = [...new Set(obs.map(x => x.key))], K = [...new Set(obs.map(x => String(x.kart)))];
-    const si = {}, di = {}, ki = {};
-    S.forEach((s, i) => si[s] = i); D.forEach((d, i) => di[d] = S.length + i); K.forEach((k, i) => ki[k] = S.length + D.length + i);
-    const n = S.length + D.length + K.length;
-    // priors de pilotos desde la clasificación
+    // sesiones en orden de tiempo (las que tienen vueltas válidas)
+    const S = this.order.filter(sk => obs.some(x => x.s === sk));
+    const D = [...new Set(obs.map(x => x.key))], K = [...new Set(obs.map(x => String(x.kart)))];
+    const wetS = new Set(obs.filter(x => x.wet).map(x => x.s));
+    const anyWet = wetS.size > 0;
+    let n = 0;
+    const si = {}, di = {}, dwi = {}, kti = {}, kwi = {};
+    S.forEach(s => si[s] = n++);
+    D.forEach(d => di[d] = n++);
+    if (anyWet) D.forEach(d => dwi[d] = n++);
+    K.forEach(k => { kti[k] = S.map(() => n++); });
+    if (anyWet) K.forEach(k => kwi[k] = n++);
     const pr = this.driverPriors(D, L);
     const prec = new Float64Array(n), pm = new Float64Array(n);
-    for (let i = 0; i < S.length; i++) prec[i] = 1e-6;
-    D.forEach((d, i) => { const p = pr[d]; prec[S.length + i] = 1 / (p.sd * p.sd); pm[S.length + i] = p.mean; });
-    const vk = Math.pow(o.kartPriorSd * sc, 2);
-    for (let i = 0; i < K.length; i++) prec[S.length + D.length + i] = 1 / vk;
-    // mu de sesión: anclar con la media de ritmos
+    for (const s of S) prec[si[s]] = 1e-6;
+    D.forEach(d => { const p = pr[d]; prec[di[d]] = 1 / (p.sd * p.sd); pm[di[d]] = p.mean; if (anyWet) prec[dwi[d]] = 1 / Math.pow(o.wetDrvSd * sc, 2); });
+    const vk = Math.pow(o.kartPriorSd * sc, 2), vq = Math.pow(o.driftSd * sc, 2);
+    if (anyWet) K.forEach(k => { prec[kwi[k]] = 1 / Math.pow(o.wetKartSd * sc, 2); });
     const sMean = {};
     for (const x of obs) (sMean[x.s] = sMean[x.s] || []).push(x.pace);
-    S.forEach((s, i) => { pm[i] = quantile(sMean[s], 0.5); });
-    let w = obs.map(() => 1), x;
-    let Lc;
+    S.forEach(s => { pm[si[s]] = quantile(sMean[s], 0.5); });
+    const idxOf = ob => {
+      const r = [si[ob.s], di[ob.key], kti[String(ob.kart)][S.indexOf(ob.s)]];
+      if (ob.wet) r.push(dwi[ob.key], kwi[String(ob.kart)]);
+      return r;
+    };
+    const baseVar = ob => Math.pow(o.lapSd * sc, 2) / ob.k + Math.pow(o.paceSd * sc, 2);
+    let w = obs.map(() => 1), x, Lc;
     for (let it = 0; it < 3; it++) {
       const A = new Float64Array(n * n), b = new Float64Array(n);
       for (let i = 0; i < n; i++) { A[i * n + i] += prec[i]; b[i] += prec[i] * pm[i]; }
+      // karts: el primero con su prior; de una sesión a la siguiente, paseo aleatorio
+      for (const k of K) {
+        const ix = kti[k];
+        A[ix[0] * n + ix[0]] += 1 / vk;
+        for (let j = 1; j < ix.length; j++) {
+          const a = ix[j - 1], c = ix[j];
+          A[a * n + a] += 1 / vq; A[c * n + c] += 1 / vq; A[a * n + c] -= 1 / vq; A[c * n + a] -= 1 / vq;
+        }
+      }
       obs.forEach((ob, j) => {
-        const v = (Math.pow(o.lapSd * sc, 2) / ob.k + Math.pow(o.paceSd * sc, 2)) / w[j];
-        const idx = [si[ob.s], di[ob.key], ki[String(ob.kart)]];
+        const v = baseVar(ob) / w[j];
+        const idx = idxOf(ob);
         for (const a of idx) { b[a] += ob.pace / v; for (const c of idx) A[a * n + c] += 1 / v; }
       });
       Lc = cholesky(A, n);
       x = cholSolve(Lc, n, b);
       // Huber: rebajar peso a observaciones raras (kart averiado, trompo...)
       obs.forEach((ob, j) => {
-        const v = Math.pow(o.lapSd * sc, 2) / ob.k + Math.pow(o.paceSd * sc, 2);
-        const r = (ob.pace - x[si[ob.s]] - x[di[ob.key]] - x[ki[String(ob.kart)]]) / Math.sqrt(v);
+        const r = (ob.pace - idxOf(ob).reduce((a, i) => a + x[i], 0)) / Math.sqrt(baseVar(ob));
         ob.resid = r; w[j] = Math.abs(r) > 2.5 ? 2.5 / Math.abs(r) : 1;
       });
     }
-    const dg = invDiag(Lc, n, [...D.map(d => di[d]), ...K.map(k => ki[k])]);
-    const kMean = K.reduce((a, k) => a + x[ki[k]], 0) / K.length;
-    const karts = K.map(k => {
-      const eff = x[ki[k]] - kMean, sd = Math.sqrt(dg[ki[k]]);
+    // calibración: si los residuos son más grandes de lo esperado, todas las incertidumbres crecen
+    // (cada residuo se corrige por lo que esa misma observación ha movido el ajuste: 1 − h)
+    let rr = 0, dfree = 0;
+    obs.forEach((ob, j) => {
+      const idx = idxOf(ob), e = new Float64Array(n); idx.forEach(i => e[i] += 1);
+      const z = cholSolve(Lc, n, e), v = baseVar(ob) / w[j];
+      const h = Math.min(0.99, idx.reduce((a, i) => a + z[i], 0) / v);
+      rr += Math.min(ob.resid * ob.resid, 9) * w[j]; dfree += 1 - h;
+    });
+    const infl = dfree >= 8 ? Math.sqrt(Math.max(1, Math.min(4, rr / dfree))) : 1;
+    // lectura de AHORA: último paso del kart (+ mojado si la última sesión fue en mojado)
+    const last = S.length - 1, wetNow = wetS.has(S[last]);
+    const cur = k => { const c = [kti[k][last]]; if (wetNow) c.push(kwi[k]); return c; };
+    const val = c => c.reduce((a, i) => a + x[i], 0);
+    const varOf = c => { const e = new Float64Array(n); c.forEach(i => e[i] += 1); const z = cholSolve(Lc, n, e); return c.reduce((a, i) => a + z[i], 0); };
+    const kMean = K.reduce((a, k) => a + val(cur(k)), 0) / K.length;
+    const thr = o.avionThr * sc;
+    let karts = K.map(k => {
+      const eff = val(cur(k)) - kMean, sd = Math.sqrt(varOf(cur(k))) * infl;
       const os = obs.filter(ob => String(ob.kart) === k);
-      const pFast = normCdf(-eff / sd);
-      let label = '';
-      if (eff <= -o.avionThr * sc && pFast >= o.confThr) label = 'avion';
-      else if (eff >= o.avionThr * sc && 1 - pFast >= o.confThr) label = 'pote';
+      // ¿ha cambiado? diferencia entre ahora y su primera sesión con datos
+      const firstS = Math.min(...os.map(ob => S.indexOf(ob.s)));
+      const trend = x[kti[k][last]] - x[kti[k][firstS]];
       return {
-        kart: isNaN(+k) ? k : +k, eff, sd, pFast, label,
+        kart: isNaN(+k) ? k : +k, eff, sd,
+        pFast: normCdf(-eff / sd), pAvion: normCdf((-thr - eff) / sd), pPote: normCdf((eff - thr) / sd),
+        label: '', trend,
         solidez: Math.max(0, Math.min(1, 1 - sd / (o.kartPriorSd * sc))),
         nSes: new Set(os.map(z => z.s)).size, nLaps: os.reduce((a, z) => a + z.n, 0),
+        nWet: os.filter(z => z.wet).length,
         drivers: [...new Set(os.map(z => z.key))].map(dk => this.names[dk] || dk),
       };
-    }).sort((a, b) => a.eff - b.eff);
-    const drivers = D.map(d => ({ key: d, name: this.names[d] || d, eff: x[di[d]], sd: Math.sqrt(dg[di[d]]), prior: pr[d] }))
+    });
+    // etiquetas: solo los que están claramente lejos de la media, y como mucho 5 por lado
+    const av = karts.filter(k => k.pAvion >= o.confThr).sort((a, b) => b.pAvion - a.pAvion || a.eff - b.eff).slice(0, o.maxLabel);
+    const po = karts.filter(k => k.pPote >= o.confThr).sort((a, b) => b.pPote - a.pPote || b.eff - a.eff).slice(0, o.maxLabel);
+    av.forEach(k => k.label = 'avion'); po.forEach(k => k.label = 'pote');
+    karts = karts.sort((a, b) => a.eff - b.eff);
+    // karts que han salido a pista pero aún no tienen vueltas válidas: también se enseñan (sin datos)
+    const seenK = new Set(K);
+    for (const sk of this.order) { const s = this.sessions[sk];
+      for (const e of Object.values(s.entries || {})) if (e.kart != null && e.kart !== '' && !seenK.has(String(e.kart))) { seenK.add(String(e.kart)); karts.push({ kart: isNaN(+e.kart) ? e.kart : +e.kart, eff: 0, sd: o.kartPriorSd * sc, pFast: 0.5, pAvion: 0, pPote: 0, label: '', trend: 0, solidez: 0, nSes: 0, nLaps: 0, nWet: 0, drivers: [] }); }
+      for (const l of s.laps) if (l.kart != null && !seenK.has(String(l.kart))) { seenK.add(String(l.kart)); karts.push({ kart: isNaN(+l.kart) ? l.kart : +l.kart, eff: 0, sd: o.kartPriorSd * sc, pFast: 0.5, pAvion: 0, pPote: 0, label: '', trend: 0, solidez: 0, nSes: 0, nLaps: 0, nWet: 0, drivers: [] }); }
+    }
+    const dg = invDiag(Lc, n, D.map(d => di[d]));
+    const drivers = D.map(d => ({ key: d, name: this.names[d] || d, eff: x[di[d]], sd: Math.sqrt(dg[di[d]]) * infl, prior: pr[d] }))
       .sort((a, b) => a.eff - b.eff);
     const sessions = {}; S.forEach(s => sessions[s] = x[si[s]]);
     const kartMap = {}; karts.forEach(k => kartMap[String(k.kart)] = k);
     const drvMap = {}; drivers.forEach(d => drvMap[d.key] = d);
-    this.result = { karts, drivers, sessions, kartMap, drvMap, L, sc, nObs: obs.length, obs };
+    this.result = { karts, drivers, sessions, kartMap, drvMap, L, sc, nObs: obs.length, obs, wetNow, infl };
     this.dirty = false;
     return this.result;
   }
@@ -933,7 +1002,7 @@ class EventModel {
     const qUnknown = R ? R.quantileLvl(0.7) : m + 0.5;
     for (const d of D) {
       const r = R && !d.startsWith('K#') ? R.get(d) : null;
-      if (r) out[d] = { mean: (r.lvl - m) * L / 100, sd: L / 100 * (0.18 + 0.30 / Math.max(1, r.carreras)), ranked: true, lvl: r.lvl, puesto: r.puesto };
+      if (r) out[d] = { mean: (r.lvl - m) * L / 100, sd: L / 100 * (this.o.rankSdPct + 0.30 / Math.max(1, r.carreras)), ranked: true, lvl: r.lvl, puesto: r.puesto };
       else out[d] = { mean: (qUnknown - m) * L / 100, sd: L / 100 * this.o.unknownSdPct, ranked: false };
     }
     return out;
@@ -1697,8 +1766,11 @@ class EventController extends EventEmitter {
   kartAdvice(fit) {
     const ks = (fit.karts || []).filter(k => k.nSes > 0);
     if (ks.length < 4) return null;
-    const best = ks.slice(0, 3).map(k => ({ kart: k.kart, eff: k.eff, sd: k.sd, label: k.label, solidez: k.solidez }));
-    const worst = ks.slice(-3).reverse().map(k => ({ kart: k.kart, eff: k.eff, sd: k.sd, label: k.label, solidez: k.solidez }));
+    // solo se recomienda lo que es probable de verdad: primero los más seguros, no los de número más bonito
+    const pick = k => ({ kart: k.kart, eff: k.eff, sd: k.sd, label: k.label, solidez: k.solidez });
+    const best = ks.filter(k => (k.pFast || 0) >= 0.75).sort((a, b) => (b.pAvion || 0) - (a.pAvion || 0) || a.eff - b.eff).slice(0, 3).map(pick);
+    const worst = ks.filter(k => (k.pFast || 1) <= 0.25).sort((a, b) => (b.pPote || 0) - (a.pPote || 0) || b.eff - a.eff).slice(0, 3).map(pick);
+    if (!best.length && !worst.length) return null;
     const unseen = (fit.karts || []).filter(k => !k.nSes).map(k => k.kart);
     return { best, worst, unseen };
   }

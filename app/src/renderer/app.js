@@ -299,6 +299,8 @@ $('#alerts').addEventListener('click', e => {
   const row = e.target.closest('.alert'); if (!row) return;
   dismissed.add(row.dataset.id); dirty = true;
 });
+// un kart que ha cambiado mucho desde la primera vez que se vio (cae o mejora)
+function trendTxt(k) { return k.nSes > 1 && k.trend >= 0.15 ? ` · <span class="pote">${t('kart_trend_down')}</span>` : k.nSes > 1 && k.trend <= -0.15 ? ` · <span class="avion">${t('kart_trend_up')}</span>` : ''; }
 function renderKarts(v) {
   const ks = v.fit.karts, el = $('#kartList');
   const myK = new Set([...v.myKartsSeen.map(x => String(x.kart)), ...v.myKartsKnown.map(x => String(x.kart))]);
@@ -306,7 +308,7 @@ function renderKarts(v) {
   const sc = v.fit.sc || 1, R = 0.8 * sc;
   const nA = ks.filter(k => k.label === 'avion').length, nP = ks.filter(k => k.label === 'pote').length;
   const solid = ks.reduce((a, k) => a + k.solidez, 0) / ks.length;
-  $('#kartsSub').innerHTML = t('karts_sub', { n: ks.length, a: nA, p: nP, s: Math.round(solid * 100) });
+  $('#kartsSub').innerHTML = t('karts_sub', { n: ks.length, a: nA, p: nP, s: Math.round(solid * 100) }) + (v.fit.wetNow ? ' · <b>' + t('karts_wet_now') + '</b>' : '');
   // Resumen arriba: aviones del más rápido al menos rápido, potes del más lento al menos lento
   const chip = (k, cls) => `<button class="chip ${cls} ${myK.has(String(k.kart)) ? 'mine' : ''}" data-kart="${esc(k.kart)}" title="${esc(t('sum_jump', { k: k.kart }))}">${esc(k.kart)}</button>`;
   const fast = ks.filter(k => k.label === 'avion').sort((a, b) => a.eff - b.eff);
@@ -328,7 +330,7 @@ function renderKarts(v) {
       <div class="knum">${esc(k.kart)}</div>
       <div><div class="kbar"><div class="axis"></div><div class="ci" style="left:${50 + lo}%;width:${Math.max(0.5, hi - lo)}%"></div><div class="bar ${cls}" style="left:${left}%;width:${Math.max(0.6, width)}%"></div></div>
       <div class="solid"><i style="width:${Math.round(k.solidez * 100)}%"></i></div></div>
-      <div class="kval">${sgn(k.eff, 2)} s<small>${k.nSes} ${t('karts_ses')} · ${k.nLaps} ${t('karts_laps')}</small></div>
+      <div class="kval">${k.nSes ? sgn(k.eff, 2) + ' s' : '—'}<small>${k.nSes ? `${k.nSes} ${t('karts_ses')} · ${k.nLaps} ${t('karts_laps')}` : t('kart_no_data_s')}${trendTxt(k)}</small></div>
       ${tag}</div>`;
   }).join('');
   el.scrollTop = scroll;

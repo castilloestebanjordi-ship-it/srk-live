@@ -250,8 +250,11 @@ class EventController extends EventEmitter {
   kartAdvice(fit) {
     const ks = (fit.karts || []).filter(k => k.nSes > 0);
     if (ks.length < 4) return null;
-    const best = ks.slice(0, 3).map(k => ({ kart: k.kart, eff: k.eff, sd: k.sd, label: k.label, solidez: k.solidez }));
-    const worst = ks.slice(-3).reverse().map(k => ({ kart: k.kart, eff: k.eff, sd: k.sd, label: k.label, solidez: k.solidez }));
+    // solo se recomienda lo que es probable de verdad: primero los más seguros, no los de número más bonito
+    const pick = k => ({ kart: k.kart, eff: k.eff, sd: k.sd, label: k.label, solidez: k.solidez });
+    const best = ks.filter(k => (k.pFast || 0) >= 0.75).sort((a, b) => (b.pAvion || 0) - (a.pAvion || 0) || a.eff - b.eff).slice(0, 3).map(pick);
+    const worst = ks.filter(k => (k.pFast || 1) <= 0.25).sort((a, b) => (b.pPote || 0) - (a.pPote || 0) || b.eff - a.eff).slice(0, 3).map(pick);
+    if (!best.length && !worst.length) return null;
     const unseen = (fit.karts || []).filter(k => !k.nSes).map(k => k.kart);
     return { best, worst, unseen };
   }
