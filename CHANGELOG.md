@@ -1,5 +1,16 @@
 # SRK Live · cambios
 
+## 2.2.0 — 21/12/2026
+- Lectura de karts nueva, calibrada con las 6 Open Sprint Osona 2026 reales: solo marca aviones/potes
+  cuando está razonablemente segura (máx. 5 por lado); en las carreras reales acierta el lado el 89 %
+  de las veces (antes 73 %, con hasta 9 por lado).
+- Mojado aparte (detectado descontando a los pilotos) y karts que cambian a lo largo del evento
+  («va a peor / va a mejor»). La clasificación de otros circuitos pesa menos.
+- Posición esperada recalibrada con 19 carreras reales: en Osona adelantar cuesta, la parrilla pesa más.
+- Resistencia: mismo criterio de aviones/potes; no cuenta entradas al box tras la bandera ni pasos de
+  segundos por el pit lane.
+- Móvil: todos los karts en Antes (también sin datos), carpeta visible en Archivos, mensajes más claros.
+
 ## 2.1.4 — 19/12/2026
 - Pit equalizer: el gap del live timing va por grupos de vueltas (los segundos son con el primer doblado de
   su grupo, no con el líder). Antes podía poner delante a un equipo que iba detrás con las mismas paradas.
