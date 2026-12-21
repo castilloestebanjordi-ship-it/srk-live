@@ -74,12 +74,28 @@ class EventModel {
   observations() {
     const obs = [];
     // sesiones en mojado: mediana de vuelta >10 % más lenta que la mediana del evento
-    const meds = {};
-    for (const sk of this.order) { const s = this.sessions[sk]; if (s.laps.length >= 3 && !s.excluded) meds[sk] = quantile(s.laps.map(l => l.t), 0.5); }
-    const evMed = quantile(Object.values(meds), 0.5);
-    // referencia del evento: la mediana de las sesiones más rápidas (el seco), no la de todas
-    const ref = quantile(Object.values(meds), 0.25);
-    for (const sk of this.order) { const s = this.sessions[sk]; s.wet = s.wetManual != null ? !!s.wetManual : !!(meds[sk] && ref && meds[sk] > ref * this.o.wetPct); }
+    // Mojado: se compara cada sesión con las demás DESCONTANDO quién corre en ella (un grupo Silver es más
+    // lento por pilotos, no por la pista). Mejor vuelta de cada piloto, piloto y sesión por mínimos cuadrados.
+    const meds = {}, bestOf = [];
+    for (const sk of this.order) {
+      const s = this.sessions[sk]; if (s.laps.length < 3 || s.excluded) continue;
+      const by = {};
+      for (const l of s.laps) by[l.key] = Math.min(by[l.key] || 1e9, l.t);
+      const m = quantile(Object.values(by), 0.5);
+      for (const [key, t] of Object.entries(by)) if (t < m * 1.15) bestOf.push({ sk, key, t });
+      meds[sk] = m;
+    }
+    const sEff = {}, dEff = {};
+    for (const sk of Object.keys(meds)) sEff[sk] = meds[sk];
+    for (let it = 0; it < 12; it++) {
+      const dd = {}, ss = {};
+      for (const b of bestOf) (dd[b.key] = dd[b.key] || []).push(b.t - sEff[b.sk]);
+      for (const [k, a] of Object.entries(dd)) dEff[k] = quantile(a, 0.5);
+      for (const b of bestOf) (ss[b.sk] = ss[b.sk] || []).push(b.t - dEff[b.key]);
+      for (const [k, a] of Object.entries(ss)) sEff[k] = quantile(a, 0.5);
+    }
+    const ref = Math.min(...Object.values(sEff));
+    for (const sk of this.order) { const s = this.sessions[sk]; s.wet = s.wetManual != null ? !!s.wetManual : !!(sEff[sk] != null && isFinite(ref) && sEff[sk] > ref * this.o.wetPct); }
     for (const sk of this.order) {
       const s = this.sessions[sk]; if (s.excluded || s.laps.length < 3) continue;
       const times = s.laps.map(l => l.t);
