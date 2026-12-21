@@ -7,12 +7,13 @@ const { mulberry, randn } = require('./predictor');
 
 const DEF = {
   laps: 12,
-  gridCost: 0.22,      // s perdidos por puesto de parrilla en la salida
+  gridCost: 1.5,       // s por puesto de parrilla: en sprint de alquiler adelantar es difícil (calibrado con las Open Sprint Osona 2026)
   raceSd: 0.6,         // ruido propio de la carrera (incidentes, tráfico) en s de resultado
   lapSd: 0.22,         // variación de una vuelta a otra
   passGap: 0.35,       // a menos de esto vas "pegado": hay que adelantar
   passBase: 0.35,      // prob. de adelantar por vuelta yendo algo más rápido
   passPerTenth: 0.28,  // cuánto sube esa prob. por cada 0,1 s/vuelta de ventaja
+  paceScale: 0.6,      // cuánto se cree la diferencia de ritmo estimada entre pilotos (calibrado con carreras reales)
   sims: 1200,
   seed: 11,
 };
@@ -32,7 +33,7 @@ function simulateRace(entries, opts) {
   for (let s = 0; s < o.sims; s++) {
     for (let i = 0; i < n; i++) {
       const e = entries[i];
-      pace[i] = e.pace.mean + e.pace.sd * randn(rng);
+      pace[i] = (e.pace.mean + e.pace.sd * randn(rng)) * o.paceScale;
       t[i] = started
         ? (e.gapNow || 0)
         : (e.grid ? (e.grid - 1) * o.gridCost : (n / 2) * o.gridCost) + 0.25 * o.raceSd * randn(rng);

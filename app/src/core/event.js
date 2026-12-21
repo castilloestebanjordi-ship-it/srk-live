@@ -114,7 +114,7 @@ class EventController extends EventEmitter {
     return this._calib;
   }
   _raceOpts(extra) {
-    const c = this._calib || { gridCost: 0.22, raceSd: 0.6 };
+    const c = this._calib || { gridCost: 1.5, raceSd: 0.6 };
     return Object.assign({ gridCost: c.gridCost, raceSd: c.raceSd }, extra || {});
   }
   // ---------- vista ----------

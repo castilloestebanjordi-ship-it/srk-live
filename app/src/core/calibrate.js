@@ -27,7 +27,7 @@ function calibrate(races, prior) {
     used++;
     for (const z of pts) { num += z.y * z.x; den += z.x * z.x; }
   }
-  const gridCost = Math.min(0.8, Math.max(0.03, (num + p.lam * p.gridCost) / (den + p.lam)));   // mínimos cuadrados con el valor de siempre como prior
+  const gridCost = Math.min(3, Math.max(0.03, (num + p.lam * p.gridCost) / (den + p.lam)));   // mínimos cuadrados con el valor de siempre como prior
   // ruido: dispersión de lo que el modelo no explica
   for (const race of races || []) {
     const rows = (race.rows || []).filter(r => r.gap != null && r.pace != null && r.grid != null);

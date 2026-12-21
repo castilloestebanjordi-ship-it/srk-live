@@ -137,7 +137,7 @@ const { calibrate } = require('../src/core/calibrate');
 const rows = [...Array(14).keys()].map(i => ({ key: 'd' + i, pace: i * 0.02, grid: i + 1, gap: i * 0.02 * 12 + 0.35 * i }));
 const cal = calibrate([{ laps: 12, rows }, { laps: 12, rows }]);
 ok(Math.abs(cal.gridCost - 0.35) < 0.06, 'aprende el coste de la parrilla (' + cal.gridCost + ' s/puesto)');
-ok(calibrate([]).gridCost === 0.22 && !calibrate([]).fromData, 'sin datos usa el valor de siempre');
+ok(calibrate([]).gridCost === 1.5 && !calibrate([]).fromData, 'sin datos usa el valor de siempre');
 
 // ---------- 7. clasificación de Cataluña ----------
 group('Clasificación de Cataluña');
@@ -220,6 +220,11 @@ group('Resistencia');
     const t = BO.run({});
     const lab = t.av + t.po, okk = t.avOk + t.poOk;
     ok(lab >= 15 && okk / lab >= 0.85 && t.maxSide <= 5, 'sprint (carreras reales, 6 Open Sprint Osona 2026): las etiquetas aciertan el lado en ≥85 %', okk + '/' + lab);
+  }
+  {
+    const BP = require('../tools/backtest-posicion');
+    const tp = BP.run({});
+    ok(tp.cnt >= 15 && tp.spApp / tp.cnt >= tp.spGrid / tp.cnt, 'sprint (carreras reales): la posición esperada acierta el orden al menos como «llegan como salen»', (tp.spApp / tp.cnt).toFixed(2) + ' vs ' + (tp.spGrid / tp.cnt).toFixed(2));
   }
   E1.setKart('1', '12'); ok(E1.analyze(s1.end, '1').teams.find(t => t.id === '1').printed === '12', 'resistencia: kart identificado a mano');
   ok(E1.equalizedGap('1', '2', 10, 30).raw === 20, 'pit equalizer: distancia con la columna Gap');

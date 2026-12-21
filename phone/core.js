@@ -819,12 +819,28 @@ class EventModel {
   observations() {
     const obs = [];
     // sesiones en mojado: mediana de vuelta >10 % más lenta que la mediana del evento
-    const meds = {};
-    for (const sk of this.order) { const s = this.sessions[sk]; if (s.laps.length >= 3 && !s.excluded) meds[sk] = quantile(s.laps.map(l => l.t), 0.5); }
-    const evMed = quantile(Object.values(meds), 0.5);
-    // referencia del evento: la mediana de las sesiones más rápidas (el seco), no la de todas
-    const ref = quantile(Object.values(meds), 0.25);
-    for (const sk of this.order) { const s = this.sessions[sk]; s.wet = s.wetManual != null ? !!s.wetManual : !!(meds[sk] && ref && meds[sk] > ref * this.o.wetPct); }
+    // Mojado: se compara cada sesión con las demás DESCONTANDO quién corre en ella (un grupo Silver es más
+    // lento por pilotos, no por la pista). Mejor vuelta de cada piloto, piloto y sesión por mínimos cuadrados.
+    const meds = {}, bestOf = [];
+    for (const sk of this.order) {
+      const s = this.sessions[sk]; if (s.laps.length < 3 || s.excluded) continue;
+      const by = {};
+      for (const l of s.laps) by[l.key] = Math.min(by[l.key] || 1e9, l.t);
+      const m = quantile(Object.values(by), 0.5);
+      for (const [key, t] of Object.entries(by)) if (t < m * 1.15) bestOf.push({ sk, key, t });
+      meds[sk] = m;
+    }
+    const sEff = {}, dEff = {};
+    for (const sk of Object.keys(meds)) sEff[sk] = meds[sk];
+    for (let it = 0; it < 12; it++) {
+      const dd = {}, ss = {};
+      for (const b of bestOf) (dd[b.key] = dd[b.key] || []).push(b.t - sEff[b.sk]);
+      for (const [k, a] of Object.entries(dd)) dEff[k] = quantile(a, 0.5);
+      for (const b of bestOf) (ss[b.sk] = ss[b.sk] || []).push(b.t - dEff[b.key]);
+      for (const [k, a] of Object.entries(ss)) sEff[k] = quantile(a, 0.5);
+    }
+    const ref = Math.min(...Object.values(sEff));
+    for (const sk of this.order) { const s = this.sessions[sk]; s.wet = s.wetManual != null ? !!s.wetManual : !!(sEff[sk] != null && isFinite(ref) && sEff[sk] > ref * this.o.wetPct); }
     for (const sk of this.order) {
       const s = this.sessions[sk]; if (s.excluded || s.laps.length < 3) continue;
       const times = s.laps.map(l => l.t);
@@ -1101,12 +1117,13 @@ const { mulberry, randn } = require('./predictor');
 
 const DEF = {
   laps: 12,
-  gridCost: 0.22,      // s perdidos por puesto de parrilla en la salida
+  gridCost: 1.5,       // s por puesto de parrilla: en sprint de alquiler adelantar es difícil (calibrado con las Open Sprint Osona 2026)
   raceSd: 0.6,         // ruido propio de la carrera (incidentes, tráfico) en s de resultado
   lapSd: 0.22,         // variación de una vuelta a otra
   passGap: 0.35,       // a menos de esto vas "pegado": hay que adelantar
   passBase: 0.35,      // prob. de adelantar por vuelta yendo algo más rápido
   passPerTenth: 0.28,  // cuánto sube esa prob. por cada 0,1 s/vuelta de ventaja
+  paceScale: 0.6,      // cuánto se cree la diferencia de ritmo estimada entre pilotos (calibrado con carreras reales)
   sims: 1200,
   seed: 11,
 };
@@ -1126,7 +1143,7 @@ function simulateRace(entries, opts) {
   for (let s = 0; s < o.sims; s++) {
     for (let i = 0; i < n; i++) {
       const e = entries[i];
-      pace[i] = e.pace.mean + e.pace.sd * randn(rng);
+      pace[i] = (e.pace.mean + e.pace.sd * randn(rng)) * o.paceScale;
       t[i] = started
         ? (e.gapNow || 0)
         : (e.grid ? (e.grid - 1) * o.gridCost : (n / 2) * o.gridCost) + 0.25 * o.raceSd * randn(rng);
@@ -1219,7 +1236,7 @@ function calibrate(races, prior) {
     used++;
     for (const z of pts) { num += z.y * z.x; den += z.x * z.x; }
   }
-  const gridCost = Math.min(0.8, Math.max(0.03, (num + p.lam * p.gridCost) / (den + p.lam)));   // mínimos cuadrados con el valor de siempre como prior
+  const gridCost = Math.min(3, Math.max(0.03, (num + p.lam * p.gridCost) / (den + p.lam)));   // mínimos cuadrados con el valor de siempre como prior
   // ruido: dispersión de lo que el modelo no explica
   for (const race of races || []) {
     const rows = (race.rows || []).filter(r => r.gap != null && r.pace != null && r.grid != null);
@@ -1631,7 +1648,7 @@ class EventController extends EventEmitter {
     return this._calib;
   }
   _raceOpts(extra) {
-    const c = this._calib || { gridCost: 0.22, raceSd: 0.6 };
+    const c = this._calib || { gridCost: 1.5, raceSd: 0.6 };
     return Object.assign({ gridCost: c.gridCost, raceSd: c.raceSd }, extra || {});
   }
   // ---------- vista ----------

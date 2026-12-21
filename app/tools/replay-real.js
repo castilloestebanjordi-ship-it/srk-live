@@ -4,6 +4,8 @@
 const path = require('path');
 const { gridHtml, fmtLap } = require('../src/core/sim');
 const S = require(path.join(__dirname, 'data/osona-2026-sesiones.json'));
+const G = require(path.join(__dirname, 'data/osona-2026-parrillas.json'));
+const { driverKey } = require('../src/core/names');
 
 function sessionsOf(e) {
   const ss = S.filter(s => s.e === e && !(s.e === 4 && s.idx >= 130) && s.date && s.time);
@@ -21,10 +23,17 @@ function buildEvent(e) {
     const title2 = s.title.replace(/\s+\d{2}\/\d{2}\/\d{4}.*$/, '').replace(/^.*? - (?=[^-]*$)/, '').trim() || s.title;
     const title1 = s.title.split(' - ')[0].trim();
     const isQ = /qualif|entrenament|quali/i.test(s.title);
-    const rows = s.drivers.map(dr => ({ rid: 'r' + (rid++), kart: dr.kart, name: dr.name, dr }));
+    let rows = s.drivers.map(dr => ({ rid: 'r' + (rid++), kart: dr.kart, name: dr.name, dr }));
+    // parrilla real si está publicada (y completa); si no, el orden del resultado no se usa como parrilla
+    const code = (s.title.match(/\(([^)]+)\)/) || [])[1];
+    const g = code && G.find(x => x.e === e && x.code === code && x.grid.length >= 0.8 * rows.length);
+    s.realGrid = !!g;
+    if (g) { const pos = {}; g.grid.forEach((x, i) => { pos[driverKey(x.name)] = i; pos['#' + x.kart] = pos['#' + x.kart] != null ? pos['#' + x.kart] : i; });
+      rows = rows.slice().sort((a, b) => (pos[driverKey(a.name)] != null ? pos[driverKey(a.name)] : pos['#' + a.kart] != null ? pos['#' + a.kart] : 99) - (pos[driverKey(b.name)] != null ? pos[driverKey(b.name)] : pos['#' + b.kart] != null ? pos['#' + b.kart] : 99)); }
     msgs.push([clock, `init|${isQ ? 'p' : 'r'}|\ntitle1||${title1}\ntitle2||${title2}\ntrack||Circuit Osona\ndyn1|text|\ngrid||${gridHtml(rows)}\n`]);
     clock += 60e3;
     msgs.push([clock - 1000, 'light|lg|\n']);
+    s.startTs = clock - 1000;
     const ev = [];
     for (const r of rows) {
       const laps = s.kind === 'laps' ? r.dr.laps : (r.dr.best ? [r.dr.best + 3, r.dr.best] : []);
