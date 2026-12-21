@@ -264,7 +264,7 @@ function renderYou(v) {
   } else dist.innerHTML = '';
   // a quién cazas
   const ch = f.chase;
-  $('#chaseSub').textContent = tg && tg.laps ? t('laps_word', { n: Math.round(tg.laps) }) : '';
+  $('#chaseSub').textContent = tg && tg.live && tg.laps ? t(Math.round(tg.laps) === 1 ? 'lap_left_1' : 'laps_left_n', { n: Math.round(tg.laps) }) : '';
   const row = (c, up) => {
     const late = tg && tg.laps && c.laps > tg.laps;
     return `<div class="crow ${up ? 'up' : 'down'} ${late ? 'late' : ''}"><div class="ar">${up ? '▲' : '▼'}</div>
@@ -274,7 +274,7 @@ function renderYou(v) {
   let html = '';
   if (ch && ch.catching.length) html += `<div class="sh">${t('you_catch')}</div>` + ch.catching.slice(0, 4).map(c => row(c, true)).join('');
   if (ch && ch.threat.length) html += `<div class="sh">${t('catches_you')}</div>` + ch.threat.slice(0, 4).map(c => row(c, false)).join('');
-  $('#chase').innerHTML = html || `<div class="empty">${t('chase_none')}</div>`;
+  $('#chase').innerHTML = html || `<div class="empty">${t(ch ? 'chase_nobody' : 'chase_none')}</div>`;
   // parciales
   const s = v.sectors;
   const secCard = $('#secCard');

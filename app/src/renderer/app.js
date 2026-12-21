@@ -413,7 +413,7 @@ function renderChase(v) {
   const ch = f.chase;
   if (!ch || (!ch.catching.length && !ch.threat.length)) {
     sub.textContent = '';
-    el.innerHTML = `<div class="empty2">${t('chase_none')}</div>`;
+    el.innerHTML = `<div class="empty2">${t(ch ? 'chase_nobody' : 'chase_none')}</div>`;
     return;
   }
   const lapsLeft = (f.target && f.target.laps) || 1;

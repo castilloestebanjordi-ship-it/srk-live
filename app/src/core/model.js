@@ -238,7 +238,8 @@ class EventModel {
         kart: isNaN(+k) ? k : +k, eff, sd,
         pFast: normCdf(-eff / sd), pAvion: normCdf((-thr - eff) / sd), pPote: normCdf((eff - thr) / sd),
         label: '', trend,
-        solidez: Math.max(0, Math.min(1, 1 - sd / (o.kartPriorSd * sc))),
+        // solidez: cuánto ha reducido la incertidumbre lo visto, frente a no saber nada del kart hoy
+        solidez: Math.max(0, Math.min(1, 1 - sd / (Math.sqrt(vk + vq * last + (wetNow ? Math.pow(o.wetKartSd * sc, 2) : 0)) * infl))),
         nSes: new Set(os.map(z => z.s)).size, nLaps: os.reduce((a, z) => a + z.n, 0),
         nWet: os.filter(z => z.wet).length,
         drivers: [...new Set(os.map(z => z.key))].map(dk => this.names[dk] || dk),

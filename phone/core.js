@@ -727,6 +727,9 @@ const S = {
   karts_wet_now: ['lectura en mojado', 'lectura en moll', 'wet reading'],
   kart_trend_down: ['va a peor', 'va a pitjor', 'getting worse'],
   kart_trend_up: ['va a mejor', 'va a millor', 'getting better'],
+  chase_nobody: ['Nadie a tiro en las vueltas que quedan: ni cazas ni te cazan.', 'Ningú a tir en les voltes que queden: ni atrapes ni t\'atrapen.', 'Nobody within reach in the laps left: you catch no one and no one catches you.'],
+  lap_left_1: ['queda 1 vuelta', 'queda 1 volta', '1 lap left'],
+  laps_left_n: ['quedan {n} vueltas', 'queden {n} voltes', '{n} laps left'],
 };
 
 const LANGS = [['es', 'Castellano'], ['ca', 'Català'], ['en', 'English']];
@@ -983,7 +986,8 @@ class EventModel {
         kart: isNaN(+k) ? k : +k, eff, sd,
         pFast: normCdf(-eff / sd), pAvion: normCdf((-thr - eff) / sd), pPote: normCdf((eff - thr) / sd),
         label: '', trend,
-        solidez: Math.max(0, Math.min(1, 1 - sd / (o.kartPriorSd * sc))),
+        // solidez: cuánto ha reducido la incertidumbre lo visto, frente a no saber nada del kart hoy
+        solidez: Math.max(0, Math.min(1, 1 - sd / (Math.sqrt(vk + vq * last + (wetNow ? Math.pow(o.wetKartSd * sc, 2) : 0)) * infl))),
         nSes: new Set(os.map(z => z.s)).size, nLaps: os.reduce((a, z) => a + z.n, 0),
         nWet: os.filter(z => z.wet).length,
         drivers: [...new Set(os.map(z => z.key))].map(dk => this.names[dk] || dk),
