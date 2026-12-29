@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#0d0f12">
+<meta name="theme-color" content="#0b0d10">
 <title>SRK Live</title>
+<link rel="stylesheet" href="shared.css">
 <link rel="stylesheet" href="style.css">
 <link rel="apple-touch-icon" href="icon-180.png">
 </head>
@@ -89,6 +90,8 @@
         <div class="lbl" id="setWho">TU PILOTO</div>
         <button class="row-btn" id="btnName"><span id="myName">—</span><i>›</i></button>
         <button class="row-btn" id="btnCircuit"><span id="myCircuit">—</span><i>›</i></button>
+        <button class="row-btn" id="btnFormat"><span id="myFormat">—</span><i>›</i></button>
+        <button class="row-btn hidden" id="btnEndCfg"><span id="lblEndCfg">Carrera, box y equipos</span><i>›</i></button>
         <button class="row-btn" id="btnAddCircuit"><span id="lblAddCircuit">Añadir circuito</span><i>+</i></button>
         <label class="row-sw"><span id="lblAwake">Pantalla siempre encendida</span><input type="checkbox" id="swAwake" checked></label>
         <label class="row-sw"><span id="lblNotify">Avisos</span><input type="checkbox" id="swNotify" checked></label>
@@ -126,6 +129,21 @@
   </nav>
 
   <div id="sheet" class="hidden"><div class="sheet-in"><div class="sheet-ttl" id="sheetTtl"></div><div id="sheetBody"></div><button class="btn wide" id="sheetClose">Cerrar</button></div></div>
+</div>
+<!-- MODO RESISTENCIA: la misma pantalla que el box por QR -->
+<div id="endApp" class="box hidden">
+<header id="bhead"><div class="bh-t"><div id="bCirc"></div><div id="bTitle"></div></div><div id="bClock"></div><button id="bSound" class="icob" aria-pressed="false"></button></header>
+<div id="bNet" class="bnet"></div>
+<div id="bAlert" class="balert hidden" role="status"></div>
+<main>
+  <section id="pBox"><div id="xMine"></div><div class="card"><div class="card-h col"><h2 id="hLog"></h2><div class="sub" id="sLog"></div></div><div id="xLog"></div></div><div class="card"><div class="card-h"><h2 id="hBox"></h2><button class="ib" id="bWet"></button></div><div id="xBox"></div><div id="xCnt"></div></div></section>
+  <section id="pStint" class="hidden"><div id="xHero"></div><div class="card"><div class="card-h"><h2 id="hFc"></h2></div><div id="xFc"></div><div id="xRj"></div></div></section>
+  <section id="pRace" class="hidden"><div class="card"><div class="card-h"><h2 id="hRv"></h2><div class="sub" id="sRv"></div></div><div id="xRv"></div></div><div class="card"><div class="card-h"><h2 id="hTb"></h2></div><div id="xTb"></div></div></section>
+  <section id="pDrivers" class="hidden"><div class="card"><div class="card-h"><h2 id="hDr"></h2></div><div id="xDr"></div></div></section>
+</main>
+<div id="bToast" class="btoast hidden"><span></span><button id="bUndo"></button></div>
+<nav id="bTabs"></nav>
+<div id="bSheet" class="bsheet hidden"><div class="bs-in"><div id="bsQ"></div><input id="bsN" inputmode="numeric" maxlength="4" autocomplete="off"><div class="bs-b"><button class="btn" id="bsDel"></button><button class="btn primary" id="bsOk"></button></div></div></div>
 </div>
 <script src="core.js"></script>
 <script src="app.js"></script>

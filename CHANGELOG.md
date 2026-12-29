@@ -1,5 +1,20 @@
 # SRK Live · cambios
 
+## 2.3.0 — 29/12/2026
+- Diseño nuevo en ordenador, iPhone y box: menos ruido, números grandes para lo que se decide en marcha.
+- Resistencia: previsión de qué kart te tocaría según cuándo pares, dónde sales a pista, y rivales con ritmo y
+  diferencia prevista al final.
+- Box en el móvil: quien está en el box escanea un código y apunta las columnas desde su teléfono (misma wifi).
+- Avisos con sonido en resistencia: ya puedes parar, te quedan 5 minutos, ya puedes salir, el rival entra…
+- Pilotos: nivel sin contar el kart, regularidad y tiempo al volante. Ritmo objetivo por vuelta.
+- Más reglamentos: columnas por turno, bombo único, sin repetir kart, varias ventanas de box cerrado. El
+  reglamento se puede pegar (castellano, catalán, inglés o francés) y las carreras se guardan.
+- El iPhone ya tiene el modo resistencia.
+- Lectura de karts corregida con la Vendrell 4H real: si el live timing no da el nombre del piloto, el cambio de
+  piloto ya no se le carga al kart. Marca muchos menos, pero con razón.
+- Las paradas hechas durante un corte de conexión se recuperan; si el live timing se queda mudo, reconecta.
+- Distancias calculadas con la hora de paso por meta: ya no saltan cuando la tabla deja la casilla vacía.
+
 ## 2.2.0 — 21/12/2026
 - Lectura de karts nueva, calibrada con las 6 Open Sprint Osona 2026 reales: solo marca aviones/potes
   cuando está razonablemente segura (máx. 5 por lado); en las carreras reales acierta el lado el 89 %

@@ -1,0 +1,22 @@
+/* Colores y medidas de SRK Live: los usan el ordenador, el box en el móvil y el iPhone.
+   Fondo neutro y color solo donde dice algo: verde = rápido, rojo = lento, ámbar = cuidado, rojo SRK = tú. */
+:root {
+  color-scheme: dark;
+  --bg: #0b0d10; --s1: #13161b; --s2: #1a1e25; --s3: #232831; --line: rgba(255,255,255,.065); --line2: rgba(255,255,255,.13);
+  --txt: #eef1f4; --mut: #a7afba; --dim: #7d8692;
+  --accent: #e3202c; --accent-soft: rgba(227,32,44,.13);
+  --fast: #3cc88a; --fast-soft: rgba(60,200,138,.14); --slow: #f0646a; --slow-soft: rgba(240,100,106,.14);
+  --warn: #e8b34b; --warn-soft: rgba(232,179,75,.13); --info: #7aa7ff; --info-soft: rgba(122,167,255,.13);
+  --gold: #dcb964; --silver: #c2cad4;
+  --r1: .5rem; --r2: .8rem; --r3: 1.1rem;
+  --ease: cubic-bezier(.2,.7,.2,1);
+  /* nombres de antes, para lo que aún los usa */
+  --panel: var(--s1); --panel2: var(--s2);
+}
+/* modo sol: más contraste para ver la pantalla con luz directa */
+body.sun {
+  --bg: #000; --s1: #0c0d0f; --s2: #17191d; --s3: #25282e; --line: rgba(255,255,255,.16); --line2: rgba(255,255,255,.3);
+  --txt: #fff; --mut: #d3d8df; --dim: #aab1bb;
+  --accent: #ff2b38; --fast: #4be3a0; --slow: #ff777d; --warn: #ffc95a;
+  --fast-soft: rgba(75,227,160,.2); --slow-soft: rgba(255,119,125,.2);
+}

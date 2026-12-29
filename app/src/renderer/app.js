@@ -11,6 +11,9 @@ const { Ranking, pickRankingData } = require('../core/ranking');
 const { EventController } = require('../core/event');
 const { EnduranceController } = require('../core/enduranceLive');
 const EUI = require('./endurance-ui');
+const V = require('../core/endView');
+const { BoxServer, addresses } = require('../core/boxServer');
+const qrcode = require('../core/qrcode');
 const { ApexClient } = require('../core/apexClient');
 const { FORMATS, sessionLabel } = require('../core/formats');
 const { buildEvent } = require('../core/sim');
@@ -38,7 +41,7 @@ let saveCfgLater = false;
 let cfg = Object.assign({
   circuits: DEFAULT_CIRCUITS, circuitId: 'osona', myName: 'Jordi Castillo Esteban', format: 'osona_sprint',
   myKarts: { Q: '', F1: '', F2: '' }, autoConnect: true,
-  lang: null, look: 'dark', notify: true, keepAwake: true, autoUpdate: true, helpSeen: false,
+  lang: null, look: 'dark', notify: true, endAl: {}, endSound: true, boxOn: false, keepAwake: true, autoUpdate: true, helpSeen: false,
 }, readJSON(CFG_F, {}));
 // La primera vez se usa el idioma del ordenador: castellano, català o english (se puede cambiar en Ajustes).
 if (process.env.SRK_LANG) cfg.lang = process.env.SRK_LANG;
@@ -61,17 +64,20 @@ document.documentElement.lang = lang();
 
 // ---------- estado ----------
 let ctl = null, client = null, mode = 'idle', status = 'idle', recFile = null, playTimer = null, dirty = true, lastMsgAt = 0;
+let replayManual = [], simNow = 0, boxSrv = null, audio = null, demoEnd = null;
 let recStream = null, dismissed = new Set(), notified = new Set(), upd = null, updBusy = false;
 const circuit = () => cfg.circuits.find(c => c.id === cfg.circuitId) || cfg.circuits[0];
 const today = () => new Date().toISOString().slice(0, 10);
 const formatAvailable = () => (FORMATS.find(f => f.id === cfg.format) || {}).available;
 const isEndurance = () => cfg.format === 'resistencia';
-const cfgEnd = () => (cfg.end = cfg.end || { cols: 3, rows: 1, pitMin: 90, stintMinMin: 15, stintMaxMin: 45, stops: 5, myTeams: [], rivals: [] });
+const cfgEnd = () => (cfg.end = cfg.end || JSON.parse(JSON.stringify(EUI.DEFAULTS)));
 
+// en la demo, la carrera inventada trae su propia configuración: la tuya no se toca
+const endNow = () => mode === 'demo' && demoEnd ? demoEnd : cfgEnd();
 function newController() {
   document.body.classList.toggle('mode-end', isEndurance());
   if (isEndurance()) {
-    const e = cfgEnd();
+    const e = endNow();
     ctl = new EnduranceController({ myTeams: e.myTeams, rivals: e.rivals, engine: EUI.engineOpts(e) });
     ctl.endurance = true;
     ctl.on('session', () => { dirty = true; });
@@ -105,16 +111,17 @@ function stopAll() {
   ipcRenderer.invoke('keep-awake', false);
 }
 function connectLive() {
-  stopAll(); newController(); mode = 'live';
+  stopAll(); mode = 'live'; demoEnd = null; newController();
   const c = circuit();
   recFile = path.join(dirs.rec, `${today()}_${c.id}.jsonl`);
   if (fs.existsSync(recFile)) {   // la app se cerró a mitad de evento: se recupera lo de hoy
     const lines = fs.readFileSync(recFile, 'utf8').split('\n').filter(Boolean);
+    if (ctl.endurance) ctl.recovering(true);
     for (const l of lines) { try { const [ts, m] = JSON.parse(l); ctl.feed(m, ts); } catch (e) {} }
     if (lines.length) toast(t('recovered', { n: lines.length }));
     const ov = (cfg.overrides || {})[path.basename(recFile)] || {};
     for (const [k, p] of Object.entries(ov)) ctl.setSessionOverride(k, p);
-    if (ctl.endurance) ctl.applyManual(((cfg.endManual || {})[path.basename(recFile)]) || []);
+    if (ctl.endurance) { ctl.applyManual(((cfg.endManual || {})[path.basename(recFile)]) || []); ctl.recovering(false); }
   }
   recStream = fs.createWriteStream(recFile, { flags: 'a' });
   recStream.on('error', e => console.error('grabación:', e.message));
@@ -131,7 +138,7 @@ function connectLive() {
   };
   if (cfg.connMode === 'web') { client = new WebClient(c.url); client.kind = 'web'; attach(client); }
   else {
-    client = new ApexClient(c.url); client.kind = 'ws'; attach(client);
+    client = new ApexClient(c.url); client.kind = 'ws'; client.busy = sessionOn; attach(client);
     fallbackTimer = setTimeout(() => {
       if (client && client.kind === 'ws' && client.status !== 'connected') {
         client.stop(); client = new WebClient(c.url); client.kind = 'web'; attach(client); toast(t('fallback_web'), 6000);
@@ -141,21 +148,45 @@ function connectLive() {
   dirty = true;
 }
 
+// ¿Hay una sesión en marcha? (entonces el live timing tiene que estar mandando datos)
+function sessionOn() { return !!ctl && ctl.apex.mode !== 'n' && ctl.apex.light === 'lg' && !(ctl.endurance && ctl._raceOver(Date.now())); }
+const staleSec = () => mode === 'live' && lastMsgAt && sessionOn() ? (Date.now() - lastMsgAt) / 1000 : 0;
+
 // ---------- demo y repeticiones ----------
-function playMessages(msgs, speed, label, upto) {
-  stopAll(); newController(); mode = 'demo'; status = label || 'demo';
+// en una repetición manda el circuito que se grabó, no el elegido ahora
+const circuitName = () => { const k = mode === 'replay' && ctl && ctl.apex && String(ctl.apex.track || '').replace(/\s*\(.*?\)\s*$/, '').trim(); return k ? titleCase(k) : circuit().name; };
+// base: lo que hay que sumar a la hora de los mensajes (las grabaciones ya la llevan de verdad)
+function playMessages(msgs, speed, label, upto, base) {
+  stopAll(); mode = label === 'demo' ? 'demo' : 'replay'; if (mode !== 'demo') demoEnd = null; newController(); status = label || 'demo';
+  base = base == null ? 1e12 : base;
+  const at = k => base + msgs[k][0] * 1000;
   let i = 0;
-  if (upto) { const n = Math.floor(msgs.length * upto); for (; i < n; i++) ctl.feed(msgs[i][1], 1e12 + msgs[i][0] * 1000); }
+  if (upto) { const T = msgs[0][0] + (msgs[msgs.length - 1][0] - msgs[0][0]) * upto; if (ctl.endurance) ctl.recovering(true); for (; i < msgs.length && msgs[i][0] < T; i++) ctl.feed(msgs[i][1], at(i)); if (ctl.endurance) ctl.recovering(false); }
   const t0 = msgs.length ? msgs[Math.min(i, msgs.length - 1)][0] : 0, start = Date.now();
   const step = () => {
     const now = Date.now();
-    while (i < msgs.length && (speed === 0 || (msgs[i][0] - t0) * 1000 / speed <= now - start)) { ctl.feed(msgs[i][1], 1e12 + msgs[i][0] * 1000); i++; }
+    while (i < msgs.length && (speed === 0 || (msgs[i][0] - t0) * 1000 / speed <= now - start)) { ctl.feed(msgs[i][1], at(i)); i++; }
+    simNow = i < msgs.length ? base + (t0 + (now - start) / 1000 * speed) * 1000 : at(msgs.length - 1);
     dirty = true;
-    if (i < msgs.length) playTimer = setTimeout(step, 120); else { status = 'demo-end'; dirty = true; }
+    if (i < msgs.length) playTimer = setTimeout(step, 120); else { status = mode === 'replay' ? 'replay-end' : 'demo-end'; dirty = true; }
   };
   step();
 }
+// Resistencia inventada de 4 horas; empieza a mitad de carrera, con las columnas ya apuntadas
+function startEndDemo(speed, upto) {
+  const { buildEndurance } = require('../core/endmsgs');
+  const d = buildEndurance({ seed: 1 + Math.floor(Math.random() * 500) }), c = d.cfg;
+  demoEnd = Object.assign({}, EUI.DEFAULTS, { nKarts: c.nKarts, cols: c.cols, rows: c.rows, pitMin: c.pitMin, stintMinMin: c.stintMin, stintMaxMin: c.stintMax, stops: c.stops, myTeams: [d.teams[0].id], rivals: [d.teams[2].id, d.teams[4].id], eqOn: true, tab: 'table' });
+  cfg.format = 'resistencia';
+  playMessages(d.msgs.map(([ts, m]) => [ts / 1000, m]), speed, 'demo', upto == null ? 0.62 : upto, Date.now() - d.t0 - 2.4 * 3600e3);
+  const n = {}, id = {}; d.teams.forEach(x => { id[x.simId] = x.id; });
+  const known = d.sim.ev.filter(e => e.type === 'pitIn').map(e => ({ team: id[e.team], stopNo: n[e.team] = (n[e.team] || 0) + 1, col: e.col }));
+  for (const k of known) if (ctl.engine.teams[k.team] && k.stopNo <= ctl.engine.teams[k.team].stops) ctl.apply({ type: 'column', v: k });
+  const log = ctl.engine.stopLog(1); for (const l of log) ctl.apply({ type: 'column', v: { team: l.team, stopNo: l.stopNo, col: null } });
+  dirty = true;
+}
 function startDemo(speed, upto) {
+  if (isEndurance()) return startEndDemo(speed, upto);
   const ps = ranking.data.pilots, me = driverKey(cfg.myName);
   const j = Math.max(0, ps.findIndex(p => p.key === me));
   const pick = ps.slice(Math.max(0, j - 18), j + 12).map(p => ({ name: p.piloto, lvl: p.lvl - ps[0].lvl }));
@@ -166,7 +197,8 @@ function startReplay(file, speed) {
   const msgs = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean)
     .map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean)
     .map(([ts, m]) => [ts / 1000, m]);
-  playMessages(msgs, speed, 'replay');
+  if (msgs.length) playMessages(msgs, speed, 'replay', 0, 0);
+  if (ctl && ctl.endurance) replayManual = ((cfg.endManual || {})[path.basename(file)] || []).slice();
 }
 
 // ---------- formato ----------
@@ -180,9 +212,9 @@ function toast(x, ms) { const el = $('#toast'); el.textContent = x; el.classList
 function applyStatic() {
   const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
   set('#navCircuit', t('nav_circuit')); set('#navEvent', t('nav_event')); set('#navRanking', t('nav_ranking'));
-  set('#navDemo', t('nav_demo')); set('#btnWeb', t('nav_web'));
+  set('#navDemo', t('nav_demo')); $('#btnWeb').title = t('nav_web'); set('#navBox', t('qr_nav'));
   $('#navSettings').title = t('nav_settings'); $('#navHelp').title = t('nav_help'); $('#btnFull').title = t('nav_full');
-  set('#kartsTitle', t('karts_title')); $('#kartsLegend').innerHTML = t('karts_legend');
+  set('#kartsTitle', t('karts_title')); $('#kartsTitle').title = t('karts_legend').replace(/<[^>]*>/g, '');
   set('#distTitle', t('where_finish')); set('#gsTitle', t('gold_silver')); set('#ptsTitle', t('event_points')); set('#myKartsTitle', t('your_karts'));
   set('#chaseTitle', t('chase_title')); set('#liveTitle', t('live_title')); set('#sessionsTitle', t('sessions_title')); set('#sessionsSub', t('click_fix'));
   set('#thPos', t('th_pos')); set('#thKart', t('th_kart')); set('#thDriver', t('th_driver'));
@@ -193,72 +225,133 @@ function applyStatic() {
 // ---------- pintar ----------
 function render() {
   if (!ctl) return;
+  paintStale();
   if (ctl.endurance) return renderEnd();
   const v = ctl.view();
   renderHeader(v); renderAlerts(v); renderKarts(v); renderFocus(v); renderChase(v); renderLive(v); renderSectors(v); renderSessions(v);
 }
+function paintStale() {
+  const x = staleSec(), el = $('#stale');
+  el.classList.toggle('hidden', x < 25); if (x >= 25) el.textContent = t('end_stale', { t: V.mmss(x) });
+}
 // ---------- modo resistencia ----------
+const wetMode = () => { const w = ctl.engine.manual.wet; return w.length ? w[w.length - 1].mode : 'auto'; };
+function endSnap() {
+  const now = mode === 'live' ? Date.now() : simNow || undefined, v = ctl.view(now), e = endNow(), c = circuit();
+  return V.snapshot(v, { now: now || 0, myTeams: e.myTeams, rivals: e.rivals, colNames: e.colNames, eqOn: e.eqOn, wetMode: wetMode(), status, circuit: mode === 'demo' ? t('demo_endur') : circuitName(),
+    title: v.cur ? [ctl.apex.titles.title1, v.cur.label || t({ practice: 'end_kind_practice', qualy: 'end_kind_qualy', race: 'end_kind_race' }[v.cur.kind])].filter(Boolean).join(' · ') : '' });
+}
 function renderEnd() {
-  const v = ctl.view(mode === 'live' ? Date.now() : (lastMsgAt || undefined));
-  $('#meName').textContent = String(cfg.myName).toUpperCase();
-  const e = cfgEnd();
-  $('#meRank').textContent = e.myTeams && e.myTeams.length ? t('end_my_teams', { list: e.myTeams.join(', ') }) : t('end_no_teams');
-  const c = circuit();
-  $('#circuitName').textContent = [c.name, ctl.apex.titles.title1, ctl.apex.titles.title2].filter(Boolean).join(' · ');
-  $('#sessTitle').textContent = v.cur ? t({ practice: 'end_kind_practice', qualy: 'end_kind_qualy', race: 'end_kind_race' }[v.cur.kind] || 'end_kind_race') + (v.cur.label ? ' · ' + v.cur.label : '') : (mode === 'live' ? t('waiting_session') : t('choose_circuit'));
-  const chip = $('#statusChip');
-  const map = { connected: [t('st_live'), 'live'], connecting: [t('st_connecting'), 'wait'], resolving: [t('st_connecting'), 'wait'], reconnecting: [t('st_reconnecting'), 'wait'], demo: [t('st_demo'), 'demo'], replay: [t('st_replay'), 'demo'], 'demo-end': [t('st_demo_end'), 'demo'] };
-  const [txt, cls] = map[status] || [t('st_offline'), ''];
-  chip.textContent = txt; chip.className = 'chip ' + cls;
+  while (replayManual.length) { const m = replayManual[0], tm = m.v && m.v.team != null && ctl.engine.teams[m.v.team]; if (m.type !== 'wet' && !(tm && tm.stops >= m.v.stopNo)) break; ctl.applyManual([replayManual.shift()]); }
+  const S = endSnap(), e = endNow();
+  $('#meName').textContent = prettyName(cfg.myName);
+  V.patch($('#meRank'), e.myTeams && e.myTeams.length ? t('end_my_teams', { list: esc(e.myTeams.join(', ')) }) : t('end_no_teams'));
+  $('#circuitName').textContent = S.circuit;
+  $('#sessTitle').textContent = S.title || (mode === 'live' ? t('waiting_session') : t('choose_circuit'));
+  const chip = $('#statusChip'), map = { connected: [t('st_live'), 'live'], connecting: [t('st_connecting'), 'wait'], resolving: [t('st_connecting'), 'wait'], reconnecting: [t('st_reconnecting'), 'wait'], demo: [t('st_demo'), 'demo'], replay: [t('st_replay'), 'demo'], 'demo-end': [t('st_demo_end'), 'demo'], 'replay-end': [t('st_replay_end'), 'demo'] };
+  const [txt, cls] = map[status] || [t('st_offline'), '']; chip.textContent = txt; chip.className = 'chip ' + cls;
   $('#sessFlag').className = 'flag ' + ({ lg: 'green', ly: 'yellow', lr: 'red', lf: 'chequered' }[ctl.apex.light] || '');
-  const cd = ctl.apex.countdown;
-  if (cd && cd.ms != null) { const s = Math.round(Math.max(0, cd.ms - (mode === 'live' ? Date.now() - cd.at : 0)) / 1000); $('#sessClock').textContent = t('time_left', { m: Math.floor(s / 60), s: String(s % 60).padStart(2, '0') }); }
-  else $('#sessClock').textContent = '';
   $('#calibChip').classList.add('hidden');
-  $('#endBoxTitle').textContent = t('end_box_title'); $('#endBoxSub').textContent = e.nKarts ? t('end_box_sub', { k: e.nKarts, c: e.cols, r: e.rows }) : '';
-  $('#endPracticeTitle').textContent = t('end_practice_title');
-  $('#endMeTitle').textContent = t('end_me_title'); $('#endTeamsTitle').textContent = t('end_teams_title'); $('#endTeamsSub').textContent = t('end_teams_sub');
-  EUI.renderEndurance(v, { $, esc, sgn, n2, cfgEnd });
+  S.alerts = (ctl.alerts || []).filter(alertOn).slice(0, 8).map(a => ({ id: a.id, kind: a.kind, type: a.type, ts: a.ts, text: V.alertText(a, e.colNames) }));
+  endAlerts(S);
+  EUI.renderEndurance(S, { $, end: e });
+  if (boxSrv && boxSrv.running) boxSrv.push(S);
+  $('#navBox').classList.toggle('on', !!(boxSrv && boxSrv.count()));
+}
+const alertOn = a => cfg.endAl[EUI.groupOf(a.type)] !== false;
+function endAlerts(S) {
+  const el = $('#alerts'), list = S.alerts.filter(a => !dismissed.has(a.id) && (!S.now || S.now - a.ts < 15 * 60e3)).slice(0, 5);
+  el.classList.toggle('hidden', !list.length);
+  V.patch(el, list.map(a => `<div class="alert k-${esc(a.kind)}" data-id="${esc(a.id)}" data-key="${esc(a.id)}"><span>${esc(a.text)}</span><span class="x">✕</span></div>`).join(''));
+  const fresh = S.alerts.filter(a => !notified.has(a.id)); fresh.forEach(a => notified.add(a.id));
+  const now = fresh.filter(a => !S.now || S.now - a.ts < 20000 * (mode === 'live' ? 1 : 60));
+  if (!now.length) return;
+  if (cfg.endSound) beep(now.find(a => a.kind === 'good') ? 'good' : now[0].kind);
+  if (cfg.notify && mode === 'live') ipcRenderer.invoke('notify', 'SRK Live', now[0].text);
+}
+// Avisos con sonido: dos notas que suben = bueno, que bajan = malo, repetida = atención
+function beep(kind) {
+  try {
+    audio = audio || new AudioContext(); if (audio.state === 'suspended') audio.resume();
+    let at = audio.currentTime + 0.02;
+    for (const f of { good: [660, 880], bad: [440, 330], warn: [740, 740] }[kind] || [587]) {
+      const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.28, at + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.2);
+      o.connect(g).connect(audio.destination); o.start(at); o.stop(at + 0.22); at += 0.2;
+    }
+  } catch (e) {}
+}
+// Un dato puesto a mano, desde aquí o desde un móvil: se aplica y se guarda con la grabación de hoy
+function endApply(m) {
+  if (!ctl || !ctl.endurance) return null;
+  if (m.type === 'wet' && mode !== 'live') m.v.ts = simNow || Date.now();
+  const r = ctl.apply(m); if (!r) return null;
+  if (mode === 'live' && recFile) {
+    cfg.endManual = cfg.endManual || {}; const f = path.basename(recFile);
+    cfg.endManual[f] = (cfg.endManual[f] || []).filter(x => !(x.type === r.type && r.type !== 'wet' && x.v.team === r.v.team && x.v.stopNo === r.v.stopNo)).concat([{ type: r.type, v: r.v }]);
+    const ks = Object.keys(cfg.endManual).sort(); while (ks.length > 12) delete cfg.endManual[ks.shift()];
+    saveCfg();
+  }
+  dirty = true; return r;
 }
 document.addEventListener('click', ev => {
-  if (ev.target.closest('#endSetupBtn')) return MODALS.event();
+  const hit = q => ev.target.closest(q);
+  if (hit('#endSetupBtn')) return MODALS.event();
+  if (!ctl || !ctl.endurance) return;
+  const e = endNow(), keep = () => { if (e === cfg.end) saveCfg(); dirty = true; render(); };
+  let b;
+  if ((b = hit('#endGrid [data-eq]'))) { e.eqOn = b.dataset.eq === '1'; return keep(); }
+  if ((b = hit('#endGrid [data-only]'))) { e.onlyMarked = b.dataset.only === '1'; return keep(); }
+  if ((b = hit('#endGrid [data-tab]'))) { e.tab = b.dataset.tab; $('#endPane').scrollTop = 0; return keep(); }
+  if ((b = hit('#endGrid [data-fc]'))) { e.fcTeam = b.dataset.fc; return keep(); }
+  if (hit('#endWet')) { endApply({ type: 'wet', v: { mode: { auto: 'wet', wet: 'dry', dry: 'auto' }[wetMode()] } }); return render(); }
+  // de qué columna ha salido un equipo (tocar otra vez la misma lo borra)
+  if ((b = hit('#endGrid [data-col]'))) { const [team, n] = b.dataset.k.split('|'), l = ctl.engine.stopLog(40).find(x => x.team === team && x.stopNo === +n), j = +b.dataset.col; endApply({ type: 'column', v: { team, stopNo: +n, col: l && l.col === j ? null : j } }); return render(); }
+  if ((b = hit('#endGrid [data-kart]'))) {
+    const [team, n] = b.dataset.kart.split('|'), l = ctl.engine.stopLog(40).find(x => x.team === team && x.stopNo === +n);
+    return openModal(EUI.kartForm(l && l.printed, team, esc), m => {
+      const i = m.querySelector('#iK'), go = v => { endApply({ type: 'kart', v: { team, stopNo: +n, printed: v } }); closeModal(); render(); };
+      m.querySelector('#iSave').onclick = () => go(i.value.trim()); m.querySelector('#iDel').onclick = () => go(''); i.onkeydown = k => { if (k.key === 'Enter') go(i.value.trim()); }; i.focus();
+    });
+  }
   // marcar un equipo como tuyo o rival desde la tabla
-  const eqb = ev.target.closest('[data-eq]');
-  if (eqb && ctl && ctl.endurance) { cfgEnd().eqOn = eqb.dataset.eq === '1'; saveCfg(); dirty = true; return; }
-  const on = ev.target.closest('[data-only]');
-  if (on && ctl && ctl.endurance) { cfgEnd().onlyMarked = on.dataset.only === '1'; saveCfg(); dirty = true; return; }
-  const mk = ev.target.closest('[data-mark]');
-  if (mk && ctl && ctl.endurance) {
-    const e = cfgEnd(), id = mk.dataset.t, key = mk.dataset.mark === 'mine' ? 'myTeams' : 'rivals', other = key === 'myTeams' ? 'rivals' : 'myTeams';
+  if ((b = hit('[data-mark]'))) {
+    const id = b.dataset.t, key = b.dataset.mark === 'mine' ? 'myTeams' : 'rivals', other = key === 'myTeams' ? 'rivals' : 'myTeams';
     e[key] = (e[key] || []).map(String); e[other] = (e[other] || []).map(String).filter(x => x !== id);
     e[key] = e[key].includes(id) ? e[key].filter(x => x !== id) : e[key].concat([id]);
-    saveCfg(); ctl.setTeams(e.myTeams, e.rivals); dirty = true; return;
+    ctl.setTeams(e.myTeams, e.rivals); keep();
   }
-  const b = ev.target.closest('[data-id-team]'); if (!b || !ctl || !ctl.endurance) return;
-  const tm = ctl.engine.teams[b.dataset.idTeam]; if (!tm) return;
-  openModal(EUI.identifyForm(tm, cfgEnd().cols || 3, esc) + `<div class="btns"><button class="btn primary" id="iSave">${t('save')}</button></div>`, m => {
-    m.querySelector('#iSave').onclick = () => {
-      const add = ctl.identify(tm.id, m.querySelector('#iK').value.trim(), m.querySelector('#iC').value);
-      if (recFile && add.length) { cfg.endManual = cfg.endManual || {}; const f = path.basename(recFile); cfg.endManual[f] = (cfg.endManual[f] || []).concat(add); saveCfg(); }
-      closeModal(); dirty = true; toast(t('saved'));
-    };
-  });
 });
+
+// ---------- el box en el móvil ----------
+function boxServer() {
+  if (boxSrv) return boxSrv;
+  const dir = path.join(P.appDir, 'src');
+  boxSrv = new BoxServer({ WebSocket: require('../core/apexClient').WebSocket, coreDir: path.join(dir, 'core'), boxDir: path.join(dir, 'box'), uiDir: path.join(dir, 'ui'), fontDir: asset('fonts'), icon: asset('icon.png'), keys: cfg.boxKeys, lang: () => cfg.lang, look: () => cfg.look, t, onAction: m => { const r = endApply(m); if (r) setTimeout(render, 30); return r; } });
+  boxSrv.on('clients', () => { dirty = true; paintBox(); });
+  return boxSrv;
+}
+async function boxStart() { const b = boxServer(); await b.start(); cfg.boxKeys = b.keys; cfg.boxOn = true; saveCfg(); dirty = true; }
+function paintBox() {
+  const el = $('#qrStat'); if (!el || !boxSrv) return; const n = boxSrv.count();
+  el.textContent = n === 0 ? t('qr_conn0') : n === 1 ? t('qr_conn1') : t('qr_conn', { n }); el.className = 'qstat' + (n ? ' on' : '');
+}
+const qrSvg = txt => { const q = qrcode(0, 'M'); q.addData(txt); q.make(); const n = q.getModuleCount(); let d = ''; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`; return `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" role="img" aria-label="QR"><path fill="#000" d="${d}"/></svg>`; };
 function renderHeader(v) {
-  $('#meName').textContent = String(cfg.myName).toUpperCase();
+  $('#meName').textContent = prettyName(cfg.myName);
   const rk = v.rk;
-  $('#meRank').innerHTML = rk
+  V.patch($('#meRank'), rk
     ? `${t('you_are_top', { n: rk.puesto })} <span class="pill">${t('of_total', { n: rk.total })}</span><br>` +
       (rk.prev ? t('next_up', { name: esc(rk.prev.name), pos: rk.prev.puesto, pct: n2(rk.prev.gap, 3), s: n2(rk.prev.gap * 0.6, 3) }) : t('you_are_first'))
-    : t('not_ranked');
+    : t('not_ranked'));
   const c = circuit(), cur = ctl.model.sessions[ctl.current];
-  $('#circuitName').textContent = [c.name, cur && cur.titles && cur.titles.title1, cur && cur.titles && cur.titles.title2].filter(Boolean).join(' · ');
+  $('#circuitName').textContent = [circuitName(), cur && cur.titles && cur.titles.title1, cur && cur.titles && cur.titles.title2].filter(Boolean).join(' · ');
   $('#sessTitle').textContent = cur ? cur.label : (mode === 'live' ? t('waiting_session') : t('choose_circuit'));
   const chip = $('#statusChip');
   const map = {
     connected: [t('st_live'), 'live'], connecting: [t('st_connecting'), 'wait'], resolving: [t('st_connecting'), 'wait'],
     reconnecting: [t('st_reconnecting'), 'wait'], error: [t('st_offline'), ''], idle: [t('st_offline'), ''],
-    demo: [t('st_demo'), 'demo'], replay: [t('st_replay'), 'demo'], 'demo-end': [t('st_demo_end'), 'demo'],
+    demo: [t('st_demo'), 'demo'], replay: [t('st_replay'), 'demo'], 'demo-end': [t('st_demo_end'), 'demo'], 'replay-end': [t('st_replay_end'), 'demo'],
   };
   let [txt, cls] = map[status] || [status, ''];
   if (status === 'connected' && ctl.apex.mode === 'n') { txt = t('st_no_session'); cls = 'wait'; }
@@ -279,9 +372,9 @@ function renderHeader(v) {
 function renderAlerts(v) {
   const el = $('#alerts');
   const list = (v.alerts || []).filter(a => !dismissed.has(a.id)).slice(0, 6);
-  if (!list.length) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+  if (!list.length) { el.classList.add('hidden'); V.patch(el, ''); return; }
   el.classList.remove('hidden');
-  el.innerHTML = list.map(a => `<div class="alert k-${esc(a.kind)}" data-id="${esc(a.id)}"><span>${esc(a.text)}</span><span class="x">✕</span></div>`).join('');
+  V.patch(el, list.map(a => `<div class="alert k-${esc(a.kind)}" data-id="${esc(a.id)}" data-key="${esc(a.id)}"><span>${esc(a.text)}</span><span class="x">✕</span></div>`).join(''));
   if (cfg.notify && mode === 'live') for (const a of list) {
     if (notified.has(a.id) || Date.now() - a.ts > 20000) { notified.add(a.id); continue; }
     notified.add(a.id);
@@ -289,7 +382,7 @@ function renderAlerts(v) {
   }
 }
 $('#kartSummary').addEventListener('click', e => {
-  const c = e.target.closest('.chip'); if (!c) return;
+  const c = e.target.closest('.kc'); if (!c) return;
   const row = [...$('#kartList').querySelectorAll('.krow')].find(r => r.dataset.kart === c.dataset.kart);
   if (!row) return;
   row.scrollIntoView({ block: 'center' });
@@ -304,36 +397,32 @@ function trendTxt(k) { return k.nSes > 1 && k.trend >= 0.15 ? ` · <span class="
 function renderKarts(v) {
   const ks = v.fit.karts, el = $('#kartList');
   const myK = new Set([...v.myKartsSeen.map(x => String(x.kart)), ...v.myKartsKnown.map(x => String(x.kart))]);
-  if (!ks.length) { el.innerHTML = `<div class="empty">${t('karts_empty')}</div>`; $('#kartsSub').textContent = t('karts_none'); $('#kartAdvice').classList.add('hidden'); $('#kartSummary').classList.add('hidden'); return; }
+  if (!ks.length) { V.patch(el, `<div class="empty">${t('karts_empty')}</div>`); $('#kartsSub').textContent = t('karts_none'); $('#kartAdvice').classList.add('hidden'); $('#kartSummary').classList.add('hidden'); return; }
   const sc = v.fit.sc || 1, R = 0.8 * sc;
   const nA = ks.filter(k => k.label === 'avion').length, nP = ks.filter(k => k.label === 'pote').length;
   const solid = ks.reduce((a, k) => a + k.solidez, 0) / ks.length;
   $('#kartsSub').innerHTML = t('karts_sub', { n: ks.length, a: nA, p: nP, s: Math.round(solid * 100) }) + (v.fit.wetNow ? ' · <b>' + t('karts_wet_now') + '</b>' : '');
   // Resumen arriba: aviones del más rápido al menos rápido, potes del más lento al menos lento
-  const chip = (k, cls) => `<button class="chip ${cls} ${myK.has(String(k.kart)) ? 'mine' : ''}" data-kart="${esc(k.kart)}" title="${esc(t('sum_jump', { k: k.kart }))}">${esc(k.kart)}</button>`;
+  const chip = (k, cls) => `<button class="kc ${myK.has(String(k.kart)) ? 'mine' : ''}" data-kart="${esc(k.kart)}" title="${esc(t('sum_jump', { k: k.kart }))}">${esc(k.kart)}</button>`;
   const fast = ks.filter(k => k.label === 'avion').sort((a, b) => a.eff - b.eff);
   const slow = ks.filter(k => k.label === 'pote').sort((a, b) => b.eff - a.eff);
   const none = `<span class="none">${t('sum_none')}</span>`;
   const sumEl = $('#kartSummary');
   sumEl.classList.remove('hidden');
-  sumEl.innerHTML = `<div class="lab avion">${t('sum_fast')}</div><div class="chips">${fast.length ? fast.map(k => chip(k, 'avion')).join('') : none}</div>
-    <div class="lab pote">${t('sum_slow')}</div><div class="chips">${slow.length ? slow.map(k => chip(k, 'pote')).join('') : none}</div>`;
+  V.patch(sumEl, `<div class="avion"><div class="lab">${t('sum_fast')}</div><div class="chips">${fast.length ? fast.map(k => chip(k)).join('') : none}</div></div><div class="pote"><div class="lab">${t('sum_slow')}</div><div class="chips">${slow.length ? slow.map(k => chip(k)).join('') : none}</div></div>`);
   // Lista completa con scroll libre (se conserva la posición entre refrescos)
-  const scroll = el.scrollTop;
-  el.innerHTML = ks.map(k => {
+  V.patch(el, ks.map(k => {
     const x = Math.max(-R, Math.min(R, k.eff)) / R * 50;
     const lo = Math.max(-R, k.eff - 1.64 * k.sd) / R * 50, hi = Math.min(R, k.eff + 1.64 * k.sd) / R * 50;
     const cls = k.label === 'avion' ? 'fast' : k.label === 'pote' ? 'slow' : 'neutral';
     const left = x < 0 ? 50 + x : 50, width = Math.abs(x);
-    const tag = k.label === 'avion' ? `<div class="ktag avion">${t('tag_fast')}</div>` : k.label === 'pote' ? `<div class="ktag pote">${t('tag_slow')}</div>` : '<div class="ktag none">—</div>';
-    return `<div class="krow ${myK.has(String(k.kart)) ? 'mine' : ''}" data-kart="${esc(k.kart)}" title="${esc(k.drivers.join(', '))}">
+    const tag = k.label === 'avion' ? `<div class="ktag avion">${t('tag_fast')}</div>` : k.label === 'pote' ? `<div class="ktag pote">${t('tag_slow')}</div>` : '<div class="ktag none"></div>';
+    return `<div class="krow ${myK.has(String(k.kart)) ? 'mine' : ''}" data-key="k${esc(k.kart)}" data-kart="${esc(k.kart)}" title="${esc(k.drivers.join(', '))}">
       <div class="knum">${esc(k.kart)}</div>
-      <div><div class="kbar"><div class="axis"></div><div class="ci" style="left:${50 + lo}%;width:${Math.max(0.5, hi - lo)}%"></div><div class="bar ${cls}" style="left:${left}%;width:${Math.max(0.6, width)}%"></div></div>
-      <div class="solid"><i style="width:${Math.round(k.solidez * 100)}%"></i></div></div>
+      <div><div class="kbar"><div class="axis"></div><div class="ci" style="left:${50 + lo}%;width:${Math.max(0.5, hi - lo)}%"></div><div class="bar ${cls}" style="left:${left}%;width:${Math.max(0.6, width)}%"></div></div></div>
       <div class="kval">${k.nSes ? sgn(k.eff, 2) + ' s' : '—'}<small>${k.nSes ? `${k.nSes} ${t('karts_ses')} · ${k.nLaps} ${t('karts_laps')}` : t('kart_no_data_s')}${trendTxt(k)}</small></div>
       ${tag}</div>`;
-  }).join('');
-  el.scrollTop = scroll;
+  }).join(''));
   const ad = v.advice, adEl = $('#kartAdvice');
   if (ad && ad.best.length) {
     adEl.classList.remove('hidden');
@@ -353,14 +442,14 @@ function renderFocus(v) {
     $('#expPos').textContent = 'P' + f.last.pos;
     const kk = v.fit.kartMap[String(f.last.kart)];
     $('#expKart').innerHTML = t('of_n_kart', { n: f.last.of, k: esc(f.last.kart), eff: kk ? '(' + sgn(kk.eff, 2) + ' s)' : '' }) + '<br>' + t('best_lap', { t: lapStr(f.last.best) });
-    $('#win5').innerHTML = mySessionRows(v);
-    $('#dist').innerHTML = ''; $('#focusNote').textContent = t('next_session_hint');
+    V.patch($('#win5'), mySessionRows(v));
+    V.patch($('#dist'), ''); $('#focusNote').textContent = t('next_session_hint');
   } else if (!tg || !f.mine) {
     $('#expLabel').textContent = t('exp_pos');
-    $('#expPos').innerHTML = '<span style="color:#3a404d">P–</span>';
+    $('#expPos').innerHTML = '<span class="off">P–</span>';
     distWrap.style.display = 'none';
     $('#expKart').innerHTML = ctl.current ? t('waiting_you', { name: esc(cfg.myName) }) : (mode === 'live' ? t('waiting_start') : t('connect_or_demo'));
-    $('#win5').innerHTML = ''; $('#dist').innerHTML = ''; $('#focusNote').textContent = '';
+    V.patch($('#win5'), ''); V.patch($('#dist'), ''); $('#focusNote').textContent = '';
   } else {
     $('#expLabel').textContent = t('exp_pos');
     distWrap.style.display = '';
@@ -370,13 +459,13 @@ function renderFocus(v) {
     const note = kk ? `(${sgn(kk.eff, 2)} s · ${kk.label === 'avion' ? t('tag_fast') : kk.label === 'pote' ? t('tag_slow') : t('normal')})` : t('kart_none_yet');
     $('#expKart').innerHTML = (k != null ? t('kart_is', { k: esc(k), note }) : t('kart_to_draw')) +
       '<br>' + t('podium_win', { p: Math.round(top3 * 100), w: Math.round(pr[0] * 100) });
-    $('#win5').innerHTML = f.win.map(w => {
+    V.patch($('#win5'), f.win.map(w => {
       const me = w.key === v.meKey, d = me ? 0 : w.delta;
       const cls = me ? 'zero' : d < 0 ? 'neg' : 'pos';
       return `<div class="wrow ${me ? 'me' : ''}"><div class="wpos">P${w.ord}</div><div class="wname">${esc(prettyName(w.name))}</div><div class="wkart">${w.kart != null ? esc(w.kart) : '?'}</div><div class="wdelta ${cls}">${me ? t('you_word') : sgn(d)}</div></div>`;
-    }).join('');
+    }).join(''));
     const mx = Math.max(...pr);
-    $('#dist').innerHTML = pr.map((q, i) => `<div class="b ${i + 1 === f.expPos ? 'exp' : (i < 3 ? 'top' : '')}">${q >= 0.04 ? `<em>${Math.round(q * 100)}%</em>` : ''}<i style="height:${Math.max(1, q / mx * 82)}%"></i><span>${i + 1}</span></div>`).join('');
+    V.patch($('#dist'), pr.map((q, i) => `<div class="b ${i + 1 === f.expPos ? 'exp' : (i < 3 ? 'top' : '')}">${q >= 0.04 ? `<em>${Math.round(q * 100)}%</em>` : ''}<i style="height:${Math.max(1, q / mx * 82)}%"></i><span>${i + 1}</span></div>`).join(''));
     $('#focusNote').textContent = (tg.note ? tg.note + ' ' : '') + t('gap_note');
   }
   // Gold / Silver
@@ -427,8 +516,8 @@ function renderChase(v) {
       <div class="lp">${late ? t('not_in_time') : t('in_laps', { n: c.laps.toFixed(1) })}</div></div>`;
   };
   let html = '';
-  if (ch.catching.length) html += `<div class="sh" style="font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)">${t('you_catch')}</div>` + ch.catching.slice(0, 4).map(c => row(c, true)).join('');
-  if (ch.threat.length) html += `<div class="sh" style="font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-top:.4rem">${t('catches_you')}</div>` + ch.threat.slice(0, 4).map(c => row(c, false)).join('');
+  if (ch.catching.length) html += `<div class="sh">${t('you_catch')}</div>` + ch.catching.slice(0, 4).map(c => row(c, true)).join('');
+  if (ch.threat.length) html += `<div class="sh">${t('catches_you')}</div>` + ch.threat.slice(0, 4).map(c => row(c, false)).join('');
   el.innerHTML = html;
 }
 function renderSectors(v) {
@@ -444,20 +533,20 @@ function renderSectors(v) {
 }
 function renderLive(v) {
   const cur = ctl.model.sessions[ctl.current], tb = $('#liveTable tbody');
-  if (!cur) { tb.innerHTML = ''; $('#liveSub').textContent = ''; return; }
+  if (!cur) { V.patch(tb, ''); $('#liveSub').textContent = ''; return; }
   const km = v.fit.kartMap;
   const bestAll = Math.min(...cur.results.map(r => r.best || 999));
   $('#liveSub').textContent = t('n_drivers', { n: cur.results.length });
-  tb.innerHTML = cur.results.slice(0, 24).map(r => {
+  V.patch(tb, cur.results.slice(0, 60).map(r => {
     const k = km[String(r.kart)];
     return `<tr class="${r.key === v.meKey ? 'isme' : ''}"><td>${r.rank || ''}</td><td><span class="kb ${k ? k.label : ''}">${esc(r.kart)}</span></td><td class="nm">${esc(prettyName(r.name))}</td><td>${lapStr(r.last)}</td><td class="${r.best === bestAll ? 'best' : ''}">${lapStr(r.best)}</td><td>${r.laps || ''}</td></tr>`;
-  }).join('');
+  }).join(''));
 }
 function renderSessions(v) {
-  $('#sessList').innerHTML = v.sessions.slice().reverse().map(s => {
+  V.patch($('#sessList'), v.sessions.slice().reverse().map(s => {
     const me = s.results && s.results.find(r => r.key === v.meKey);
     return `<div class="srow ${s.key === v.current ? 'cur' : ''} ${s.excluded ? 'ex' : ''}" data-key="${esc(s.key)}"><span>${esc(s.label)} <span class="muted">${esc(s.title || '')}</span></span><span class="${me ? 'mine' : 'muted'}">${me ? 'P' + (s.results.indexOf(me) + 1) + ' · kart ' + esc(me.kart) : '—'}</span><span class="muted">${s.wet ? t('wet') : ''}${s.excluded ? t('excluded') : ''}${s.laps.length} ${t('karts_laps')}</span></div>`;
-  }).join('') || `<div class="empty" style="font-size:.85rem">${t('sessions_empty')}</div>`;
+  }).join('') || `<div class="empty small">${t('sessions_empty')}</div>`);
 }
 
 // ---------- ventanas de ajustes ----------
@@ -493,51 +582,71 @@ const MODALS = {
       b.querySelector('#addC').onclick = () => editCircuit(null);
     });
   },
-  event() {
+  event(draft) {
     const fopts = FORMATS.map(f => `<option value="${f.id}" ${f.id === cfg.format ? 'selected' : ''} ${f.available ? '' : 'disabled'}>${esc(f.name)}${f.available ? '' : ' (' + t('format_na') + ')'}</option>`).join('');
-    const f = FORMATS.find(x => x.id === cfg.format) || FORMATS[0];
+    const f = FORMATS.find(x => x.id === cfg.format) || FORMATS[0], E = isEndurance(), end = Object.assign({}, cfgEnd(), draft && draft.nKarts !== undefined ? draft : {});
     openModal(`<h3>${t('nav_event')}</h3>
+      ${E ? EUI.toolsHtml(cfg.endPresets || [], esc) : ''}
       <div class="form">
         <label>${t('format')}</label><select id="fFmt">${fopts}</select>
-        <label></label><div class="help">${esc(f.desc || '')}</div>
-        <label>${t('your_name')}</label><div style="display:flex;gap:.5rem"><input id="fName" value="${esc(cfg.myName)}"><button class="btn" id="pickMe">${t('pick_from_grid')}</button></div>
-        ${isEndurance() ? EUI.enduranceForm(cfgEnd(), esc) : `<label>${t('kart_q')}</label><input id="kQ" placeholder="${t('if_known')}" value="${esc(cfg.myKarts.Q || '')}">
+        ${E ? '' : `<label></label><div class="help">${esc(f.desc || '')}</div>`}
+        <label>${t('your_name')}</label><div class="two"><input id="fName" value="${esc(cfg.myName)}">${E ? '' : `<button class="btn" id="pickMe" style="white-space:nowrap">${t('pick_from_grid')}</button>`}</div>
+        ${E ? EUI.enduranceForm(end, esc) : `<label>${t('kart_q')}</label><input id="kQ" placeholder="${t('if_known')}" value="${esc(cfg.myKarts.Q || '')}">
         <label>${t('stage_f1')}</label><input id="kF1" placeholder="${t('optional')}" value="${esc(cfg.myKarts.F1 || '')}">
         <label>${t('stage_f2')}</label><input id="kF2" placeholder="${t('optional')}" value="${esc(cfg.myKarts.F2 || '')}">`}
       </div>
       <div class="btns"><button class="btn primary" id="saveEv">${t('save')}</button></div>
       <h4>${t('after_event')}</h4>
-      <p class="help">${t('close_event_help')}</p>
-      <div class="form"><label>${t('event_name')}</label><input id="evName" value="${esc(circuit().name + ' ' + today())}"></div>
-      <div class="btns"><button class="btn primary" id="closeEv">${t('close_event')}</button><button class="btn" id="expEv">${t('export_csv')}</button><button class="btn" id="expRep">${t('export_report')}</button><button class="btn ghost" id="openRec">${t('data_folder')}</button></div>`, b => {
+      ${E ? '' : `<p class="help">${t('close_event_help')}</p>
+      <div class="form"><label>${t('event_name')}</label><input id="evName" value="${esc(circuit().name + ' ' + today())}"></div>`}
+      <div class="btns">${E ? '' : `<button class="btn primary" id="closeEv">${t('close_event')}</button>`}<button class="btn" id="expRep">${t('export_report')}</button><button class="btn" id="expEv">${t('export_csv')}</button><button class="btn ghost" id="openRec">${t('data_folder')}</button></div>`, b => {
+      if (E) EUI.wireTools(b, { presets: () => cfg.endPresets || [], savePresets: l => { cfg.endPresets = l; saveCfg(); }, reopen: d => { const y = $('.modal-box').scrollTop; MODALS.event(d); $('.modal-box').scrollTop = y; } }, esc);
       b.querySelector('#fFmt').onchange = () => {
         // cambiar entre sprint y resistencia cambia el formulario: se guarda el formato y se vuelve a abrir
         cfg.format = b.querySelector('#fFmt').value; const c = circuit(); c.format = cfg.format; saveCfg();
-        if (mode === 'live') connectLive(); else newController();
+        if (mode === 'live') connectLive(); else { stopAll(); mode = 'idle'; demoEnd = null; newController(); }
         MODALS.event();
       };
       b.querySelector('#saveEv').onclick = () => {
         const was = cfg.format;
         cfg.format = b.querySelector('#fFmt').value;
         cfg.myName = b.querySelector('#fName').value.trim() || cfg.myName;
-        if (isEndurance()) {
-          cfg.end = Object.assign(cfgEnd(), EUI.readEnduranceForm(b));
-          const c = circuit(); c.format = cfg.format; saveCfg();
-          if (ctl && ctl.endurance && was === cfg.format) { ctl.setTeams(cfg.end.myTeams, cfg.end.rivals); ctl.setConfig(EUI.engineOpts(cfg.end)); }
-          else if (mode === 'live') connectLive(); else newController();
+        const c = circuit(); c.format = cfg.format;
+        if (E) {
+          Object.assign(cfgEnd(), EUI.readEnduranceForm(b)); saveCfg();
+          if (mode !== 'demo') { if (ctl && ctl.endurance && was === cfg.format) { ctl.setTeams(cfg.end.myTeams, cfg.end.rivals); ctl.setConfig(EUI.engineOpts(cfg.end)); } else if (mode === 'live') connectLive(); else newController(); }
           closeModal(); dirty = true; toast(t('saved')); return;
         }
         cfg.myKarts = { Q: b.querySelector('#kQ').value.trim(), F1: b.querySelector('#kF1').value.trim(), F2: b.querySelector('#kF2').value.trim() };
-        const c = circuit(); c.format = cfg.format; saveCfg();
+        saveCfg();
         if (ctl && !ctl.endurance && was === cfg.format) { ctl.cfg.myKarts = cfg.myKarts; ctl.cfg.format = cfg.format; ctl.setMe(cfg.myName); }
         else if (mode === 'live') connectLive(); else newController();
         closeModal(); dirty = true; toast(t('saved'));
       };
-      b.querySelector('#pickMe').onclick = () => pickDriver(name => { b.querySelector('#fName').value = name; });
-      b.querySelector('#closeEv').onclick = () => closeEvent(b.querySelector('#evName').value.trim());
-      b.querySelector('#expEv').onclick = exportCSV;
-      b.querySelector('#expRep').onclick = exportReport;
-      b.querySelector('#openRec').onclick = () => ipcRenderer.invoke('open-path', DATA);
+      const on = (id, fn) => { const el = b.querySelector(id); if (el) el.onclick = fn; };
+      on('#pickMe', () => pickDriver(name => { b.querySelector('#fName').value = name; }));
+      on('#closeEv', () => closeEvent(b.querySelector('#evName').value.trim()));
+      on('#expEv', exportCSV); on('#expRep', exportReport); on('#openRec', () => ipcRenderer.invoke('open-path', DATA));
+    });
+  },
+  box() {
+    if (!isEndurance()) return toast(t('qr_only_end'), 6000);
+    const b = boxServer(), ips = addresses(), sel = ips.find(x => x.address === cfg.boxIp) || ips[0];
+    if (!b.running) {
+      return openModal(`<h3>${t('qr_title')}</h3><p class="help">${t('qr_help')}</p><p class="help">${t('qr_fw')}</p><div class="btns"><button class="btn primary" id="qOn">${t('qr_on')}</button></div>`, m => {
+        m.querySelector('#qOn').onclick = async () => { try { await boxStart(); MODALS.box(); } catch (e) { toast(t('qr_err', { e: e.message }), 8000); } };
+      });
+    }
+    const card = (role, a, c) => `<div class="qr"><div class="img">${qrSvg(b.url(role, sel.address))}</div><b>${t(a)}</b><div class="help">${t(c)}</div><div class="u">${esc(b.url(role, sel.address))}</div></div>`;
+    openModal(`<h3>${t('qr_title')}</h3><p class="help">${t(sel ? 'qr_help' : 'qr_none')}</p>
+      ${sel ? `<div class="qrs">${card('edit', 'qr_edit', 'qr_edit_s')}${card('view', 'qr_view', 'qr_view_s')}</div>` : ''}
+      ${ips.length > 1 ? `<div class="form"><label>${t('qr_net')}</label><select id="qIp">${ips.map(x => `<option value="${esc(x.address)}" ${x === sel ? 'selected' : ''}>${esc(x.name)} · ${esc(x.address)}</option>`).join('')}</select></div>` : ''}
+      <div class="btns" style="align-items:center"><span class="qstat" id="qrStat"></span><span style="flex:1"></span><button class="btn ghost" id="qNew" title="${esc(t('qr_new_help'))}">${t('qr_new')}</button><button class="btn" id="qOff">${t('qr_off')}</button></div>
+      <p class="help" style="margin-top:1.1rem">${t('qr_fw')}</p>`, m => {
+      paintBox();
+      const ip = m.querySelector('#qIp'); if (ip) ip.onchange = () => { cfg.boxIp = ip.value; saveCfg(); MODALS.box(); };
+      m.querySelector('#qNew').onclick = () => { cfg.boxKeys = b.newKeys(); saveCfg(); MODALS.box(); toast(t('qr_new_help')); };
+      m.querySelector('#qOff').onclick = () => { b.stop(); cfg.boxOn = false; saveCfg(); dirty = true; closeModal(); };
     });
   },
   ranking() {
@@ -557,7 +666,7 @@ const MODALS = {
     let recs = [];
     try { recs = fs.readdirSync(dirs.rec).filter(f => f.endsWith('.jsonl')).sort().reverse(); } catch (e) {}
     openModal(`<h3>${t('demo_title')}</h3>
-      <p class="help">${t('demo_help')}</p>
+      <p class="help">${t(isEndurance() ? 'demo_endur_help' : 'demo_help')}</p>
       <div class="btns"><button class="btn primary" data-demo="40">${t('demo_fast')}</button><button class="btn" data-demo="10">${t('demo_10')}</button><button class="btn" data-demo="0">${t('demo_instant')}</button></div>
       <h4>${t('recordings')}</h4><p class="help">${t('rec_help')}</p>
       <div class="clist">${recs.map(f => `<div class="citem" style="grid-template-columns:1fr auto"><div class="t">${esc(f.replace('.jsonl', ''))}</div><div class="btns" style="margin:0"><button class="btn" data-rec="${esc(f)}" data-sp="20">▶ ×20</button><button class="btn" data-rec="${esc(f)}" data-sp="0">${t('demo_instant')}</button></div></div>`).join('') || `<div class="help">${t('no_recordings')}</div>`}</div>
@@ -577,11 +686,14 @@ const MODALS = {
         <label>${t('notifications')}</label><span class="switch"><input type="checkbox" id="sNotify" ${cfg.notify ? 'checked' : ''}></span>
         <label>${t('keep_awake')}</label><span class="switch"><input type="checkbox" id="sAwake" ${cfg.keepAwake ? 'checked' : ''}></span>
       </div>
+      <h4>${t('al_set_title')}</h4>
+      <div class="chks">${Object.keys(EUI.GROUPS).map(g => `<label><input type="checkbox" data-al="${g}" ${cfg.endAl[g] !== false ? 'checked' : ''}> ${t('al_g_' + g)}</label>`).join('')}<label><input type="checkbox" id="sSound" ${cfg.endSound ? 'checked' : ''}> ${t('al_sound')}</label></div>
+      <div class="btns" style="margin-top:.7rem"><button class="btn" id="sTry">${t('al_try')}</button></div>
       <h4>${t('updates')}</h4>
       <div class="updbox" id="updBox"><span class="help" id="updTxt">${t('version_label', { v: P.version, src: P.source === 'update' ? t('from_update') : '' })}</span>
         <div class="btns"><button class="btn" id="updCheck">${t('check_now')}</button><button class="btn primary hidden" id="updGo">${t('install_now')}</button><button class="btn primary hidden" id="updRestart">${t('restart')}</button></div>
         <div id="updSources" style="margin-top:.6rem"></div></div>
-      <div class="setrow" style="margin-top:.6rem"><label>${t('updates')}</label><span class="switch"><input type="checkbox" id="sAutoUp" ${cfg.autoUpdate ? 'checked' : ''}> <span class="help">${t('check_now')} (auto)</span></span></div>
+      <div class="chks" style="margin-top:.8rem"><label><input type="checkbox" id="sAutoUp" ${cfg.autoUpdate ? 'checked' : ''}> ${t('upd_auto')}</label></div>
       <div class="btns"><button class="btn ghost" id="openData">${t('data_folder')}</button></div>
       <div class="verline">SRK Live ${esc(P.version)} · Electron ${esc(P.electron)} · ${esc(P.platform)}</div>`, b => {
       b.querySelector('#sLang').onchange = e => {
@@ -592,6 +704,9 @@ const MODALS = {
       };
       b.querySelector('#sLook').onchange = e => { cfg.look = e.target.value; document.body.classList.toggle('sun', cfg.look === 'sun'); saveCfg(); };
       b.querySelector('#sAuto').onchange = e => { cfg.autoConnect = e.target.checked; saveCfg(); };
+      b.querySelectorAll('[data-al]').forEach(x => x.onchange = () => { cfg.endAl[x.dataset.al] = x.checked; saveCfg(); dirty = true; });
+      b.querySelector('#sSound').onchange = e => { cfg.endSound = e.target.checked; saveCfg(); };
+      b.querySelector('#sTry').onclick = () => beep('good');
       b.querySelector('#sNotify').onchange = e => { cfg.notify = e.target.checked; saveCfg(); };
       b.querySelector('#sAwake').onchange = e => { cfg.keepAwake = e.target.checked; saveCfg(); ipcRenderer.invoke('keep-awake', cfg.keepAwake && mode === 'live'); };
       b.querySelector('#sAutoUp').onchange = e => { cfg.autoUpdate = e.target.checked; saveCfg(); };
@@ -603,7 +718,7 @@ const MODALS = {
     });
   },
   help() {
-    openModal(`<h3>${t('help_title')}</h3><div class="help-body">${t('help_body')}</div>
+    openModal(`<h3>${t('help_title')}</h3><div class="help-body">${isEndurance() ? t('help_end') : ''}${t('help_body')}</div>
       <div class="btns"><button class="btn primary" id="hOk">${t('got_it')}</button></div>`, b => {
       b.querySelector('#hOk').onclick = () => { cfg.helpSeen = true; saveCfg(); closeModal(); };
     });
@@ -703,7 +818,7 @@ function exportCSV() {
 // Informe del evento en una página que se puede abrir, imprimir o mandar por WhatsApp
 // Resistencia: cada stint (equipo, piloto, inicio, fin, vueltas, ritmo) y las paradas, para compararlo con el oficial
 function exportEnduranceCSV() {
-  const E = ctl.engine, f0 = E.fit(), v = ctl.view(lastMsgAt || Date.now());
+  const E = ctl.engine, f0 = E.fit(), v = ctl.view(mode === 'live' ? Date.now() : simNow || Date.now());
   const iso = ts => ts ? new Date(ts).toISOString().replace('T', ' ').slice(0, 19) : '';
   const lines = ['dorsal;equipo;stint;inicio;fin;vueltas;mejor_vuelta;efecto_kart_s;pilotos'];
   for (const s of E.stints) {
@@ -712,15 +827,30 @@ function exportEnduranceCSV() {
     lines.push([s.team, tm ? tm.name : '', s.i, iso(s.start), iso(s.end), s.laps.length, best != null ? best.toFixed(3).replace('.', ',') : '', fs_ ? fs_.eff.toFixed(3).replace('.', ',') : '', [...new Set(s.laps.map(l => l.driver).filter(Boolean))].join(' / ')].join(';'));
   }
   lines.push('', 'dorsal;equipo;paradas;tiempos_parada_s');
-  for (const tm of Object.values(E.teams)) lines.push([tm.id, tm.name, Math.max(tm.stops, tm.stopsApex || 0), tm.pitTimes.map(x => Math.round(x / 1000)).join(' ')].join(';'));
+  for (const tm of Object.values(E.teams)) lines.push([tm.id, tm.name, E.stopsOf(tm), tm.pitTimes.map(x => Math.round(x / 1000)).join(' ')].join(';'));
   if (v && v.practice && v.practice.length) { lines.push('', 'kart_entrenos;efecto_s;margen_s'); for (const k of v.practice) lines.push([k.kart, k.eff.toFixed(3).replace('.', ','), k.sd.toFixed(3).replace('.', ',')].join(';')); }
   const f = path.join(dirs.exp, `${today()}_${circuit().id}_resistencia.csv`);
   fs.writeFileSync(f, '\ufeff' + lines.join('\r\n'));
   toast(t('exported', { f }), 6000);
 }
+// Informe de la resistencia: tus equipos stint a stint, los pilotos sin contar el kart y la clasificación
+function exportEnduranceReport() {
+  if (!ctl.engine.started) return toast(t('no_event_data'));
+  const E = ctl.engine, S = endSnap(), f0 = E.fit(), e = endNow(), ids = (e.myTeams || []).map(String).filter(id => E.teams[id]), show = ids.length ? ids : S.teams.slice(0, 3).map(x => x.id);
+  const teamHtml = id => { const tm = E.teams[id]; return `<h3>${esc(id)} · ${esc(tm.name)}</h3><table><tr><th>${t('end_stint')}</th><th>${t('end_th_driver')}</th><th>${t('end_th_laps')}</th><th>${t('end_th_best')}</th><th>${t('end_h_pace')}</th><th>${t('end_th_kart')}</th></tr>` +
+    E.stints.filter(s => s.team === id && s.laps.length > 1).map((s, i) => { const f = f0.stint[s.i], ts = s.laps.map(l => l.t).sort((a, b) => a - b), who = [...new Set(s.laps.map(l => l.driver).filter(Boolean))].map(prettyName).join(' / '); return `<tr><td>${i + 1} · ${V.clock(s.laps[0].ts)}</td><td>${esc(who)}</td><td>${s.laps.length}</td><td>${lapStr(ts[0])}</td><td>${lapStr(ts[ts.length >> 1])}</td><td class="${f && f.eff < -0.15 ? 'a' : f && f.eff > 0.15 ? 'p' : ''}">${f && f.n >= 5 ? sgn(f.eff / f0.scale, 2) : ''}</td></tr>`; }).join('') + '</table>'; };
+  const dr = E.drivers().filter(d => show.includes(d.team));
+  const html = `<!DOCTYPE html><html lang="${lang()}"><head><meta charset="utf-8"><title>SRK Live · ${esc(S.circuit)} ${today()}</title><style>body{font:15px/1.5 -apple-system,'Segoe UI',sans-serif;max-width:56rem;margin:2rem auto;padding:0 1rem;color:#16191d}h1{font-size:1.6rem;margin-bottom:0}h2{margin-top:2.2rem;font-size:1.2rem}h3{font-size:1rem;margin:1.3rem 0 .3rem}table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}th{color:#69707a;font-weight:500}th,td{text-align:left;padding:.3rem .5rem;border-bottom:1px solid #e8eaed}.a{color:#12804f;font-weight:600}.p{color:#c0323a;font-weight:600}.s,small{color:#69707a}</style></head><body>
+    <h1>${esc(S.circuit)}</h1><p class="s">${esc(S.title)} · ${today()}</p><h2>${t('end_my_teams', { list: esc(show.join(', ')) })}</h2>${show.map(teamHtml).join('')}
+    <h2>${t('end_dr_title')}</h2><p class="s">${t('end_dr_note')}</p><table>${dr.map(d => `<tr><td>${esc(d.team)}</td><td>${esc(prettyName(d.name))}</td><td>${sgn(d.eff, 2)}</td><td>${d.reg == null ? '' : '±' + n2(d.reg, 2)}</td><td>${V.hmm(d.sec)}</td><td>${d.laps} ${t('karts_laps')}</td></tr>`).join('')}</table>
+    <h2>${t('end_tab_table')}</h2><table>${S.teams.map(x => `<tr><td>${x.pos}</td><td>${esc(x.id)}</td><td>${esc(x.name)}</td><td>${esc(x.laps)}</td><td>${esc(x.gap)}</td><td>${x.stops == null ? '' : x.stops}</td></tr>`).join('')}</table>
+    <p class="s" style="margin-top:2rem">${t('rep_foot', { v: esc(P.version) })}</p></body></html>`;
+  const f = path.join(dirs.exp, `${today()}_${circuit().id}_resistencia.html`);
+  fs.writeFileSync(f, html); ipcRenderer.invoke('open-path', f); toast(t('exported', { f }), 6000);
+}
 function exportReport() {
   if (!ctl) return;
-  if (ctl.endurance) return exportEnduranceCSV();
+  if (ctl.endurance) return exportEnduranceReport();
   const v = ctl.view(), me = v.meKey;
   const kart = k => { const kk = v.fit.kartMap[String(k)]; return kk ? `${k} (${sgn(kk.eff, 2)} s${kk.label ? ' ' + kk.label : ''})` : k; };
   const ses = v.sessions.map(s => {
@@ -831,11 +961,13 @@ applyStatic();
 applyTrackImage();
 newController();
 if (cfg.autoConnect) connectLive();
-setInterval(() => { if (dirty || mode === 'live') { dirty = false; try { render(); } catch (e) { console.error(e); } } }, 700);
+if (cfg.boxOn) boxStart().catch(e => console.error('box:', e.message));
+window.addEventListener('beforeunload', () => { if (boxSrv) boxSrv.stop(); });
+setInterval(() => { if (dirty || mode === 'live' || (ctl && ctl.pending)) { dirty = false; try { render(); } catch (e) { console.error(e); } } }, 700);
 if (!cfg.helpSeen && !process.env.SRK_DEMO) setTimeout(() => MODALS.help(), 1200);
 if (cfg.autoUpdate) setTimeout(() => checkUpdates(false), 6000);
 setInterval(() => { if (cfg.autoUpdate && !updBusy && (!upd || ['current', 'error'].includes(upd.state))) checkUpdates(false); }, 6 * 3600 * 1000);
-window.__srk = { get ctl() { return ctl; }, startDemo, startReplay, connectLive, cfg, MODALS, checkUpdates };
+window.__srk = { get ctl() { return ctl; }, get box() { return boxSrv; }, endSnap, render, startDemo, startEndDemo, boxStart, startReplay, connectLive, cfg, MODALS, checkUpdates };
 if (process.env.SRK_DEMO) setTimeout(() => startDemo(+process.env.SRK_DEMO, +(process.env.SRK_UPTO || 0)), 300);
 // para las capturas de prueba (test/shot.js): acceso a la interfaz desde fuera
 if (process.env.SRK_SHOT) window.SRK_DEBUG = { get cfg() { return cfg; }, playMessages, newController, render: () => { dirty = true; } };

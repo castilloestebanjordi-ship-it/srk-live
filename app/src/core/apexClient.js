@@ -60,8 +60,8 @@ class ApexClient extends EventEmitter {
     const ws = new WebSocket(url, { headers: { Origin: origin, 'User-Agent': 'Mozilla/5.0 SRK-Live' }, handshakeTimeout: 15000 });
     this.ws = ws;
     let opened = false;
-    ws.on('open', () => { opened = true; this.retry = 0; this._set('connected', url); });
-    ws.on('message', data => { this.lastMsg = Date.now(); this.emit('message', data.toString('utf8'), Date.now()); });
+    ws.on('open', () => { opened = true; this.nMsg = 0; this.retry = 0; this._set('connected', url); });
+    ws.on('message', data => { const n = Date.now(); if (this.nMsg > 3) this.silent = 0; this.nMsg = (this.nMsg || 0) + 1; this.lastMsg = n; this.emit('message', data.toString('utf8'), Date.now()); });
     ws.on('error', err => { this.emit('log', 'ws error ' + err.message); });
     ws.on('close', () => {
       if (this.stopped) return;
@@ -69,11 +69,19 @@ class ApexClient extends EventEmitter {
       const next = !opened && !plain ? () => this._connect(true) : () => this._connect(plain);
       setTimeout(next, Math.min(15000, 2000 * (++this.retry)));
     });
-    // vigilancia: si no llega nada en 5 min, reconectar
+    // vigilancia: con una sesión en marcha llegan mensajes sin parar, así que 45 s de silencio es un corte:
+    // se reconecta (y el live timing manda la parrilla entera, con las paradas de cada uno). Si después sigue
+    // callado, el problema es del circuito: se vuelve a probar cada vez más espaciado, hasta 5 min.
+    // Sin sesión en marcha el silencio es normal: 5 min.
     clearInterval(this.watch);
-    this.watch = setInterval(() => { if (this.ws === ws && opened && Date.now() - (this.lastMsg || 0) > 300000) { try { ws.terminate(); } catch (e) {} } }, 30000);
+    this.lastMsg = Date.now();
+    this.watch = setInterval(() => {
+      if (this.ws !== ws || !opened) return;
+      const quiet = Date.now() - (this.lastMsg || 0), limit = this.busy && this.busy() ? Math.min(300000, 45000 * Math.pow(2, this.silent || 0)) : 300000;
+      if (quiet > limit) { this.silent = (this.silent || 0) + 1; try { ws.terminate(); } catch (e) {} }
+    }, 5000);
   }
   stop() { this.stopped = true; clearInterval(this.watch); if (this.ws) try { this.ws.close(); } catch (e) {} this._set('idle'); }
 }
 
-module.exports = { ApexClient, resolveConfig };
+module.exports = { ApexClient, resolveConfig, WebSocket };

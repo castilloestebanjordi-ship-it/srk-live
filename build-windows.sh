@@ -19,7 +19,7 @@ const fs = require('fs'), path = require('path');
   const r = await packager({
     dir: __dirname, name: 'SRK Live', platform: 'win32', arch: 'x64', out: process.env.OUT,
     overwrite: true, asar: true, appVersion: process.env.V, buildVersion: process.env.V,
-    ignore: [/^\/dist/, /^\/test/, /^\/build\.js\$/, /^\/eb\.json\$/, /^\/CLAUDE\.md\$/, /^\/tools_ranking\.py\$/, /^\/node_modules\/(?!ws(\/|\$))/],
+    ignore: [/^\/dist/, /^\/test/, /\.tmp\.js\$/, /^\/build\.js\$/, /^\/eb\.json\$/, /^\/CLAUDE\.md\$/, /^\/tools_ranking\.py\$/, /^\/node_modules\/(?!ws(\/|\$))/],
     prune: true,
   });
   const dir = r[0], exe = path.join(dir, 'SRK Live.exe');

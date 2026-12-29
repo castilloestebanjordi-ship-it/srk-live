@@ -250,7 +250,10 @@ group('Idiomas');
 const i18n = require('../src/core/i18n');
 ok(i18n.KEYS.every(k => i18n.S[k].length === 3 && i18n.S[k].every(x => x && x.length)), 'los ' + i18n.KEYS.length + ' textos están en los tres idiomas');
 const ren = fs.readFileSync(path.join(R, 'src', 'renderer', 'app.js'), 'utf8');
-const used = [...ren.matchAll(/\bt\('([a-z0-9_]+)'/g)].map(m => m[1]);
+const FAM = ['al_g_', 'end_al_', 'end_w_', 'wet_'];         // familias de textos que se piden con el final variable
+const texts = src => [...src.matchAll(/\bt\('([a-z0-9_]+)'/g)].map(m => m[1]).filter(k => !FAM.includes(k));
+const used = texts(ren);
+for (const f of ['core/endView.js', 'core/endForm.js', 'box/box.js', 'core/boxServer.js', 'renderer/endurance-ui.js']) used.push(...texts(fs.readFileSync(path.join(R, 'src', f), 'utf8')));
 const missing = [...new Set(used)].filter(k => !i18n.S[k]);
 ok(!missing.length, 'la pantalla no pide ningún texto que falte', missing.join(', '));
 for (const code of ['es', 'ca', 'en']) { i18n.setLang(code); ok(i18n.t('you_are_top', { n: 5 }).includes('5'), 'idioma ' + code); }
@@ -345,7 +348,7 @@ ok(pkg.version === fs.readFileSync(path.join(R, 'VERSION'), 'utf8').trim(), 'pac
 const html = fs.readFileSync(path.join(R, 'src', 'renderer', 'index.html'), 'utf8');
 const ids = [...html.matchAll(/id="([a-zA-Z0-9]+)"/g)].map(m => m[1]);
 const needed = [...new Set([...ren.matchAll(/\$\('#([a-zA-Z0-9]+)'\)/g)].map(m => m[1]))];
-const noId = needed.filter(i => !ids.includes(i) && !['barGo', 'barX', 'barR', 'updBox', 'updTxt', 'updGo', 'updRestart', 'updSources'].includes(i));
+const noId = needed.filter(i => !ids.includes(i) && !['barGo', 'barX', 'barR', 'updBox', 'updTxt', 'updGo', 'updRestart', 'updSources', 'qrStat'].includes(i));
 ok(!noId.length, 'la pantalla no busca ningún elemento que no exista', noId.join(', '));
 
 
@@ -369,18 +372,22 @@ const phNeed = [...new Set([...phoneJs.matchAll(/\$\('#([a-zA-Z0-9]+)'\)/g)].map
 const phNoId = phNeed.filter(i => !phIds.includes(i));
 ok(!phNoId.length, 'la pantalla del movil no busca ningun elemento que no exista', phNoId.join(', '));
 const phKeys = [...new Set([
-  ...[...phoneJs.matchAll(/\bt\('([a-z0-9_]+)'/g)].map(m => m[1]),
+  ...texts(phoneJs),
   ...[...phoneJs.matchAll(/set\('#[A-Za-z]+', '([a-z0-9_]+)'\)/g)].map(m => m[1]),
 ])];
 const phMissing = phKeys.filter(k => !i18n.S[k]);
 ok(!phMissing.length, 'el movil no pide ningun texto que falte', phMissing.join(', '));
 const bundle = fs.readFileSync(path.join(PH, 'core.js'), 'utf8');
-for (const m of ['event', 'model', 'projection', 'calibrate', 'apexParser', 'i18n', 'sim']) {
+for (const m of ['event', 'model', 'projection', 'calibrate', 'apexParser', 'i18n', 'sim', 'endurance', 'enduranceLive', 'endView', 'endForm', 'regulation']) {
   const src = fs.readFileSync(path.join(R, 'src', 'core', m + '.js'), 'utf8');
   ok(bundle.includes(src.trim().slice(0, 400)), 'phone/core.js lleva ' + m + '.js tal cual');
 }
 ok(fs.readFileSync(path.join(PH, 'VERSION'), 'utf8').trim() === fs.readFileSync(path.join(R, 'VERSION'), 'utf8').trim(),
   'el movil y el ordenador van por la misma version');
 
-console.log(`\n${n - fail} de ${n} pruebas bien.` + (fail ? ' ' + fail + ' FALLAN.' : ' Todo correcto.'));
-process.exit(fail ? 1 : 0);
+ok(fs.readFileSync(path.join(PH, 'box.js'), 'utf8') === fs.readFileSync(path.join(R, 'src', 'box', 'box.js'), 'utf8'), 'el iPhone y el box por QR usan la misma pantalla');
+
+require('./endurance.test')(ok, group).catch(e => ok(false, 'pruebas de resistencia', e.stack)).then(() => {
+  console.log(`\n${n - fail} de ${n} pruebas bien.` + (fail ? ' ' + fail + ' FALLAN.' : ' Todo correcto.'));
+  process.exit(fail ? 1 : 0);
+});

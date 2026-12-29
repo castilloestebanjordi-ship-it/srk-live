@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0e12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>SRK Live · Box</title>
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="box.css">
+</head>
+<body class="box">
+<header id="bhead"><div class="bh-t"><div id="bCirc"></div><div id="bTitle"></div></div><div id="bClock"></div><button id="bSound" class="icob" aria-pressed="false"></button></header>
+<div id="bNet" class="bnet"></div>
+<div id="bAlert" class="balert hidden" role="status"></div>
+<main>
+  <section id="pBox"><div id="xMine"></div><div class="card"><div class="card-h col"><h2 id="hLog"></h2><div class="sub" id="sLog"></div></div><div id="xLog"></div></div><div class="card"><div class="card-h"><h2 id="hBox"></h2><button class="ib" id="bWet"></button></div><div id="xBox"></div><div id="xCnt"></div></div></section>
+  <section id="pStint" class="hidden"><div id="xHero"></div><div class="card"><div class="card-h"><h2 id="hFc"></h2></div><div id="xFc"></div><div id="xRj"></div></div></section>
+  <section id="pRace" class="hidden"><div class="card"><div class="card-h"><h2 id="hRv"></h2><div class="sub" id="sRv"></div></div><div id="xRv"></div></div><div class="card"><div class="card-h"><h2 id="hTb"></h2></div><div id="xTb"></div></div></section>
+  <section id="pDrivers" class="hidden"><div class="card"><div class="card-h"><h2 id="hDr"></h2></div><div id="xDr"></div></div></section>
+</main>
+<div id="bToast" class="btoast hidden"><span></span><button id="bUndo"></button></div>
+<nav id="bTabs"></nav>
+<div id="bSheet" class="bsheet hidden"><div class="bs-in"><div id="bsQ"></div><input id="bsN" inputmode="numeric" maxlength="4" autocomplete="off"><div class="bs-b"><button class="btn" id="bsDel"></button><button class="btn primary" id="bsOk"></button></div></div></div>
+<script src="box.js"></script>
+</body>
+</html>

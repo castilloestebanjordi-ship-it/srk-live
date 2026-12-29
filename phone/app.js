@@ -7,6 +7,7 @@ const { buildEvent } = S.sim;
 const { driverKey, titleCase } = S.names;
 const { sessionLabel } = S.formats;
 const { t, setLang } = S.i18n;
+const V = S.endView, EF = S.endForm, { EnduranceController } = S.enduranceLive;
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const IOS = !!window.SRK_IOS;
@@ -45,13 +46,17 @@ const CIRCUITS = [
   { id: 'osona', name: "Circuit d'Osona", url: 'https://live.apex-timing.com/circuitosona/' },
   { id: 'vendrell', name: 'Karting Vendrell', url: 'https://live.apex-timing.com/karting-vendrell/' },
 ];
-let cfg = { myName: 'JORDI CASTILLO ESTEBAN', circuitId: 'osona', lang: '', awake: true, notify: true, haptic: true, myKarts: {}, circuits: [] };
+let cfg = { myName: 'JORDI CASTILLO ESTEBAN', circuitId: 'osona', lang: '', awake: true, notify: true, haptic: true, myKarts: {}, circuits: [], format: 'osona_sprint', end: null, endPresets: [], endManual: {}, endAl: {} };
+let boxUi = null, demoCfg = null, demoAt = null, demoFrom = 0;
 let ranking = null, ctl = null, mode = 'off', client = null, dirty = true, lastPos = null, demoTimer = null;
 
 function allCircuits() { return CIRCUITS.concat((cfg.circuits || []).filter(c => c && c.id && c.url)); }
 function circuit() { return allCircuits().find(c => c.id === cfg.circuitId) || CIRCUITS[0]; }
 function lang() { return cfg.lang || 'es'; }
 function saveCfg() { bridge.set('config.json', cfg); }
+const isEnd = () => cfg.format === 'resistencia';
+const cfgEnd = () => (cfg.end = cfg.end || JSON.parse(JSON.stringify(EF.DEFAULTS)));
+const endNow = () => mode === 'demo' && demoCfg ? demoCfg : cfgEnd();
 
 // ---------- formato ----------
 const n2 = (v, d = 3) => (v == null || isNaN(v)) ? '—' : v.toFixed(d).replace('.', lang() === 'en' ? '.' : ',');
@@ -65,10 +70,12 @@ function lapStr(x) {
 
 // ---------- conexión en directo ----------
 async function startLive() {
+  mode = 'live'; demoCfg = null;
   newController();
-  mode = 'live';
+  if (ctl.endurance) ctl.recovering(true);
   const n = await evlog.open(cfg.circuitId);
-  if (n) { const k = ctl.model.order.length; if (k) showToast(t('event_kept', { n: k })); }
+  if (ctl.endurance) { ctl.applyManual(cfg.endManual[evlog.key] || []); ctl.recovering(false); }
+  if (n) { const k = ctl.endurance ? ctl.sessions.length : ctl.model.order.length; if (k) showToast(t('event_kept', { n: k })); }
   dirty = true;
   connect();
 }
@@ -118,7 +125,7 @@ function open(c, plain) {
 function feed(msg) {
   if (!ctl) return;
   const ts = Date.now() / 1000;
-  ctl.feed(msg, ts);
+  ctl.feed(msg, ctl.endurance ? (mode === 'demo' ? demoAt : ts * 1000) : ts);
   if (mode === 'live') evlog.add(ts, msg);
   dirty = true;
 }
@@ -140,7 +147,7 @@ const evlog = {
     let n = 0;
     for (let i = 0; i < this.idx; i++) {
       const part = await bridge.get(this.dir() + 'c' + i + '.json');
-      if (Array.isArray(part)) for (const [ts, m] of part) { try { ctl.feed(m, ts); n++; } catch (e) {} }
+      if (Array.isArray(part)) for (const [ts, m] of part) { try { ctl.feed(m, ctl.endurance ? ts * 1000 : ts); n++; } catch (e) {} }
     }
     return n;
   },
@@ -170,8 +177,9 @@ function startDemo() {
   if (client) { client.stop = true; try { client.ws.close(); } catch (e) {} client = null; }
   stopDemo();
   evlog.flush(); evlog.key = null;
+  mode = 'demo'; demoCfg = null;
+  if (isEnd()) return startEndDemo();
   newController();
-  mode = 'demo';
   setChip('demo', 'DEMO');
   const ps = ranking.data.pilots, me = driverKey(cfg.myName);
   const j = Math.max(0, ps.findIndex(p => p.key === me));
@@ -190,6 +198,48 @@ function startDemo() {
   step();
 }
 
+// Resistencia inventada: empieza a mitad de carrera, con las columnas apuntadas
+function startEndDemo() {
+  const d = S.endmsgs.buildEndurance({ seed: 1 + Math.floor(Math.random() * 500) }), c = d.cfg, SP = 10;
+  demoCfg = Object.assign({}, EF.DEFAULTS, { nKarts: c.nKarts, cols: c.cols, rows: c.rows, pitMin: c.pitMin, stintMinMin: c.stintMin, stintMaxMin: c.stintMax, stops: c.stops, myTeams: [d.teams[0].id], rivals: [d.teams[2].id, d.teams[4].id], eqOn: true });
+  newController(); setChip('demo', 'DEMO');
+  const M = d.msgs, T = d.t0 + (d.end - d.t0) * 0.55, shift = Date.now() - T; let i = 0;
+  ctl.recovering(true); while (i < M.length && M[i][0] < T) { ctl.feed(M[i][1], M[i][0] + shift); i++; }
+  const id = {}, n = {}; d.teams.forEach(x => { id[x.simId] = x.id; });
+  for (const e of d.sim.ev) if (e.type === 'pitIn' && e.ts < T) ctl.apply({ type: 'column', v: { team: id[e.team], stopNo: n[e.team] = (n[e.team] || 0) + 1, col: e.col } });
+  for (const l of ctl.engine.stopLog(1)) ctl.apply({ type: 'column', v: { team: l.team, stopNo: l.stopNo, col: null } });
+  ctl.recovering(false);
+  const start = Date.now(), step = () => { demoAt = start + (Date.now() - start) * SP; while (i < M.length && M[i][0] + shift <= demoAt) { ctl.feed(M[i][1], M[i][0] + shift); i++; } dirty = true; if (i < M.length) demoTimer = setTimeout(step, 150); else setChip('demo', t('demo_end')); };
+  step();
+}
+// Foto de los datos para la pantalla de resistencia (la misma que manda el ordenador a los móviles)
+function endSnap() {
+  const now = mode === 'demo' ? demoAt : Date.now(), v = ctl.view(now), e = endNow(), w = ctl.engine.manual.wet;
+  const snap = V.snapshot(v, { now, myTeams: e.myTeams, rivals: e.rivals, colNames: e.colNames, eqOn: true, wetMode: w.length ? w[w.length - 1].mode : 'auto', circuit: mode === 'demo' ? t('demo_endur') : circuit().name, title: v.cur ? [ctl.apex.titles.title1, v.cur.label].filter(Boolean).join(' · ') : t('no_session') });
+  snap.alerts = (ctl.alerts || []).filter(a => cfg.endAl[EF.groupOf(a.type)] !== false).slice(0, 8).map(a => ({ id: a.id, kind: a.kind, type: a.type, ts: a.ts, text: V.alertText(a, e.colNames) }));
+  return snap;
+}
+function endApply(m) {
+  if (!ctl || !ctl.endurance) return null;
+  if (m.type === 'wet' && mode === 'demo') m.v.ts = demoAt;
+  const r = ctl.apply(m); if (!r) return null;
+  if (mode === 'live' && evlog.key) {
+    cfg.endManual[evlog.key] = (cfg.endManual[evlog.key] || []).filter(x => !(x.type === r.type && r.type !== 'wet' && x.v.team === r.v.team && x.v.stopNo === r.v.stopNo)).concat([{ type: r.type, v: r.v }]);
+    const ks = Object.keys(cfg.endManual).sort(); while (ks.length > 8) delete cfg.endManual[ks.shift()];
+    saveCfg();
+  }
+  dirty = true; return r;
+}
+// La pantalla de resistencia se carga la primera vez que hace falta
+window.SRKBOX = S.require;
+window.SRKBOX_LOCAL = { start(api) { boxUi = api; dirty = true; }, act: endApply, haptic: k => bridge.haptic(k), settings(on) { document.body.classList.toggle('show-set', on); if (on) showPane('Set'); } };
+function layout() {
+  const on = isEnd(); document.body.classList.toggle('mode-end', on); $('#endApp').classList.toggle('hidden', !on);
+  $('#btnEndCfg').classList.toggle('hidden', !on); $('#myFormat').textContent = on ? t('fmt_end') : 'Open Sprint Osona';
+  if (!on) document.body.classList.remove('show-set');
+  if (on && !boxUi) { const s = document.createElement('script'); s.src = 'box.js'; document.body.appendChild(s); } else if (on) { boxUi.reset(); boxUi.texts(); }
+}
+
 // ---------- pantalla ----------
 function setChip(kind, text) {
   const el = $('#chip');
@@ -197,6 +247,17 @@ function setChip(kind, text) {
   el.textContent = text;
 }
 function newController() {
+  if (isEnd()) {
+    const e = endNow();
+    ctl = new EnduranceController({ myTeams: e.myTeams, rivals: e.rivals, engine: Object.assign(EF.engineOpts(e), { particles: 350 }) });
+    ctl.endurance = true;
+    ctl.on('alert', a => {
+      if (cfg.endAl[EF.groupOf(a.type)] === false) return;
+      bridge.haptic(a.kind === 'good' ? 'success' : a.kind === 'info' ? 'selection' : 'warning');
+      if (mode === 'live') bridge.notify('SRK Live', V.alertText(a, endNow().colNames));
+    });
+    dirty = true; return;
+  }
   ctl = new EventController(ranking, { myName: cfg.myName, format: 'osona_sprint', myKarts: cfg.myKarts });
   ctl.on('alert', a => {
     if (a.kind === 'bad' || a.kind === 'red') bridge.haptic('warning');
@@ -208,16 +269,17 @@ function newController() {
 
 function render() {
   if (!ctl) return;
+  if (ctl.endurance) { V.patch($('#alerts'), ''); $('#circuit').textContent = circuit().name; $('#sessTitle').textContent = ctl.cur ? ctl.cur.label || t('end_kind_race') : t('no_session'); $('#eventInfo').textContent = mode === 'demo' ? 'DEMO' : t('ph_event_info', { n: ctl.sessions.length }); if (boxUi) boxUi.take(endSnap()); return; }
   const v = ctl.view();
   renderHead(v); renderAlerts(v); renderPre(v); renderYou(v); renderLive(v); renderKarts(v); renderEventInfo(v);
 }
 function renderHead(v) {
   const cur = ctl.model.sessions[ctl.current];
-  $('#circuit').textContent = circuit().name.toUpperCase();
+  $('#circuit').textContent = circuit().name;
   $('#sessTitle').textContent = cur ? cur.label : (mode === 'off' ? 'SRK Live' : t('no_session'));
 }
 function renderAlerts(v) {
-  $('#alerts').innerHTML = v.alerts.slice(0, 6).map(a => `<div class="alert k-${esc(a.kind)}">${esc(a.text)}</div>`).join('');
+  V.patch($('#alerts'), v.alerts.slice(0, 6).map(a => `<div class="alert k-${esc(a.kind)}" data-key="${esc(a.id)}">${esc(a.text)}</div>`).join(''));
 }
 function renderYou(v) {
   const f = v.focus, tg = f.target, cur = ctl.model.sessions[ctl.current];
@@ -372,7 +434,7 @@ function renderKarts(v) {
 function applyStatic() {
   const set = (id, k) => { const el = $(id); if (el) el.textContent = t(k); };
   set('#tabPre', 'tab_pre'); set('#tabRace', 'tab_race'); set('#tabLive', 'tab_live'); set('#tabSet', 'tab_settings');
-  set('#lblAddCircuit', 'ph_add_circuit'); set('#btnNewEvent', 'ph_new_event');
+  set('#lblAddCircuit', 'ph_add_circuit'); set('#lblEndCfg', 'ph_end_cfg'); set('#lblEvent', 'nav_event'); if (isEnd()) set('#myFormat', 'fmt_end'); set('#btnNewEvent', 'ph_new_event');
   set('#setWho', 'ph_driver'); set('#lblAwake', 'ph_awake'); set('#lblNotify', 'ph_notify'); set('#lblHaptic', 'ph_haptic');
   set('#lblLang', 'language'); set('#lblConn', 'ph_connection'); set('#btnReconnect', 'ph_reconnect'); set('#btnDemo', 'nav_demo');
   set('#sheetClose', 'close');
@@ -400,11 +462,11 @@ $('#sheetClose').onclick = () => $('#sheet').classList.add('hidden');
 $('#sheet').onclick = e => { if (e.target.id === 'sheet') $('#sheet').classList.add('hidden'); };
 
 $('#btnName').onclick = () => {
-  const cur = ctl && ctl.model.sessions[ctl.current];
+  const cur = ctl && ctl.model && ctl.model.sessions[ctl.current];
   const names = cur && cur.results ? cur.results.map(r => r.name) : [];
   const all = names.length ? names : (ranking ? ranking.data.pilots.slice(0, 60).map(p => p.piloto) : []);
   sheet(t('ph_driver'), all.map(n => `<button class="pick ${driverKey(n) === driverKey(cfg.myName) ? 'on' : ''}" data-v="${esc(n)}">${esc(pretty(n))}</button>`).join(''), v => {
-    cfg.myName = v; saveCfg(); if (ctl) ctl.setMe(v); applyStatic(); dirty = true;
+    cfg.myName = v; saveCfg(); if (ctl && ctl.setMe) ctl.setMe(v); applyStatic(); dirty = true;
   });
 };
 $('#btnCircuit').onclick = () => {
@@ -437,7 +499,7 @@ $('#btnAddCircuit').onclick = () => {
     cfg.circuitId = c.id; saveCfg(); applyStatic(); $('#sheet').classList.add('hidden'); startLive();
   };
 };
-$('#btnNewEvent').onclick = async () => { await evlog.clear(); startLive(); };
+$('#btnNewEvent').onclick = async () => { if (evlog.key) { delete cfg.endManual[evlog.key]; saveCfg(); } await evlog.clear(); startLive(); };
 $('#swAwake').onchange = e => { cfg.awake = e.target.checked; saveCfg(); bridge.awake(cfg.awake); };
 $('#swNotify').onchange = e => { cfg.notify = e.target.checked; saveCfg(); };
 $('#swHaptic').onchange = e => { cfg.haptic = e.target.checked; saveCfg(); };
@@ -446,15 +508,34 @@ $('#btnDemo').onclick = () => startDemo();
 $('#langSegs').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   cfg.lang = setLang(b.dataset.l); saveCfg(); applyStatic();
-  if (ctl) for (const ss of Object.values(ctl.model.sessions)) if (ss && ss.cls) ss.label = sessionLabel(ss.cls);
+  if (ctl && !ctl.endurance) for (const ss of Object.values(ctl.model.sessions)) if (ss && ss.cls) ss.label = sessionLabel(ss.cls);
+  if (boxUi && isEnd()) { boxUi.texts(); }
   dirty = true;
 };
+function showPane(k) {
+  for (const x of document.querySelectorAll('#tabs button')) x.classList.toggle('on', x.dataset.p === k);
+  for (const p of document.querySelectorAll('.pane')) p.classList.add('hidden');
+  $('#pane' + k).classList.remove('hidden');
+  $('#panes').scrollTop = 0;
+}
+$('#btnFormat').onclick = () => sheet(t('format'), [['osona_sprint', 'Open Sprint Osona'], ['resistencia', t('fmt_end')]].map(([k, n]) => `<button class="pick ${cfg.format === k ? 'on' : ''}" data-v="${k}">${n}</button>`).join(''), v => {
+  if (v === cfg.format) return; cfg.format = v; saveCfg(); if (v !== 'resistencia') showPane('Pre'); layout(); startLive();
+});
+$('#btnEndCfg').onclick = () => endForm();
+function endForm(draft) {
+  const end = Object.assign({}, cfgEnd(), draft || {});
+  sheet(t('nav_event'), EF.toolsHtml(cfg.endPresets || [], esc) + `<div class="form">${EF.enduranceForm(end, esc)}</div><div class="chks">${Object.keys(EF.GROUPS).map(g => `<label><input type="checkbox" data-al="${g}" ${cfg.endAl[g] !== false ? 'checked' : ''}> ${t('al_g_' + g)}</label>`).join('')}</div><button class="btn wide primary" id="endSave">${t('save')}</button>`, () => {});
+  const b = $('#sheetBody');
+  EF.wireTools(b, { presets: () => cfg.endPresets || [], savePresets: l => { cfg.endPresets = l; saveCfg(); }, reopen: d => endForm(d) }, esc);
+  b.querySelector('#endSave').onclick = () => {
+    Object.assign(cfgEnd(), EF.readEnduranceForm(b)); b.querySelectorAll('[data-al]').forEach(x => { cfg.endAl[x.dataset.al] = x.checked; }); saveCfg();
+    if (ctl && ctl.endurance && mode === 'live') { ctl.setTeams(cfg.end.myTeams, cfg.end.rivals); ctl.setConfig(Object.assign(EF.engineOpts(cfg.end), { particles: 350 })); }
+    $('#sheet').classList.add('hidden'); dirty = true;
+  };
+}
 $('#tabs').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  for (const x of document.querySelectorAll('#tabs button')) x.classList.toggle('on', x === b);
-  for (const p of document.querySelectorAll('.pane')) p.classList.add('hidden');
-  $('#pane' + b.dataset.p).classList.remove('hidden');
-  $('#panes').scrollTop = 0;
+  showPane(b.dataset.p);
   bridge.haptic('selection');
 };
 
@@ -476,8 +557,9 @@ async function boot() {
   $('#verInfo').textContent = 'v' + (info.app || '—') + (info.shell && info.shell !== info.app ? ' · ' + t('ph_shell', { v: info.shell }) : '');
   bridge.awake(cfg.awake);
   if (IOS && cfg.notify) setTimeout(() => fetch('/__notify-ask').catch(() => {}), 1200);
+  layout();
   await startLive();
-  setInterval(() => { if (dirty) { dirty = false; render(); } }, 700);
+  setInterval(() => { if (dirty || (ctl && ctl.endurance)) { dirty = false; render(); } }, 700);
   render();
   if (IOS) fetch('/__booted').catch(() => {});
 }

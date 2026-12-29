@@ -29,6 +29,19 @@ Spanish/Catalan/English (`i18n.js`); sun mode; driver picker; HTML event report;
 gates every build and publish. `src/main.js` is now a small bootstrap that loads either the bundled code or a
 verified update, and `src/boot.js` is the real main process — keep that split, it is what makes updates work.
 
+## Endurance (2.3)
+- `core/endurance.js` engine (pace fit by Cholesky → particle filter for which physical kart sits in each pit slot →
+  optimal-stopping forecast), `core/enduranceLive.js` controller (Apex messages in, `view(now)` out, alerts, gaps,
+  recovery after a cut), `core/endView.js` snapshot → HTML shared by desktop, QR page and iPhone, `core/endForm.js`
+  forms, `core/regulation.js` pasted rules → config, `core/boxServer.js` LAN page for the pit (port 4717, random
+  keys: one can edit, one only looks). Manual notes all go through `ctl.apply({type, v})`.
+- **When the live timing gives no driver names, every stint counts as an unknown driver.** Do not go back to one
+  driver per team: at the real Vendrell 4H stints of one team differ by ~0.8 s/lap and karts by ~0.3, so driver
+  changes were being shown as good and bad karts. `_spread` learns those sizes from the race itself.
+- `test/fixtures/endurance-real.json.gz` is that race without names. Any change to the engine must keep its test green:
+  the simulator alone did not reveal the problem.
+- `endsim.js`/`endmsgs.js` simulate a race as events / as Apex messages (also the demo).
+
 ## Two update sources (one per owner)
 The app is owned by two people, so it checks **two** GitHub update channels (`app/update_sources.json`),
 each with its own signing key: `orges` (Orges Cara, `org-car/srk-live`, key in

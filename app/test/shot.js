@@ -8,6 +8,7 @@ require('../src/main.js');
 app.on('browser-window-created', (e, w) => {
   w.webContents.on('console-message', (ev, level, msg, line, src) => { if (level >= 2) console.log('CONSOLE', level, msg, src + ':' + line); });
   w.webContents.on('did-finish-load', async () => {
+    if (process.env.SHOT_SIZE) { const [a, b] = process.env.SHOT_SIZE.split('x').map(Number); w.unmaximize(); w.setContentSize(a, b); await new Promise(r => setTimeout(r, 400)); }
     const times = (process.env.SHOT_TIMES || '4000').split(',').map(Number);
     let t0 = 0;
     for (const [i, t] of times.entries()) {

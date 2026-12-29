@@ -340,6 +340,7 @@ const S = {
   st_offline: ['SIN CONEXIÓN', 'SENSE CONNEXIÓ', 'OFFLINE'],
   st_demo: ['DEMO', 'DEMO', 'DEMO'],
   st_replay: ['REPETICIÓN', 'REPETICIÓ', 'REPLAY'],
+  st_replay_end: ['FIN REPETICIÓN', 'FI REPETICIÓ', 'REPLAY ENDED'],
   st_demo_end: ['FIN DEMO', 'FI DEMO', 'DEMO ENDED'],
   st_no_session: ['CONECTADO · SIN SESIÓN', 'CONNECTAT · SENSE SESSIÓ', 'CONNECTED · NO SESSION'],
   time_left: ['Quedan {m}:{s}', 'Queden {m}:{s}', '{m}:{s} left'],
@@ -388,7 +389,7 @@ const S = {
   no_connection: ['SIN CONEXIÓN', 'SENSE CONNEXIÓ', 'NO CONNECTION'],
   live_word: ['EN DIRECTO', 'EN DIRECTE', 'LIVE'],
   reconnecting: ['RECONECTANDO', 'RECONNECTANT', 'RECONNECTING'],
-  demo_end: ['DEMO FIN', 'DEMO FI', 'DEMO ENDED'],
+  demo_end: ['FIN DEMO', 'FI DEMO', 'DEMO ENDED'],
   no_session: ['Sin sesión', 'Sense sessió', 'No session'],
   kart_word: ['Kart', 'Kart', 'Kart'],
   last_word: ['Última', 'Última', 'Last'],
@@ -450,6 +451,8 @@ const S = {
   event_kept: ['Evento de hoy recuperado: {n} sesiones', 'Esdeveniment d\'avui recuperat: {n} sessions', 'Today\'s event restored: {n} sessions'],
   ph_new_event: ['Empezar evento nuevo', 'Començar esdeveniment nou', 'Start a new event'],
   ph_event_info: ['Evento guardado: {n} sesiones', 'Esdeveniment desat: {n} sessions', 'Saved event: {n} sessions'],
+  fmt_end: ['Resistencia', 'Resistència', 'Endurance'],
+  ph_end_cfg: ['Carrera, box y avisos', 'Cursa, box i avisos', 'Race, pit and alerts'],
   ph_add_circuit: ['Añadir circuito', 'Afegir circuit', 'Add circuit'],
   ph_circuit_name: ['Nombre del circuito', 'Nom del circuit', 'Circuit name'],
   ph_circuit_url: ['Enlace del live timing de Apex Timing (cópialo tal cual del navegador)', 'Enllaç del live timing d\'Apex Timing (copia\'l tal qual del navegador)', 'Apex Timing live timing link (copy it as is from the browser)'],
@@ -596,6 +599,10 @@ const S = {
     '<p>La app lee el live timing del circuito y, con cada vuelta, calcula dos cosas: <b>qué karts van bien o mal hoy</b> y <b>dónde vas a acabar tú</b>.</p><ul><li><b>Aviones y potes</b>: cada kart frente a la media del evento, en segundos por vuelta. La barra fina es el margen de error: se estrecha según hay más vueltas. Los karts nunca se arrastran de un evento a otro.</li><li><b>Tu próxima carrera</b>: posición esperada, rivales directos (diferencia en s/vuelta) y dónde puedes acabar.</li><li><b>A quién cazas</b>: con la carrera en marcha, a quién alcanzas y quién te alcanza, y en cuántas vueltas.</li><li><b>Sesiones</b>: si el live timing pone un nombre raro, haz clic en la sesión y corrige el tipo.</li></ul><p><b>Teclas:</b> F11 pantalla completa · F5 recargar · Esc cerrar ventanas.</p>',
     '<p>L\'app llegeix el live timing del circuit i, a cada volta, calcula dues coses: <b>quins karts van bé o malament avui</b> i <b>on acabaràs tu</b>.</p><ul><li><b>Avions i pots</b>: cada kart respecte a la mitjana de l\'esdeveniment, en segons per volta. La barra fina és el marge d\'error: s\'estreny a mesura que hi ha més voltes. Els karts mai s\'arrosseguen d\'un esdeveniment a un altre.</li><li><b>La teva pròxima cursa</b>: posició esperada, rivals directes (diferència en s/volta) i on pots acabar.</li><li><b>A qui caces</b>: amb la cursa en marxa, a qui atrapes i qui t\'atrapa, i en quantes voltes.</li><li><b>Sessions</b>: si el live timing hi posa un nom estrany, fes clic a la sessió i corregeix-ne el tipus.</li></ul><p><b>Tecles:</b> F11 pantalla completa · F5 recarregar · Esc tancar finestres.</p>',
     '<p>The app reads the circuit\'s live timing and, with every lap, works out two things: <b>which karts are good or bad today</b> and <b>where you will finish</b>.</p><ul><li><b>Fast and slow karts</b>: each kart against the event average, in seconds per lap. The thin bar is the margin of error: it narrows as laps pile up. Karts are never carried over between events.</li><li><b>Your next race</b>: expected position, direct rivals (gap in s/lap) and where you can finish.</li><li><b>Who you catch</b>: with the race running, who you reach and who reaches you, and in how many laps.</li><li><b>Sessions</b>: if the live timing uses an odd name, click the session and fix its type.</li></ul><p><b>Keys:</b> F11 full screen · F5 reload · Esc close dialogs.</p>'],
+  help_end: [
+    '<h4>En resistencia</h4><ol><li>En <b>Evento</b>, pega el reglamento o rellena paradas, stint y box, y pon tu dorsal.</li><li>Arriba tienes si toca parar, qué kart te tocaría y cómo va tu stint.</li><li>En cada parada, toca la <b>columna</b> de la que sale el kart. Es lo que más ayuda a saber qué hay en el box. Si te equivocas, toca otra.</li><li><b>Box en el móvil</b>: quien esté en el box escanea el código y lo apunta desde su teléfono. Los dos en la misma wifi; si Windows pregunta, permite el acceso.</li><li>En la tabla, <b>Igualar paradas</b> ordena como si todos hubieran parado lo mismo.</li></ol><p>Si el live timing no dice quién conduce, un buen piloto parece un buen kart: por eso se marcan menos.</p>',
+    '<h4>En resistència</h4><ol><li>A <b>Esdeveniment</b>, enganxa el reglament o omple parades, stint i box, i posa-hi el teu dorsal.</li><li>A dalt tens si toca parar, quin kart et tocaria i com va el teu stint.</li><li>A cada parada, toca la <b>columna</b> d\'on surt el kart. És el que més ajuda a saber què hi ha al box. Si t\'equivoques, toca\'n una altra.</li><li><b>Box al mòbil</b>: qui sigui al box escaneja el codi i ho apunta des del telèfon. Tots dos a la mateixa wifi; si Windows pregunta, permet l\'accés.</li><li>A la taula, <b>Igualar parades</b> ordena com si tothom hagués parat el mateix.</li></ol><p>Si el live timing no diu qui condueix, un bon pilot sembla un bon kart: per això se\'n marquen menys.</p>',
+    '<h4>In endurance</h4><ol><li>In <b>Event</b>, paste the regulations or fill in stops, stint and pit, and enter your number.</li><li>The top row shows whether to stop, which kart you would get and how your stint is going.</li><li>At each stop, tap the <b>column</b> the kart leaves from. Nothing helps more to know what is in the pit. If you get it wrong, tap another.</li><li><b>Pit on phones</b>: whoever is in the pit scans the code and logs it from their phone. Both on the same Wi-Fi; if Windows asks, allow access.</li><li>In the table, <b>Equal stops</b> ranks everyone as if they had stopped the same number of times.</li></ol><p>If the live timing does not say who is driving, a good driver looks like a good kart, so fewer karts are marked.</p>'],
   // toasts
   recovered: ['Recuperadas {n} actualizaciones de hoy', 'Recuperades {n} actualitzacions d\'avui', 'Recovered {n} updates from today'],
   fallback_web: ['Conexión directa fallida: leyendo la web oficial del live timing en segundo plano', 'Connexió directa fallida: llegint la web oficial del live timing en segon pla', 'Direct connection failed: reading the official live timing site in the background'],
@@ -607,7 +614,6 @@ const S = {
   before_top: [' (antes {n})', ' (abans {n})', ' (was {n})'],
   one_circuit: ['Tiene que quedar al menos un circuito', 'Hi ha d\'haver almenys un circuit', 'At least one circuit must stay'],
   update_ready_toast: ['Hay una versión nueva ({v}). Ábrela en Ajustes.', 'Hi ha una versió nova ({v}). Obre-la als Ajustos.', 'A new version is out ({v}). Open Settings to get it.'],
-  end_col_n: ['Columna {n}', 'Columna {n}', 'Column {n}'],
   cat_avion: ['Avión', 'Avió', 'Fast'],
   cat_pote: ['Pote', 'Pot', 'Slow'],
   cat_neutro: ['Normal', 'Normal', 'Average'],
@@ -617,48 +623,27 @@ const S = {
   end_setup_needed: ['Resistencia: dime cuántos karts hay en total y cómo es el box para seguir los karts.', 'Resistència: digues quants karts hi ha en total i com és el box per seguir els karts.', 'Endurance: tell me how many karts there are and how the pit queue is laid out.'],
   end_setup: ['Configurar', 'Configurar', 'Set up'],
   end_waiting: ['Esperando a la clasificación o a la carrera. En entrenos se miden los karts por su número pintado.', 'Esperant la classificació o la cursa. Als entrenaments es mesuren els karts pel número pintat.', 'Waiting for qualifying or the race. Practice measures karts by their painted number.'],
-  end_box_title: ['Pista y box', 'Pista i box', 'Track and pit'],
-  end_box_sub: ['{k} karts · box {c}×{r}', '{k} karts · box {c}×{r}', '{k} karts · pit {c}×{r}'],
   end_on_track: ['En pista', 'A pista', 'On track'],
   end_in_box: ['En el box', 'Al box', 'In the pit'],
-  end_box_layout: ['Karts esperando (el de arriba de cada columna es el que se lleva quien saque esa columna)', 'Karts esperant (el de dalt de cada columna és el que s\'emporta qui tregui aquesta columna)', 'Waiting karts (the top one in each column goes to whoever draws that column)'],
   end_slot_tip: ['Avión {a} · pote {p}', 'Avió {a} · pot {p}', 'Fast {a} · slow {p}'],
-  end_box_note: ['Efecto en s/vuelta (negativo = rápido) y probabilidad de avión · pote. Con varias columnas, cuantas más columnas apuntes (botón Identificar), más fino.', 'Efecte en s/volta (negatiu = ràpid) i probabilitat d\'avió · pot. Amb diverses columnes, com més columnes apuntis (botó Identificar), més fi.', 'Effect in s/lap (negative = fast) and chance of fast · slow. With several columns, the more columns you log (Identify), the sharper it gets.'],
-  end_practice_title: ['Karts en entrenos (número pintado)', 'Karts als entrenaments (número pintat)', 'Karts in practice (painted number)'],
   end_no_practice: ['Sin entrenos todavía.', 'Encara sense entrenaments.', 'No practice yet.'],
-  end_me_title: ['Tu stint', 'El teu stint', 'Your stint'],
   end_pick_team: ['Pon tu dorsal en Evento (equipos propios) para ver tu stint y el semáforo de parar.', 'Posa el teu dorsal a Esdeveniment (equips propis) per veure el teu stint i el semàfor.', 'Set your number in Event (own teams) to see your stint and the stop light.'],
-  end_v_stop: ['PARA AHORA: hay buenos karts esperando', 'PARA ARA: hi ha bons karts esperant', 'STOP NOW: good karts are waiting'],
-  end_v_wait: ['ESPERA: en el box hay peores karts que el tuyo', 'ESPERA: al box hi ha karts pitjors que el teu', 'WAIT: the pit has worse karts than yours'],
-  end_v_neutral: ['Da igual parar ahora o después', 'Tant fa parar ara o després', 'No gain either way right now'],
-  end_v_early: ['Aún no puedes parar (stint mínimo)', 'Encara no pots parar (stint mínim)', 'Too early to stop (minimum stint)'],
-  end_v_must: ['PARA YA: llegas al stint máximo', 'PARA JA: arribes al stint màxim', 'STOP NOW: maximum stint reached'],
-  end_v_pit: ['En box', 'Al box', 'In the pit'],
   end_stint: ['Stint ', 'Stint ', 'Stint '],
   end_min: ['mín. {m}', 'mín. {m}', 'min {m}'],
   end_max: ['máx. {m}', 'màx. {m}', 'max {m}'],
   end_my_kart: ['Tu kart', 'El teu kart', 'Your kart'],
   end_printed: ['nº {n}', 'núm. {n}', 'no. {n}'],
-  end_if_stop: ['Si paras ahora', 'Si pares ara', 'If you stop now'],
-  end_if_stop_sub: ['avión {a} · pote {p}', 'avió {a} · pot {p}', 'fast {a} · slow {p}'],
   end_stops: ['Paradas', 'Parades', 'Stops'],
   end_stops_left: ['faltan {n}', 'en falten {n}', '{n} left'],
-  end_gain_note: ['«Si paras ahora»: lo que te tocaría (primer kart de una columna al azar) menos lo que llevas, en s/vuelta. Negativo = ganas.', '«Si pares ara»: el que et tocaria (primer kart d\'una columna a l\'atzar) menys el que portes, en s/volta. Negatiu = guanyes.', '"If you stop now": what you would get (top kart of a random column) minus yours, in s/lap. Negative = gain.'],
   end_teams_title: ['Equipos', 'Equips', 'Teams'],
-  end_teams_sub: ['tuyos arriba, luego rivales', 'els teus a dalt, després rivals', 'yours first, then rivals'],
-  end_th_no: ['Dorsal', 'Dorsal', 'No.'],
   end_th_team: ['Equipo', 'Equip', 'Team'],
   end_th_kart: ['Kart', 'Kart', 'Kart'],
   end_th_stint: ['Stint', 'Stint', 'Stint'],
   end_th_stops: ['Paradas', 'Parades', 'Stops'],
-  end_th_eq: ['Igualado', 'Igualat', 'Equalised'],
-  end_in_pit: ['BOX', 'BOX', 'PIT'],
-  end_identify: ['Identificar', 'Identificar', 'Identify'],
-  end_eq_note: ['Igualado: distancia real con el primero de tus equipos a igualdad de paradas (positivo = vas por delante). Cada parada cuesta {s} s, medido hoy.', 'Igualat: distància real amb el primer dels teus equips a igualtat de parades (positiu = vas per davant). Cada parada costa {s} s, mesurat avui.', 'Equalised: real gap to your first team with equal stops (positive = you are ahead). Each stop costs {s} s, measured today.'],
+  end_in_pit: ['Box', 'Box', 'Pit'],
   end_identify_help: ['Si ves qué kart se lleva un equipo (el número pintado) o de qué columna lo sacó en su última parada, apúntalo: manda sobre el cálculo.', 'Si veus quin kart s\'emporta un equip (el número pintat) o de quina columna l\'ha tret a l\'última parada, apunta-ho: mana sobre el càlcul.', 'If you see which kart a team takes (painted number) or which column it took it from at its last stop, log it: it overrides the estimate.'],
   end_printed_now: ['Número pintado del kart que lleva ahora', 'Número pintat del kart que porta ara', 'Painted number of the kart it has now'],
   end_printed_ph: ['p. ej. 12', 'p. ex. 12', 'e.g. 12'],
-  end_col_drawn: ['Columna de su última parada', 'Columna de l\'última parada', 'Column at its last stop'],
   end_my_teams: ['Tus equipos: {list}', 'Els teus equips: {list}', 'Your teams: {list}'],
   end_no_teams: ['Resistencia · pon tus dorsales en Evento', 'Resistència · posa els teus dorsals a Esdeveniment', 'Endurance · set your numbers in Event'],
   end_no_ranking: ['En resistencia no se actualiza la clasificación de Cataluña. He exportado los stints.', 'En resistència no s\'actualitza la classificació de Catalunya. He exportat els stints.', 'Endurance does not update the Catalonia ranking. Stints exported.'],
@@ -679,50 +664,22 @@ const S = {
   end_mark_rival: ['Marcar como rival', 'Marcar com a rival', 'Mark as rival'],
   end_mine_short: ['Mío', 'Meu', 'Mine'],
   end_rival_short: ['Rival', 'Rival', 'Rival'],
-  end_f_eq: ['Pit equalizer', 'Pit equalizer', 'Pit equalizer'],
-  end_f_eq_help: ['mostrar la distancia real a igualdad de paradas', 'mostrar la distància real a igualtat de parades', 'show the real gap with equal stops'],
   end_score: ['El modelo, en las paradas de hoy: acertó si el kart nuevo era avión, normal o pote en {h} de {n}. Error medio {e} s/vuelta (sin modelo, {e0}).', 'El model, a les parades d\'avui: ha encertat si el kart nou era avió, normal o pot en {h} de {n}. Error mitjà {e} s/volta (sense model, {e0}).', 'The model at today\'s stops: guessed fast/average/slow for the new kart in {h} of {n}. Mean error {e} s/lap (no model: {e0}).'],
-  end_score_none: ['El acierto del modelo se mide en cada parada en cuanto el stint siguiente tiene unas cuantas vueltas.', 'L\'encert del model es mesura a cada parada quan el stint següent té unes quantes voltes.', 'Model accuracy is measured at each stop once the next stint has a few laps.'],
-  end_eq_title: ['Pit equalizer', 'Pit equalizer', 'Pit equalizer'],
-  end_eq_vs: ['contra {n}', 'contra {n}', 'vs {n}'],
-  end_eq_empty: ['Marca tu equipo con «Mío» y los rivales con «Rival» en la tabla de equipos: aquí salen solo esos.', 'Marca el teu equip amb «Meu» i els rivals amb «Rival» a la taula d\'equips: aquí només surten aquests.', 'Mark your team with "Mine" and rivals with "Rival" in the teams table: only those show here.'],
-  end_eq_raw: ['live timing {s} s · paradas de más que le faltan {p}', 'live timing {s} s · parades de més que li falten {p}', 'live timing {s} s · extra stops left {p}'],
-  end_show_all: ['Todos', 'Tots', 'All'],
   end_show_marked: ['Solo tuyos y rivales', 'Només teus i rivals', 'Only yours and rivals'],
   end_th_pos: ['Pos.', 'Pos.', 'Pos.'],
-  end_th_kartno: ['Kart', 'Kart', 'Kart'],
   end_th_driver: ['Piloto', 'Pilot', 'Driver'],
   end_th_last: ['Última', 'Última', 'Last'],
   end_th_best: ['Mejor', 'Millor', 'Best'],
   end_th_gap: ['Gap', 'Gap', 'Gap'],
   end_th_laps: ['Vueltas', 'Voltes', 'Laps'],
   end_no_live: ['Esperando al live timing.', 'Esperant el live timing.', 'Waiting for live timing.'],
-  end_th_no_s: ['Nº', 'Nº', 'No.'],
-  end_th_last_s: ['Últ.', 'Últ.', 'Last'],
-  end_th_best_s: ['Mej.', 'Mill.', 'Best'],
-  end_th_laps_s: ['Vtas', 'Vlt.', 'Laps'],
-  end_th_stops_s: ['Par.', 'Par.', 'Pits'],
-  end_mine_icon: ['M', 'M', 'M'],
-  end_rival_icon: ['R', 'R', 'R'],
-  end_pit_s: ['PIT', 'PIT', 'PIT'],
   end_th_pos_s: ['P', 'P', 'P'],
-  end_on: ['SÍ', 'SÍ', 'ON'],
-  end_off: ['NO', 'NO', 'OFF'],
-  end_eq_tip: ['live timing: {g} · le faltan {n} paradas', 'live timing: {g} · li falten {n} parades', 'live timing: {g} · {n} stops left'],
   end_eq_note2: ['Pit equalizer activado: posición y gap como si todos hubieran hecho ya todas sus paradas (cada parada cuesta {s} s, medido hoy). Pasa el ratón por el gap para ver el del live timing.', 'Pit equalizer activat: posició i gap com si tothom ja hagués fet totes les parades (cada parada costa {s} s, mesurat avui). Passa el ratolí pel gap per veure el del live timing.', 'Pit equalizer on: position and gap as if everyone had already made all their stops (each stop costs {s} s, measured today). Hover the gap to see the live timing one.'],
   end_f_long: ['Paradas largas (p. ej. cambio de sentido, incluidas arriba)', 'Parades llargues (p. ex. canvi de sentit, incloses a dalt)', 'Long stops (e.g. direction change, included above)'],
   end_f_longsec: ['Duración de la parada larga (s o m:ss)', 'Durada de la parada llarga (s o m:ss)', 'Long stop length (s or m:ss)'],
-  end_f_closed: ['Box cerrado (minutos de carrera)', 'Box tancat (minuts de cursa)', 'Pit closed (race minutes)'],
-  end_f_closed_ph: ['p. ej. 110-130', 'p. ex. 110-130', 'e.g. 110-130'],
-  end_v_closed: ['Box cerrado ahora', 'Box tancat ara', 'Pit closed now'],
-  end_v_pit_t: ['En box {t} · faltan {l} para el mínimo', 'Al box {t} · falten {l} pel mínim', 'In pit {t} · {l} to the minimum'],
-  end_v_pit_go: ['En box {t} · ya puede salir', 'Al box {t} · ja pot sortir', 'In pit {t} · can leave now'],
-  end_driver_now: ['Piloto: {n}', 'Pilot: {n}', 'Driver: {n}'],
   end_tight: ['Vas justo para las paradas que faltan (margen {s})', 'Vas just per a les parades que falten (marge {s})', 'Tight for the remaining stops (margin {s})'],
   end_long_left: ['Falta {n} parada larga de {m}', 'Falta {n} parada llarga de {m}', '{n} long stop of {m} left'],
-  end_race_clock: ['Carrera {e} · quedan {r}', 'Cursa {e} · queden {r}', 'Race {e} · {r} left'],
   end_pit_closed: ['BOX CERRADO', 'BOX TANCAT', 'PIT CLOSED'],
-  end_eq_tip_long: ['le falta la parada larga ({n})', 'li falta la parada llarga ({n})', 'long stop pending ({n})'],
   kart_no_data_s: ['sin datos', 'sense dades', 'no data'],
   karts_wet_now: ['lectura en mojado', 'lectura en moll', 'wet reading'],
   kart_trend_down: ['va a peor', 'va a pitjor', 'getting worse'],
@@ -730,6 +687,200 @@ const S = {
   chase_nobody: ['Nadie a tiro en las vueltas que quedan: ni cazas ni te cazan.', 'Ningú a tir en les voltes que queden: ni atrapes ni t\'atrapen.', 'Nobody within reach in the laps left: you catch no one and no one catches you.'],
   lap_left_1: ['queda 1 vuelta', 'queda 1 volta', '1 lap left'],
   laps_left_n: ['quedan {n} vueltas', 'queden {n} voltes', '{n} laps left'],
+  // resistencia: cabecera, previsión, rivales, pilotos, avisos y box en el móvil
+  end_h_pit: ['Sal en {l}', 'Surt en {l}', 'Leave in {l}'],
+  end_h_pit_sub: ['Lleváis {t} en box de {n} mínimo', 'Porteu {t} al box de {n} mínim', '{t} in the pit of {n} minimum'],
+  end_h_go: ['Ya puedes salir', 'Ja pots sortir', 'You can leave now'],
+  end_h_must: ['Para ya', 'Para ja', 'Stop now'],
+  end_h_must_sub: ['Quedan {m} de stint máximo', 'Queden {m} de stint màxim', '{m} left of the maximum stint'],
+  end_h_must_stops: ['Si no, no te caben las paradas que faltan', 'Si no, no hi caben les parades que falten', 'Otherwise the remaining stops do not fit'],
+  end_h_closed: ['Box cerrado', 'Box tancat', 'Pit closed'],
+  end_h_early: ['Aún no: {m}', 'Encara no: {m}', 'Not yet: {m}'],
+  end_h_early_then: ['En cuanto puedas parar, conviene mirar el box', 'Quan puguis parar, convé mirar el box', 'As soon as you can stop, check the pit'],
+  end_h_early_best: ['El mejor momento será dentro de unos {m} min', 'El millor moment serà d\'aquí a uns {m} min', 'The best moment is about {m} min away'],
+  end_h_wait: ['Espera unos {m} min', 'Espera uns {m} min', 'Wait about {m} min'],
+  end_h_gain: ['Esperar vale unos {s} s', 'Esperar val uns {s} s', 'Waiting is worth about {s} s'],
+  end_h_stop: ['Para ahora', 'Para ara', 'Stop now'],
+  end_h_gain_stop: ['Alargarlo te costaría unos {s} s', 'Allargar-ho et costaria uns {s} s', 'Staying out would cost about {s} s'],
+  end_h_done: ['Hasta el final', 'Fins al final', 'To the finish'],
+  end_h_done_sub: ['No te quedan paradas obligatorias', 'No et queden parades obligatòries', 'No mandatory stops left'],
+  end_h_neutral: ['Da igual cuándo', 'Tant fa quan', 'Any time is fine'],
+  end_h_neutral_sub: ['Tienes {m} de margen', 'Tens {m} de marge', 'You have {m} to spare'],
+  end_h_next: ['Si paras ahora te toca', 'Si pares ara et toca', 'If you stop now you get'],
+  end_h_odds: ['avión {a} · pote {p}', 'avió {a} · pot {p}', 'fast {a} · slow {p}'],
+  end_h_pace: ['Ritmo objetivo', 'Ritme objectiu', 'Target lap'],
+  end_h_pace_wait: ['faltan vueltas limpias', 'falten voltes netes', 'needs clean laps'],
+  end_h_pace_ok: ['va en su ritmo', 'va al seu ritme', 'on pace'],
+  end_h_pace_slow: ['va {s} s más lento', 'va {s} s més lent', '{s} s off pace'],
+  end_h_pace_fast: ['va {s} s más rápido', 'va {s} s més ràpid', '{s} s faster'],
+  end_left_by: ['(lo dejó el {n})', '(el va deixar el {n})', '(left by {n})'],
+  end_left_by_s: ['del {n}', 'del {n}', 'from {n}'],
+  end_slot_start: ['de reserva', 'de reserva', 'spare'],
+  end_slot_unk: ['sin confirmar', 'sense confirmar', 'unconfirmed'],
+  end_h_early_rem: ['Si paras antes, no llegas al final con los stints que te quedan', 'Si pares abans, no arribes al final amb els stints que et queden', 'Stop sooner and your remaining stints will not reach the finish'],
+  end_w_queue_one: ['Hay un avión en la posición {p} de la fila: saldrá tras {n} paradas más', 'Hi ha un avió a la posició {p} de la fila: sortirà després de {n} parades més', 'A fast kart is {p} in the queue: it comes up after {n} more stops'],
+  end_w_queue: ['Hay un avión en la columna {c}: llega a la primera fila tras {n} paradas en esa columna', 'Hi ha un avió a la columna {c}: arriba a la primera fila després de {n} parades en aquesta columna', 'A fast kart sits in column {c}: it reaches the front after {n} stops in that column'],
+  end_w_pote: ['Ahora te tocaría un pote', 'Ara et tocaria un pot', 'You would get a slow kart now'],
+  end_w_track: ['El {n} lleva un avión y tiene que parar pronto', 'El {n} porta un avió i ha de parar aviat', '{n} has a fast kart and must stop soon'],
+  end_w_box_better: ['Se espera algo mejor en el box', 'S\'espera alguna cosa millor al box', 'Something better is expected in the pit'],
+  end_w_keep_kart: ['Tu kart va mejor que lo que hay en el box', 'El teu kart va millor que el que hi ha al box', 'Your kart is better than what is in the pit'],
+  end_w_better_now: ['Lo que hay en el box es mejor que tu kart', 'El que hi ha al box és millor que el teu kart', 'What is in the pit beats your kart'],
+  end_w_box_same: ['No se espera nada mejor ni peor', 'No s\'espera res millor ni pitjor', 'Nothing better or worse is expected'],
+  end_exit: ['Sale', 'Surt', 'Out'],
+  end_next_turn: ['le toca', 'li toca', 'next'],
+  end_nonames: ['Este live timing no dice quién conduce. Parte de lo que parece el kart puede ser el piloto, así que solo se marcan los muy claros.', 'Aquest live timing no diu qui condueix. Part del que sembla el kart pot ser el pilot, així que només es marquen els molt clars.', 'This live timing does not say who is driving. Part of what looks like the kart may be the driver, so only very clear ones are marked.'],
+  end_known_good: ['Se sabe qué kart hay en el {p} de los huecos.', 'Se sap quin kart hi ha al {p} dels forats.', 'We know which kart is in {p} of the slots.'],
+  end_known_mid: ['Lectura a medias: se sabe qué kart hay en el {p} de los huecos.', 'Lectura a mitges: se sap quin kart hi ha al {p} dels forats.', 'Partial reading: we know {p} of the slots.'],
+  end_known_bad: ['Lectura floja: solo se sabe qué kart hay en el {p} de los huecos. Apunta las columnas.', 'Lectura fluixa: només se sap quin kart hi ha al {p} dels forats. Apunta les columnes.', 'Weak reading: we only know {p} of the slots. Log the columns.'],
+  end_noted: ['Columnas apuntadas: {n} de {of}.', 'Columnes apuntades: {n} de {of}.', 'Columns logged: {n} of {of}.'],
+  end_log_title: ['Últimas entradas a box', 'Últimes entrades a box', 'Latest pit entries'],
+  end_log_sub: ['toca la columna de la que sale', 'toca la columna de la qual surt', 'tap the column it leaves from'],
+  end_log_none: ['Aún no ha parado nadie.', 'Encara no ha parat ningú.', 'Nobody has stopped yet.'],
+  end_log_stop: ['parada {n}', 'parada {n}', 'stop {n}'],
+  end_log_missed: ['recuperada', 'recuperada', 'recovered'],
+  end_ago: ['hace {t}', 'fa {t}', '{t} ago'],
+  end_fc_title: ['Qué kart te tocaría según cuándo pares', 'Quin kart et tocaria segons quan paris', 'Which kart you would get, by stop time'],
+  end_fc_sub: ['por encima de la línea, mejor que el tuyo', 'per sobre de la línia, millor que el teu', 'above the line, better than yours'],
+  end_fc_pick: ['Marca tu equipo en la tabla para ver cuándo te conviene parar.', 'Marca el teu equip a la taula per veure quan et convé parar.', 'Mark your team in the table to see when to stop.'],
+  end_fc_none: ['La previsión sale en cuanto empiece la carrera.', 'La previsió surt quan comenci la cursa.', 'The forecast appears once the race starts.'],
+  end_fc_must: ['Ya no hay margen para elegir.', 'Ja no hi ha marge per triar.', 'No room left to choose.'],
+  end_fc_pit: ['Estás en box.', 'Ets al box.', 'You are in the pit.'],
+  end_fc_now: ['ahora', 'ara', 'now'],
+  end_fc_fast: ['rápido', 'ràpid', 'fast'],
+  end_fc_slow: ['lento', 'lent', 'slow'],
+  end_fc_early: ['aún no puedes', 'encara no pots', 'too early'],
+  end_fc_mine: ['tu kart', 'el teu kart', 'your kart'],
+  end_fc_best: ['mejor en {m}′', 'millor en {m}′', 'best in {m}′'],
+  end_rj_title: ['Si paras ahora, sales', 'Si pares ara, surts', 'If you stop now, you rejoin'],
+  end_rj_ahead: ['a {g} del {n}', 'a {g} del {n}', '{g} behind {n}'],
+  end_rj_behind: ['{g} por delante del {n}', '{g} per davant del {n}', '{g} ahead of {n}'],
+  end_rj_clear: ['Pista libre al salir', 'Pista lliure en sortir', 'Clear track on exit'],
+  end_rj_traffic: ['Tendrás al {n} a {g} s', 'Tindràs el {n} a {g} s', '{n} will be {g} s ahead'],
+  end_rj_slow: ['Ojo: el {n}, más lento, a {g} s', 'Compte: el {n}, més lent, a {g} s', 'Careful: {n}, slower, {g} s ahead'],
+  end_rv_title: ['Rivales', 'Rivals', 'Rivals'],
+  end_rv_sub: ['a igualdad de paradas', 'a igualtat de parades', 'with equal stops'],
+  end_rv_none: ['Marca tu equipo en la tabla para ver a tus rivales.', 'Marca el teu equip a la taula per veure els teus rivals.', 'Mark your team in the table to see your rivals.'],
+  end_rv_inpit: ['está en box', 'és al box', 'in the pit'],
+  end_rv_same: ['vais al mismo ritmo', 'aneu al mateix ritme', 'same pace'],
+  end_rv_catch: ['lo pillas en {n} vueltas', 'l\'atrapes en {n} voltes', 'you catch it in {n} laps'],
+  end_rv_nocatch: ['le recortas, pero no llegas', 'li retalles, però no hi arribes', 'closing, but not in time'],
+  end_rv_away: ['se te va', 'se t\'escapa', 'pulling away'],
+  end_rv_safe: ['te alejas', 't\'allunyes', 'you pull away'],
+  end_rv_caught: ['te pilla en {n} vueltas', 't\'atrapa en {n} voltes', 'catches you in {n} laps'],
+  end_rv_nocaught: ['te recorta, pero no llega', 'et retalla, però no hi arriba', 'closing, but not in time'],
+  end_rv_end_tip: ['Diferencia prevista al final, con su margen', 'Diferència prevista al final, amb el marge', 'Expected gap at the finish, with its margin'],
+  end_rv_auto: ['Los más cercanos al {n}. Marca a tus rivales en la tabla para seguirlos.', 'Els més propers al {n}. Marca els teus rivals a la taula per seguir-los.', 'Closest to {n}. Mark rivals in the table to follow them.'],
+  end_rv_note: ['Respecto al {n}. A la derecha, la diferencia prevista al final.', 'Respecte al {n}. A la dreta, la diferència prevista al final.', 'Relative to {n}. On the right, the expected gap at the finish.'],
+  end_pj: ['Vas P{a} a igualdad de paradas. Con estos ritmos acabarías hacia el P{b}.', 'Vas P{a} a igualtat de parades. Amb aquests ritmes acabaries cap al P{b}.', 'You are P{a} with equal stops. At this pace you would finish around P{b}.'],
+  end_dr_title: ['Pilotos', 'Pilots', 'Drivers'],
+  end_dr_none: ['Aún no hay vueltas de carrera.', 'Encara no hi ha voltes de cursa.', 'No race laps yet.'],
+  end_dr_unknown: ['Sin nombre', 'Sense nom', 'No name'],
+  end_dr_stints: ['{n} stints', '{n} stints', '{n} stints'],
+  end_dr_stint1: ['1 stint', '1 stint', '1 stint'],
+  end_rv_catch1: ['lo pillas ya', 'l\'atrapes ja', 'you catch it now'],
+  end_rv_caught1: ['te pilla ya', 't\'atrapa ja', 'catches you now'],
+  upd_auto: ['Buscarlas automáticamente', 'Buscar-les automàticament', 'Check automatically'],
+  end_dr_reg_tip: ['Regularidad: cuánto varían sus vueltas limpias', 'Regularitat: quant varien les voltes netes', 'Consistency: spread of clean laps'],
+  end_dr_note: ['Ritmo de cada piloto sin contar el kart que le tocó, en s/vuelta. Después, su regularidad y su tiempo al volante.', 'Ritme de cada pilot sense comptar el kart que li va tocar, en s/volta. Després, la regularitat i el temps al volant.', 'Each driver\'s pace without the kart effect, in s/lap. Then consistency and time at the wheel.'],
+  end_tab_table: ['Clasificación', 'Classificació', 'Standings'],
+  end_tab_practice: ['Karts de entrenos', 'Karts d\'entrenaments', 'Practice karts'],
+  end_practice_note: ['Por el número pintado. Si ves qué kart lleva un equipo, apúntalo con # y la app usa este dato.', 'Pel número pintat. Si veus quin kart porta un equip, apunta\'l amb # i l\'app fa servir aquesta dada.', 'By painted number. If you see which kart a team has, log it with # and the app uses this.'],
+  end_left: ['para el final', 'per al final', 'to go'],
+  end_wet: ['MOJADO', 'MULLAT', 'WET'],
+  end_eq_short: ['Igualar paradas', 'Igualar parades', 'Equal stops'],
+  end_al_can_stop: ['Ya puedes parar', 'Ja pots parar', 'You can stop now'],
+  end_al_max5: ['{m} min para el stint máximo', '{m} min per al stint màxim', '{m} min to the maximum stint'],
+  end_al_stop_now: ['Buen momento para parar', 'Bon moment per parar', 'Good moment to stop'],
+  end_al_front: ['Avión en primera fila, columna {c}', 'Avió a primera fila, columna {c}', 'Fast kart at the front, column {c}'],
+  end_al_front_one: ['El siguiente en salir es un avión', 'El següent a sortir és un avió', 'The next kart out is a fast one'],
+  end_al_rival_in: ['El {id} entra en box (parada {n})', 'El {id} entra a box (parada {n})', '{id} enters the pit (stop {n})'],
+  end_al_leave_soon: ['Prepárate: sales en {s} s', 'Prepara\'t: surts en {s} s', 'Get ready: leave in {s} s'],
+  end_al_leave: ['Ya puedes salir del box', 'Ja pots sortir del box', 'You can leave the pit'],
+  end_al_kart_fast: ['Tu kart nuevo es un avión ({e})', 'El teu kart nou és un avió ({e})', 'Your new kart is fast ({e})'],
+  end_al_kart_slow: ['Tu kart nuevo es un pote ({e})', 'El teu kart nou és un pot ({e})', 'Your new kart is slow ({e})'],
+  end_al_pit_closing: ['El box cierra en {m} min', 'El box tanca en {m} min', 'Pit closes in {m} min'],
+  end_al_pit_open: ['Box abierto', 'Box obert', 'Pit open'],
+  end_al_stale: ['Sin datos del live timing desde hace {s} s', 'Sense dades del live timing des de fa {s} s', 'No live timing data for {s} s'],
+  end_al_missed: ['Conexión recuperada: {n} paradas añadidas', 'Connexió recuperada: {n} parades afegides', 'Connection back: {n} stops added'],
+  end_al_wet: ['Pista mojada: karts y pilotos se leen aparte', 'Pista mullada: karts i pilots es llegeixen a part', 'Wet track: karts and drivers are read separately'],
+  end_al_dry: ['Pista seca otra vez', 'Pista seca un altre cop', 'Dry track again'],
+  end_stale: ['Sin datos desde hace {t}', 'Sense dades des de fa {t}', 'No data for {t}'],
+  al_set_title: ['Avisos de resistencia', 'Avisos de resistència', 'Endurance alerts'],
+  al_sound: ['Con sonido', 'Amb so', 'With sound'],
+  al_try: ['Probar', 'Provar', 'Test'],
+  al_g_stop: ['Cuándo parar', 'Quan parar', 'When to stop'],
+  al_g_max: ['Stint máximo', 'Stint màxim', 'Maximum stint'],
+  al_g_front: ['Avión en primera fila', 'Avió a primera fila', 'Fast kart at the front'],
+  al_g_rival: ['Un rival entra en box', 'Un rival entra a box', 'A rival pits'],
+  al_g_leave: ['Salir del box', 'Sortir del box', 'Leaving the pit'],
+  al_g_kart: ['Cómo es tu kart nuevo', 'Com és el teu kart nou', 'How your new kart is'],
+  al_g_pit: ['Box cerrado y abierto', 'Box tancat i obert', 'Pit closed and open'],
+  al_g_data: ['Cortes y cambios de pista', 'Talls i canvis de pista', 'Dropouts and track changes'],
+  end_f_len: ['Duración (min)', 'Durada (min)', 'Length (min)'],
+  end_f_len_ph: ['si no hay cuenta atrás en el live timing', 'si no hi ha compte enrere al live timing', 'if the live timing has no countdown'],
+  end_f_assign: ['Cómo toca el kart', 'Com toca el kart', 'How karts are given'],
+  end_f_as_draw: ['Sorteo de columna', 'Sorteig de columna', 'Column draw'],
+  end_f_as_turn: ['Columnas por turno (A, B, C…)', 'Columnes per torn (A, B, C…)', 'Columns in turn (A, B, C…)'],
+  end_f_as_pool: ['Cualquier kart del box (bombo)', 'Qualsevol kart del box (bombo)', 'Any kart in the pit (pool)'],
+  end_f_norep: ['No se puede repetir kart', 'No es pot repetir kart', 'No repeated karts'],
+  end_f_names: ['Nombre de las columnas', 'Nom de les columnes', 'Column names'],
+  end_f_names_ph: ['p. ej. Roja, Verde, Azul (opcional)', 'p. ex. Vermella, Verda, Blava (opcional)', 'e.g. Red, Green, Blue (optional)'],
+  end_f_closed2: ['Box cerrado (minutos de carrera)', 'Box tancat (minuts de cursa)', 'Pit closed (race minutes)'],
+  end_f_closed2_ph: ['p. ej. 0-10, 225-240', 'p. ex. 0-10, 225-240', 'e.g. 0-10, 225-240'],
+  end_f_sec_race: ['La carrera', 'La cursa', 'The race'],
+  end_f_sec_box: ['El box', 'El box', 'The pit'],
+  end_f_sec_teams: ['Equipos', 'Equips', 'Teams'],
+  end_rg_title: ['Rellenar con el reglamento', 'Omplir amb el reglament', 'Fill in from the rules'],
+  end_rg_help: ['Pega aquí el texto del reglamento. La app busca los datos y te enseña de qué frase sale cada uno antes de usarlos.', 'Enganxa aquí el text del reglament. L\'app busca les dades i t\'ensenya de quina frase surt cadascuna abans de fer-les servir.', 'Paste the rules here. The app finds the values and shows the sentence each one comes from before using them.'],
+  end_rg_ph: ['Pega el reglamento…', 'Enganxa el reglament…', 'Paste the rules…'],
+  end_rg_read: ['Leer', 'Llegir', 'Read'],
+  end_rg_none: ['No he encontrado ningún dato en ese texto.', 'No he trobat cap dada en aquest text.', 'No values found in that text.'],
+  end_rg_use: ['Usar los marcados', 'Fer servir els marcats', 'Use the ticked ones'],
+  end_pr_title: ['Carreras guardadas', 'Curses desades', 'Saved races'],
+  end_pr_save: ['Guardar esta configuración', 'Desar aquesta configuració', 'Save this setup'],
+  end_pr_name: ['Nombre, p. ej. 4H Vendrell', 'Nom, p. ex. 4H Vendrell', 'Name, e.g. 4H Vendrell'],
+  end_pr_use: ['Usar', 'Usar', 'Use'],
+  qr_nav: ['Box en el móvil', 'Box al mòbil', 'Pit on phones'],
+  qr_title: ['El box, en el móvil de tu equipo', 'El box, al mòbil del teu equip', 'The pit, on your team\'s phones'],
+  qr_help: ['Escanea el código con la cámara. El móvil tiene que estar en la misma wifi que este ordenador, o los dos en el punto de acceso de un móvil. No hay que instalar nada.', 'Escaneja el codi amb la càmera. El mòbil ha d\'estar a la mateixa wifi que aquest ordinador, o tots dos al punt d\'accés d\'un mòbil. No cal instal·lar res.', 'Scan the code with the camera. The phone must be on the same Wi-Fi as this computer, or both on a phone hotspot. Nothing to install.'],
+  qr_edit: ['Para apuntar', 'Per apuntar', 'To log'],
+  qr_edit_s: ['Marca columnas y karts', 'Marca columnes i karts', 'Logs columns and karts'],
+  qr_view: ['Solo mirar', 'Només mirar', 'View only'],
+  qr_view_s: ['Para pilotos y familia', 'Per a pilots i família', 'For drivers and family'],
+  qr_on: ['Activar', 'Activar', 'Turn on'],
+  qr_off: ['Apagar', 'Apagar', 'Turn off'],
+  qr_new: ['Cambiar los enlaces', 'Canviar els enllaços', 'Change the links'],
+  qr_new_help: ['Los códigos de antes dejan de funcionar.', 'Els codis d\'abans deixen de funcionar.', 'The old codes stop working.'],
+  qr_net: ['Red', 'Xarxa', 'Network'],
+  qr_conn: ['{n} móviles conectados', '{n} mòbils connectats', '{n} phones connected'],
+  qr_conn1: ['1 móvil conectado', '1 mòbil connectat', '1 phone connected'],
+  qr_conn0: ['Ningún móvil conectado', 'Cap mòbil connectat', 'No phones connected'],
+  qr_none: ['Este ordenador no está en ninguna red. Conéctalo a una wifi o al punto de acceso de un móvil.', 'Aquest ordinador no és a cap xarxa. Connecta\'l a una wifi o al punt d\'accés d\'un mòbil.', 'This computer is not on any network. Connect it to Wi-Fi or a phone hotspot.'],
+  qr_fw: ['Si el móvil no abre la página, Windows la está bloqueando: acepta el aviso del cortafuegos para redes privadas y públicas. En algunas wifis de circuito los aparatos no se ven entre sí; entonces usa el punto de acceso de un móvil.', 'Si el mòbil no obre la pàgina, Windows l\'està bloquejant: accepta l\'avís del tallafoc per a xarxes privades i públiques. En algunes wifis de circuit els aparells no es veuen entre si; llavors fes servir el punt d\'accés d\'un mòbil.', 'If the phone cannot open the page, Windows is blocking it: accept the firewall prompt for private and public networks. On some track Wi-Fi devices cannot see each other; use a phone hotspot then.'],
+  qr_err: ['No se ha podido activar: {e}', 'No s\'ha pogut activar: {e}', 'Could not turn it on: {e}'],
+  qr_only_end: ['El box en el móvil es para carreras de resistencia. Elige ese formato en Evento.', 'El box al mòbil és per a curses de resistència. Tria aquest format a Esdeveniment.', 'The pit on phones is for endurance races. Pick that format in Event.'],
+  bx_box: ['Box', 'Box', 'Pit'],
+  bx_stint: ['Stint', 'Stint', 'Stint'],
+  bx_race: ['Carrera', 'Cursa', 'Race'],
+  bx_drivers: ['Pilotos', 'Pilots', 'Drivers'],
+  bx_conn: ['Conectando con el ordenador…', 'Connectant amb l\'ordinador…', 'Connecting to the computer…'],
+  bx_lost: ['Sin conexión con el ordenador. Lo que apuntes se envía al volver.', 'Sense connexió amb l\'ordinador. El que apuntis s\'envia en tornar.', 'No connection to the computer. What you log is sent when it is back.'],
+  bx_bad: ['Este enlace ya no vale. Pide el código QR de nuevo.', 'Aquest enllaç ja no val. Demana el codi QR de nou.', 'This link no longer works. Ask for the QR code again.'],
+  bx_undo: ['Deshacer', 'Desfer', 'Undo'],
+  bx_done_col: ['{n}: columna {c}', '{n}: columna {c}', '{n}: column {c}'],
+  bx_done_del: ['{n}: columna borrada', '{n}: columna esborrada', '{n}: column cleared'],
+  bx_done_kart: ['{n}: kart {k}', '{n}: kart {k}', '{n}: kart {k}'],
+  bx_view: ['Solo mirar', 'Només mirar', 'View only'],
+  bx_wait: ['Esperando a que empiece la carrera.', 'Esperant que comenci la cursa.', 'Waiting for the race to start.'],
+  bx_kart_q: ['¿Qué número pintado lleva el {n}?', 'Quin número pintat porta el {n}?', 'Which painted number does {n} have?'],
+  bx_ok: ['Guardar', 'Desar', 'Save'],
+  bx_del: ['Borrar', 'Esborrar', 'Delete'],
+  bx_sound: ['Sonido', 'So', 'Sound'],
+  wet_auto: ['Pista: automático', 'Pista: automàtic', 'Track: auto'],
+  wet_wet: ['Pista mojada', 'Pista mullada', 'Wet track'],
+  wet_dry: ['Pista seca', 'Pista seca', 'Dry track'],
+  demo_endur: ['Demo de resistencia', 'Demo de resistència', 'Endurance demo'],
+  demo_endur_help: ['Una carrera inventada de 4 horas, con 15 equipos y sorteo de columnas. Empieza a mitad de carrera.', 'Una cursa inventada de 4 hores, amb 15 equips i sorteig de columnes. Comença a mitja cursa.', 'A made-up 4-hour race with 15 teams and a column draw. It starts mid-race.'],
 };
 
 const LANGS = [['es', 'Castellano'], ['ca', 'Català'], ['en', 'English']];
@@ -2002,8 +2153,1935 @@ function buildEvent(pilots, opts) {
 module.exports = { buildEvent, fmtLap, gridHtml };
 
 };
+mods["endurance"] = function (module, exports, require) {
+'use strict';
+// Modo resistencia: los dorsales son de los equipos y van cambiando de kart en cada parada.
+//
+// 1) Ritmo de cada stint. Cada vez que un equipo sale del box empieza un stint con un kart que no sabemos
+//    cuál es. Vuelta = pista(franja de 10 min) + piloto + kart del stint + ruido. La franja recoge que la
+//    pista se engoma, la noche, el cambio de sentido…; el piloto sale del nombre que da el live timing.
+//    Lo que se rueda en mojado va aparte: ni un piloto ni un kart valen lo mismo que en seco.
+// 2) Qué kart físico es cada uno. La cola del box se modela tal como funciona: N columnas, el equipo que
+//    entra sortea una columna, se lleva el primer kart de esa columna y deja el suyo al final de ella
+//    (también por turno o con bombo único, según el reglamento). Como no se sabe qué columna le tocó, se
+//    siguen muchas historias posibles a la vez (partículas) y se les da más peso a las que explican mejor
+//    los ritmos: si un kart físico pasa por varios equipos, sus stints deberían parecerse. Lo que
+//    identifiques a mano («el 29 lleva el kart 12», «el 29 sacó la columna B») manda sobre el cálculo.
+// 3) Con eso se sabe, en cada momento, qué karts buenos y malos hay en pista y en cada hueco del box.
+// 4) Previsión: se simula cómo va a cambiar el box con las paradas que vienen, y sale el mejor momento
+//    para parar dentro de lo que deja el reglamento.
+const { cholesky, cholSolve, invDiag } = require('./linalg');
+const { normCdf, quantile } = require('./model');
+
+const DEF = {
+  nKarts: 0,            // karts en total (con los de reserva). 0 = equipos + columnas
+  cols: 3,              // columnas del box (las que se sortean)
+  rows: 1,              // karts esperando en cada columna al empezar
+  assign: 'draw',       // cómo toca el kart: 'draw' sorteo de columna · 'turn' columnas por turno · 'pool' bombo único
+  noRepeat: false,      // el reglamento no deja repetir un kart que ya llevó el equipo
+  pitMin: 90,           // s, parada mínima (pit-in → pit-out)
+  longStops: 0,         // paradas largas obligatorias (p. ej. cambio de sentido), incluidas en «stops»
+  longSec: 300,         // s, duración de la parada larga
+  pitClosed: null,      // [desde, hasta] en minutos de carrera con el box cerrado, o una lista de ventanas
+  stintMin: 15 * 60,    // s, sin contar el tiempo en box
+  stintMax: 45 * 60,
+  stops: 5,             // paradas obligatorias
+  raceSec: 0,           // duración de la carrera (0 = la que diga la cuenta atrás del live timing)
+  binSec: 600,          // franjas de pista
+  kartSd: 0.30,         // s/vuelta a 60 s (como en sprint)
+  driverSd: 0.60,       // nivel de un piloto de un equipo cualquiera
+  teamShare: 0.5,       // parte de ese nivel que comparten los pilotos de un mismo equipo
+  driftHour: 0.03,      // s/vuelta que puede cambiar un kart en una hora (en una de 24 h importa)
+  wetKartSd: 0.20,      // un kart en mojado no rinde igual que en seco
+  wetDrvSd: 0.30,       // y hay pilotos mejores o peores en mojado
+  wetPct: 1.05,         // franja en mojado: un 5 % más lenta que la pista en seco
+  thr: 0.15,            // s/vuelta para avión / pote
+  confThr: 0.75,        // prob. mínima para marcarlo (como en sprint)
+  maxLabel: 5,          // nunca más de 5 aviones ni 5 potes
+  obsInfl: 1.25,        // un stint es algo menos fiable de lo que dice el ajuste (el piloto se repite de un stint a otro)
+  particles: 600,
+  freezeSec: 8 * 3600,  // los stints acabados hace más de esto ya no se recalculan (carreras de 12 y 24 h)
+  seed: 12345,
+};
+
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function gauss(r) { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
+
+// mínimos cuadrados y ≈ c0 + c1·x + c2·z + c3·x²
+function ols(x, z, y) {
+  const A = new Float64Array(16), b = new Float64Array(4), n = x.length;
+  for (let i = 0; i < n; i++) { const f = [1, x[i], z[i], x[i] * x[i]]; for (let p = 0; p < 4; p++) { b[p] += f[p] * y[i]; for (let q = 0; q < 4; q++) A[p * 4 + q] += f[p] * f[q]; } }
+  for (let p = 0; p < 4; p++) A[p * 5] += 1e-6 * n;
+  return cholSolve(cholesky(A, 4), 4, b);
+}
+
+class EnduranceEngine {
+  constructor(opts) {
+    this.o = Object.assign({}, DEF, opts || {});
+    this.rand = mulberry(this.o.seed);
+    this.teams = {};        // id -> {id, name, inPit, pitInTs, pitOutTs, stint, stops, laps, …}
+    this.stints = [];       // {i, team, start, end, laps:[{t, ts, driver}]}
+    this.events = [];       // historial del box en orden (paradas y stints)
+    this.manual = { kart: [], column: [], printedEff: {}, wet: [] };
+    this.predictions = [];  // lo que se esperaba en cada parada, para medir después si acertó
+    this.started = false;
+    this.P = null;          // partículas
+    this.fitCache = null;
+    this.frozen = {};       // stint -> lectura ya cerrada (carreras largas)
+    this.lapRef = null;
+    this.bulk = false;      // recuperando una grabación: no se apuntan predicciones
+    this.rev = 0;           // sube con cada cambio del box o dato a mano
+  }
+  set(opts) { Object.assign(this.o, opts); this._rebuild(); }
+  team(id, name) {
+    id = String(id);
+    if (!this.teams[id]) this.teams[id] = { id, name: name || id, inPit: false, pitInTs: null, pitOutTs: null, stint: null, stops: 0, base: 0, pass: 0, pitTimes: [], lastLapTs: null, laps: 0, crossings: [] };
+    if (name) this.teams[id].name = name;
+    return this.teams[id];
+  }
+  // Paradas hechas: las vistas o las que marca el live timing, la que sea mayor. El contador del live timing
+  // también suma los pasos por el pit lane que no son paradas: se descuentan.
+  stopsOf(tm) { return Math.max(tm.stops || 0, (tm.stopsApex || 0) - (tm.pass || 0)); }
+  // Paradas cuyo tiempo aún no sale en el gap: el live timing no lo actualiza hasta que el equipo vuelve a pasar
+  // por meta. Mientras tanto, para igualar paradas esa cuenta como pendiente (si no, entrar en box te pondría primero).
+  unpaid(tm) { return this.stopsOf(tm) > tm.base && (tm.inPit || (tm.pitInTs && (tm.crossings[tm.crossings.length - 1] || 0) < (tm.pitOutTs || 0))) ? 1 : 0; }
+  // Salida de la carrera: cada equipo arranca con su kart (el de la qualy).
+  start(ts, teamList) {
+    if (teamList) for (const t of teamList) this.team(t.id, t.name);
+    if (!(ts > 1e11)) ts = Date.now();
+    this.started = true; this.t0 = ts;
+    for (const tm of Object.values(this.teams)) if (tm.stint == null) this._newStint(tm, ts, true);
+    this._rebuild();
+  }
+  // Conectarse con la carrera ya empezada: las paradas que ya lleva cada equipo cuentan, pero no se sabe
+  // con qué karts, así que el box se empieza a seguir desde aquí.
+  setBaseStops(teamId, n) {
+    const tm = this.team(teamId);
+    if (tm.stops || !(n > 0)) return;
+    tm.stops = n; tm.base = n; this.rev++;
+  }
+  // Hora de salida de la carrera: la primera vuelta de los stints de carrera menos su tiempo
+  raceStart() {
+    if (this.raceStartFixed) return this.raceStartFixed;
+    let t = Infinity;
+    for (const s of this.stints) if ((s.phase || (s.first && !this.hadPhase)) && s.laps[0]) t = Math.min(t, s.laps[0].ts - (s.laps[0].t || 0) * 1000);
+    return isFinite(t) ? t : null;
+  }
+  longDone(tm) { return tm.pitTimes.filter(x => x >= this.o.longSec * 800).length; }
+  closedWindows() { const pc = this.o.pitClosed; return !pc || !pc.length ? [] : Array.isArray(pc[0]) ? pc : [pc]; }
+  // ¿Está cerrado el box en este momento? (minutos de carrera)
+  pitClosedNow(now) {
+    const rs = this.raceStart(), w = this.closedWindows();
+    if (!w.length || rs == null || !now) return false;
+    const m = (now - rs) / 60000; return w.some(([a, b]) => m >= a && m < b);
+  }
+  // Empieza la carrera después de la clasificación: mismo kart, pero stint, paradas y tiempos desde cero.
+  newPhase(ts) {
+    if (!this.started) return;
+    if (!(ts > 1e11)) ts = Date.now();
+    this.hadPhase = true;
+    for (const tm of Object.values(this.teams)) {
+      const s = this.stints[tm.stint]; if (s && s.end == null) s.end = ts;
+      tm.inPit = false; tm.stops = 0; tm.base = 0; tm.pass = 0; tm.stopsApex = 0; tm.pitTimes = []; tm.crossings = []; tm.laps = 0;
+      // la hora de inicio la pone la primera vuelta (la sesión de carrera se carga antes de la salida)
+      const ns = this._newStint(tm, ts, false); ns.phase = true; ns.start = 0;
+      this.events.push({ type: 'stint', team: tm.id, ts, stint: ns.i, phase: true });
+    }
+    this.predictions = [];
+    this._rebuild();
+  }
+  _newStint(tm, ts, first) {
+    const s = { i: this.stints.length, team: tm.id, start: ts, end: null, laps: [], first: !!first };
+    this.stints.push(s); tm.stint = s.i; tm.pitOutTs = ts;
+    return s;
+  }
+  // inicio del stint: si no hay hora buena (p. ej. el live timing se cargó sin hora), la primera vuelta
+  _stintStart(st) { return st && st.start > 1e11 ? st.start : st && st.laps[0] ? st.laps[0].ts - (st.laps[0].t || 0) * 1000 : null; }
+  lap(teamId, t, ts, driver) {
+    const tm = this.team(teamId);
+    if (!this.started) this.start(ts);
+    else if (tm.stint == null) this._newStint(tm, ts, true);      // equipo que aparece con la carrera en marcha
+    // vueltas imposibles (p. ej. 3,5 s al pasar por la línea del pit lane) no cuentan como paso por meta
+    const ref = this.lapRef;
+    if (ref && t > 0 && t < 0.6 * ref) return;
+    tm.laps++; tm.crossings.push(ts); tm.lastLapTs = ts;
+    if (tm.inPit) return;                       // vuelta con la parada dentro
+    const s = this.stints[tm.stint]; if (!s) return;
+    s.laps.push({ t, ts, driver: driver || null });
+    this.fitCache = null;
+  }
+  pitIn(teamId, ts) {
+    const tm = this.team(teamId);
+    if (!this.started || tm.inPit) return;
+    // antes de la parada: lo que el modelo espera que le toque (primer kart de una columna al azar)
+    if (this.o.track !== false && !this.bulk) {
+      try {
+        const fresh = this._last && ts - this._last.ts >= 0 && ts - this._last.ts < 60e3 && this._last.rev === this.rev;
+        const a = fresh ? this._last.a : this.analyze(ts);
+        const nx = a && this.nextKart(a, tm.id);
+        if (nx) this.predictions.push({ team: tm.id, ts, stopNo: tm.stops + 1, exp: nx.eff, pAvion: nx.pAvion, pPote: nx.pPote });
+      } catch (e) {}
+    }
+    tm.inPit = true; tm.pitInTs = ts; tm.stops++; this.rev++;
+    const s = this.stints[tm.stint]; if (s) { s.end = ts; s.inLapDrop = true; }
+    this._event({ type: 'swap', team: tm.id, ts, stopNo: tm.stops });
+  }
+  _event(e) {      // en orden de hora: una parada recuperada puede llegar tarde
+    let i = this.events.length;
+    if (e.late) while (i > 0 && this.events[i - 1].ts > e.ts) i--;
+    this.events.splice(i, 0, e);
+  }
+  pitOut(teamId, ts) {
+    const tm = this.team(teamId);
+    if (!tm.inPit) return;
+    const dur = ts - tm.pitInTs;
+    // entrar y salir en mucho menos que la parada mínima no es una parada (paso por el pit lane, error del
+    // live timing): se deshace y el stint sigue
+    if (dur < 0.5 * this.o.pitMin * 1000 && !tm.pitApprox) {
+      tm.inPit = false; tm.stops = Math.max(tm.base, tm.stops - 1); tm.pass++; this.rev++;
+      for (let i = this.events.length - 1; i >= 0; i--) if (this.events[i].type === 'swap' && this.events[i].team === tm.id) { this.events.splice(i, 1); break; }
+      const s = this.stints[tm.stint]; if (s) { s.end = null; s.inLapDrop = false; }
+      for (let i = this.predictions.length - 1; i >= 0; i--) if (this.predictions[i].team === tm.id) { this.predictions.splice(i, 1); break; }
+      this._rebuild();
+      return;
+    }
+    // una «parada» de más de 15 min no es una parada (coche retirado, corte del live timing…): no cuenta para el coste
+    tm.inPit = false; this.rev++; if (dur < 15 * 60e3) tm.pitTimes.push(tm.pitApprox ? Math.max(dur, this.o.pitMin * 1000) : dur);
+    tm.pitApprox = false;
+    const s = this._newStint(tm, ts, false); s.outLapDrop = true;
+    this._event({ type: 'stint', team: tm.id, ts, stint: s.i });
+  }
+  // ----- paradas que no se vieron (corte de conexión) -----
+  // El live timing dice que el equipo lleva más paradas de las que hemos visto: se añade el cambio de kart,
+  // con la hora aproximada (o la exacta, si se sabe cuánto lleva en pista). list: [{team, n, outTs?, inPit?}]
+  addMissedStops(list, ts) {
+    let added = 0;
+    const todo = [];
+    for (const x of list) {
+      const tm = this.team(x.team);
+      if (!this.started || tm.stint == null) continue;
+      if (tm.inPit) {                              // entró antes del corte y ya está fuera
+        if (x.inPit) continue;
+        const out = Math.max(tm.pitInTs + this.o.pitMin * 1000, Math.min(ts, x.outTs || (tm.pitInTs + this.o.pitMin * 1000)));
+        this.pitOut(tm.id, out); if (x.n <= 0) continue;
+      }
+      const from = Math.max(tm.lastLapTs || 0, tm.pitOutTs || 0, this._stintStart(this.stints[tm.stint]) || 0) || ts - 60e3;
+      for (let k = 0; k < x.n; k++) {
+        const last = k === x.n - 1;
+        const span = (ts - from) / (x.n + (x.inPit ? 0.5 : 1));
+        let out = last && x.outTs ? x.outTs : from + span * (k + 1);
+        let inn = Math.max(from, out - this.o.pitMin * 1000 * 1.1);
+        if (last && x.inPit) { inn = Math.max(from, x.inTs || ts); out = null; }
+        todo.push({ tm, inn, out });
+      }
+    }
+    todo.sort((a, b) => a.inn - b.inn);
+    for (const x of todo) {
+      const { tm } = x;
+      const s = this.stints[tm.stint]; if (s) { s.end = x.inn; s.inLapDrop = true; }
+      tm.stops++; added++;
+      this._event({ type: 'swap', team: tm.id, ts: x.inn, stopNo: tm.stops, late: true, missed: true });
+      if (x.out == null) { tm.inPit = true; tm.pitInTs = x.inn; tm.pitApprox = true; continue; }     // sigue en box: no se sabe desde cuándo
+      const ns = this._newStint(tm, x.out, false); ns.outLapDrop = true; ns.missed = true;
+      this._event({ type: 'stint', team: tm.id, ts: x.out, stint: ns.i, late: true });
+    }
+    if (added || todo.length) { this.rev++; this.fitCache = null; }
+    return added;
+  }
+  // ----- lo que se ve en el box -----
+  _put(list, v, val) {             // un dato por parada: apuntarlo otra vez lo corrige
+    const i = list.findIndex(m => m.team === v.team && m.stopNo === v.stopNo);
+    if (i >= 0) list.splice(i, 1);
+    if (val != null && val !== '') list.push(v);
+    this.rev++; this._rebuild();
+  }
+  // El kart que lleva AHORA el equipo es el que tiene este número pintado (vacío = borrar el dato)
+  setKart(teamId, printed, ts, stopNo) { const tm = this.team(teamId); const v = { team: tm.id, printed: String(printed == null ? '' : printed).trim(), stopNo: stopNo == null ? tm.stops : stopNo, ts }; this._put(this.manual.kart, v, v.printed); return v; }
+  // En su parada n.º stopNo (por defecto la última) el equipo sacó la columna col (0..cols-1; null = borrar)
+  setColumn(teamId, col, stopNo) { const tm = this.team(teamId); const v = { team: tm.id, col: col == null || col === '' ? null : +col, stopNo: stopNo == null ? tm.stops : stopNo }; this._put(this.manual.column, v, v.col); return v; }
+  // Pista mojada o seca desde ahora, puesto a mano ('auto' = que lo decida el cálculo)
+  setWet(mode, ts) { this.manual.wet.push({ ts, mode }); this.rev++; this.frozen = {}; this._rebuild(); }
+  // Lo que vale el kart con este número pintado, visto en los entrenos
+  setPrintedEffect(printed, eff, sd) {
+    const k = String(printed), old = this.manual.printedEff[k];
+    if (old && Math.abs(old.eff - eff) < 1e-4 && Math.abs(old.sd - (sd || 0.12)) < 1e-4) return;
+    this.manual.printedEff[k] = { eff, sd: sd || 0.12 }; this.fitCache = null;
+  }
+  clearManual() { this.manual = { kart: [], column: [], printedEff: this.manual.printedEff, wet: [] }; this._rebuild(); }
+  // Las últimas entradas a box, con lo que se ha apuntado de cada una
+  stopLog(n) {
+    const out = [];
+    for (let i = this.events.length - 1; i >= 0 && out.length < (n || 12); i--) {
+      const e = this.events[i]; if (e.type !== 'swap') continue;
+      const c = this.manual.column.find(m => m.team === e.team && m.stopNo === e.stopNo), k = this.manual.kart.find(m => m.team === e.team && m.stopNo === e.stopNo);
+      const tm = this.teams[e.team];
+      out.push({ team: e.team, name: tm && tm.name, stopNo: e.stopNo, ts: e.ts, col: c ? c.col : null, printed: k ? k.printed : null, missed: !!e.missed, inPit: !!(tm && tm.inPit && tm.stops === e.stopNo) });
+    }
+    return out;
+  }
+
+  // karts en total: los que diga el usuario; si no, equipos + los que caben esperando en el box
+  nKarts() { const T = Object.keys(this.teams).length; return this.o.nKarts ? Math.max(this.o.nKarts, T + 1) : T + Math.max(1, this.o.cols * this.o.rows); }
+  // columnas que se siguen por separado (en bombo único todo el box es un solo montón)
+  nCols() { return this.o.assign === 'pool' ? 1 : Math.max(1, this.o.cols); }
+
+  // ----- mojado -----
+  _wetManual(ts) { let m = null; for (const w of this.manual.wet) if (w.ts <= ts) m = w.mode; return m === 'wet' ? true : m === 'dry' ? false : null; }
+
+  // ¿da el live timing el nombre de quien conduce?
+  _named() { const s = this.stints.filter(x => x.laps.length >= 2); return !s.length || s.filter(x => x.laps.some(l => l.driver)).length >= s.length * 0.5; }
+  // clave de un piloto. Si el live timing no da su nombre, cada stint es un piloto distinto (en una resistencia
+  // cambian en cada parada): si no, el cambio de piloto se le cargaría al kart
+  _dk(team, name, stint) { return 'D:' + team + ':' + (name || '#' + stint); }
+  // Lo que se sabe de un piloto; sin nombre, la media de los stints del equipo
+  _drv(fit, team, name, stint) {
+    const d = fit.driver[this._dk(team, name, stint)]; if (d) return d;
+    let a = 0, n = 0, v = 0, r = 0, rn = 0;
+    for (const q of Object.values(fit.driver)) if (q.team === String(team) && q.n) { a += q.eff * q.n; v += q.sd * q.sd * q.n; n += q.n; if (q.reg != null) { r += q.reg * q.reg * q.n; rn += q.n; } }
+    return n ? { eff: a / n, sd: Math.sqrt(v / n), n, team: String(team), name: null, reg: rn ? Math.sqrt(r / rn) : null, wet: 0 } : null;
+  }
+  // Cuánto se diferencian de verdad las vueltas, los pilotos de un equipo y los equipos en ESTA carrera: una de
+  // aficionados no se parece a una de equipos buenos. Con pocos datos manda lo habitual.
+  _spread(laps, kMed, scale) {
+    const o = this.o, sq = x => x * x, g = {}, st = {}, lim = 0.08 * 60 * scale;
+    for (const l of laps) { if (l.w) continue; const r = Math.max(-lim, Math.min(lim, l.t - kMed[l.b])); const S = st[l.s] = st[l.s] || []; S.push(r); (g[l.team] = g[l.team] || {})[l.d] = (g[l.team][l.d] || new Set()).add(l.s); }
+    const pL = sq(0.35 * scale), pD = Math.max(1e-4, sq(o.driverSd * scale) * (1 - o.teamShare)), pT = Math.max(1e-4, sq(o.driverSd * scale) * o.teamShare), vK = sq(o.kartSd * scale);
+    const mean = {}; let ss = 0, df = 0;
+    for (const [k, r] of Object.entries(st)) { const m = r.reduce((a, b) => a + b, 0) / r.length; mean[k] = m; if (r.length >= 4) { for (const q of r) ss += sq(q - m); df += r.length - 1; } }
+    const lap = Math.max(0.5 * pL, (60 * pL + ss) / (60 + df));
+    // entre pilotos de un mismo equipo: lo que varía de uno a otro menos el ruido de las vueltas y el del kart
+    let sw = 0, dw = 0, nz = 0; const tm = [];
+    for (const ds of Object.values(g)) {
+      const a = []; for (const S of Object.values(ds)) { let m = 0, n = 0, z = 0; for (const k of S) if (st[k].length >= 4) { m += mean[k]; z += lap / st[k].length + vK; n++; } if (n) a.push({ m: m / n, z: z / n / n }); }
+      if (!a.length) continue;
+      const m = a.reduce((x, y) => x + y.m, 0) / a.length; tm.push({ m, n: a.length, z: a.reduce((x, y) => x + y.z, 0) / a.length });
+      if (a.length > 1) { for (const q of a) { sw += sq(q.m - m); nz += q.z * (1 - 1 / a.length); } dw += a.length - 1; }
+    }
+    const D = Math.min(sq(2 * scale), Math.max(0.5 * pD, (8 * pD + Math.max(0, sw - nz)) / (8 + dw)));
+    let T = pT;
+    if (tm.length >= 4) { const m = tm.reduce((a, q) => a + q.m, 0) / tm.length; let e = 0; for (const q of tm) e += sq(q.m - m) - (D + q.z) / q.n; T = Math.min(sq(3 * scale), Math.max(0.5 * pT, (6 * pT + Math.max(0, e)) / (6 + tm.length - 1))); }
+    return { lap, D, T };
+  }
+
+  // ----- 1) ritmo de cada stint -----
+  fit() {
+    if (this.fitCache) return this.fitCache;
+    const o = this.o, t0 = this.t0 || 0;
+    // en una carrera larga, los stints de hace muchas horas ya no se recalculan
+    let lastTs = 0; for (const s of this.stints) { const l = s.laps[s.laps.length - 1]; if (l && l.ts > lastTs) lastTs = l.ts; }
+    const limit = lastTs - o.freezeSec * 1000;
+    const act = this.stints.filter(s => !this.frozen[s.i]);
+    const allT = [];
+    for (const s of act) for (let i = s.outLapDrop ? 1 : 0; i < s.laps.length; i++) allT.push(s.laps[i].t);
+    const med0 = quantile(allT, 0.5) || this.lapRef || 60;
+    // mediana por franja para quitar vueltas raras (tráfico, trompos, banderas) y ver si la pista está mojada
+    const bin0 = l => Math.floor((l.ts - t0) / 1000 / o.binSec);
+    const byBin = {};
+    for (const s of act) for (const l of s.laps) (byBin[bin0(l)] = byBin[bin0(l)] || []).push(l.t);
+    const med35 = {}; for (const [b, ts] of Object.entries(byBin)) med35[b] = quantile(ts, 0.35);
+    const refs = Object.entries(med35).filter(([b]) => byBin[b].length >= 8).map(([, v]) => v);
+    const dryRef = Math.min(this.dryRef || Infinity, refs.length ? quantile(refs, 0.2) : Infinity);
+    // mojado: franja claramente más lenta que la pista en seco, con vueltas de casi todos y que no sea un tramo suelto
+    // (un coche de seguridad o un corte del live timing también dan unas vueltas lentas)
+    const nT = new Set(act.filter(s => s.laps.length).map(s => s.team)).size, slow = b => !!byBin[b] && byBin[b].length >= Math.max(8, 0.8 * nT) && med35[b] > dryRef * o.wetPct, wetB = {};
+    for (const b of Object.keys(byBin)) wetB[b] = isFinite(dryRef) && slow(b) && (slow(+b - 1) || slow(+b + 1) || byBin[b].length >= 3 * nT);
+    const wetOf = l => { const m = this._wetManual(l.ts); return m != null ? m : wetB[bin0(l)]; };
+    // en mojado la pista cambia más deprisa: franjas de la mitad
+    const key = (l, w) => w ? 'w' + Math.floor((l.ts - t0) / 1000 / (o.binSec / 2)) : 'd' + bin0(l);
+    const byKey = {}, all = [];
+    for (const s of act) {
+      // si el nombre del piloto llega a media tanda, vale para toda ella
+      let drv = null; for (const l of s.laps) if (l.driver) { drv = l.driver; break; }
+      for (let i = s.outLapDrop ? 1 : 0; i < s.laps.length; i++) {
+        const l = s.laps[i], w = wetOf(l), k = key(l, w), name = l.driver || drv;
+        (byKey[k] = byKey[k] || []).push(l.t);
+        all.push({ s: s.i, team: s.team, b: k, w, d: this._dk(s.team, name, s.i), name, t: l.t, ts: l.ts });
+      }
+    }
+    const kMed = {}; for (const [k, ts] of Object.entries(byKey)) kMed[k] = quantile(ts, 0.35);
+    // vueltas raras (tráfico, trompos, banderas): se miran contra el ritmo del propio stint, no contra el de la
+    // pista, para no tirar las de un equipo lento
+    const rat = {}; for (const l of all) (rat[l.s] = rat[l.s] || []).push(l.t / kMed[l.b]);
+    const own = {}; for (const [k, r] of Object.entries(rat)) { const q = quantile(r, 0.4), u = r.length / (r.length + 2); own[k] = Math.min(1.15, Math.max(0.9, u * q + (1 - u))); }
+    const laps = all.filter(l => { const r = l.t / kMed[l.b] / own[l.s]; return r <= (l.w ? 1.06 : 1.03) && r >= (l.w ? 0.93 : 0.955); });
+    const dryT = laps.filter(l => !l.w).map(l => l.t);
+    const med = dryT.length >= 20 ? quantile(dryT, 0.5) : med0;
+    this.lapRef = med;
+    const scale = med / 60, sq = x => x * x;
+    let last = null; for (const l of all) if (!last || l.ts > last.ts) last = l;
+    const mNow = last ? this._wetManual(Infinity) : null;
+    const wetNow = mNow != null ? mNow : !!(last && last.w);
+    const V = this._spread(laps, kMed, scale), vK = sq(o.kartSd * scale), vKw = vK + sq(o.wetKartSd * scale);
+    const res = { med, scale, stint: Object.assign({}, this.frozen), driver: {}, wetNow, anyWet: all.some(l => l.w), base: null, clean: {}, spread: { lap: Math.sqrt(V.lap) / scale, driver: Math.sqrt(V.D) / scale, team: Math.sqrt(V.T) / scale } };
+    for (const [k, v] of Object.entries(this.drvOld || {})) res.driver[k] = Object.assign({}, v);
+    // parámetros: pista (una línea quebrada: va cambiando, no a saltos), equipos, pilotos y stints (en seco y en
+    // mojado por separado). Si no se sabe quién conduce, piloto y kart de ese stint van juntos y se reparten después.
+    const ix = {}; let n = 0;
+    const id = k => ix[k] == null ? (ix[k] = n++) : ix[k];
+    for (const l of laps) {
+      const u = (l.ts - t0) / 1000 / (l.w ? o.binSec / 2 : o.binSec), k0 = Math.floor(u), f = u - k0, c = l.w ? 'w' : 'd';
+      l.i = [id('b' + c + k0), id('b' + c + (k0 + 1)), id('t' + l.team), id((l.w ? 'x' : 's') + l.s)]; l.c = [1 - f, f, 1, 1];
+      if (l.name) { l.i.push(id(l.d)); l.c.push(1); if (l.w) { l.i.push(id('m' + l.d)); l.c.push(1); } }
+    }
+    if (!n) { this.fitCache = res; return res; }
+    const A = new Float64Array(n * n), y = new Float64Array(n);
+    for (const l of laps) { const v = l.w ? V.lap * 2.2 : V.lap, K = l.i.length; for (let p = 0; p < K; p++) { const a = l.i[p], ca = l.c[p] / v; y[a] += l.t * ca; for (let q = 0; q < K; q++) A[a * n + l.i[q]] += ca * l.c[q]; } }
+    // a priori: la pista cambia poco de una franja a la siguiente; pilotos y karts centrados en 0
+    const old = this.drvOld || {}, noName = {}; for (const l of laps) if (!l.name) noName[l.s] = 1;
+    const prior = (k, m, v) => { A[k * n + k] += 1 / v; y[k] += m / v; };
+    // lo que ya se sabía de cada piloto por los stints cerrados
+    const lvl = {}, ln = {}; for (const p of Object.values(old)) { lvl[p.team] = (lvl[p.team] || 0) + p.eff; ln[p.team] = (ln[p.team] || 0) + 1; } for (const k of Object.keys(lvl)) lvl[k] /= ln[k];
+    for (const [k, i] of Object.entries(ix)) {
+      if (k[0] === 'b') {
+        prior(i, med, 900);
+        const nx = ix[k.slice(0, 2) + (+k.slice(2) + 1)];
+        if (nx != null) { const g = 1 / sq(0.012 * med * (k[1] === 'w' ? 2 : 1)); A[i * n + i] += g; A[nx * n + nx] += g; A[i * n + nx] -= g; A[nx * n + i] -= g; }
+      }
+      else if (k[0] === 't') { const tl = lvl[k.slice(1)]; prior(i, tl != null ? tl : 0, tl != null ? sq(0.1 * scale) : V.T); }
+      else if (k[0] === 'D') { const p = old[k], tl = lvl[k.split(':')[1]]; if (p) prior(i, p.eff - tl, Math.max(sq(0.1 * scale), p.sd * p.sd)); else prior(i, 0, V.D); }
+      else if (k[0] === 's') prior(i, 0, vK + (noName[k.slice(1)] ? V.D : 0));
+      else if (k[0] === 'x') prior(i, 0, vKw + (noName[k.slice(1)] ? V.D + sq(o.wetDrvSd * scale) : 0));
+      else if (k[0] === 'm') prior(i, 0, sq(o.wetDrvSd * scale));
+    }
+    const L = cholesky(A, n), x = cholSolve(L, n, y);
+    const sKeys = Object.keys(ix).filter(k => k[0] === 's' || k[0] === 'x'), v = invDiag(L, n, sKeys.map(k => ix[k]));
+    const cnt = {}, firstOf = {}; for (const l of laps) { const k = (l.w ? 'x' : 's') + l.s; cnt[k] = (cnt[k] || 0) + 1; firstOf[l.s] = firstOf[l.s] || l; }
+    // el efecto de cada stint quitando lo que ya pone el a priori: se usa como "observación" del kart
+    const byStint = {};   // stints sin nombre de piloto: lo que se lleva el piloto
+    for (const k of sKeys) {
+      const si = +k.slice(1), wet = k[0] === 'x', un = !!noName[si], vk = wet ? vKw : vK, vd = un ? V.D + (wet ? sq(o.wetDrvSd * scale) : 0) : 0, pv = vk + vd, post = Math.max(v[ix[k]], 1e-6), m = x[ix[k]];
+      // de posterior N(m, post) con prior N(0, pv) a observación N(e, w): 1/w = 1/post - 1/pv
+      const w0 = 1 / Math.max(1 / post - 1 / pv, 1e-3), e = m * w0 / post, w = w0 * o.obsInfl + vd, sh = vk / pv;
+      const eff = m * sh, sd = Math.sqrt(sh * sh * post + sh * vd);
+      if (un) { const r = byStint[si] = byStint[si] || { d: 0, v: 0, n: 0 }; if (cnt[k] > r.n) Object.assign(r, { d: m - eff, v: (1 - sh) * (1 - sh) * post + sh * vd, n: cnt[k] }); }
+      const r = res.stint[si] = res.stint[si] || { eff: 0, sd: Math.sqrt(vk), obs: 0, obsVar: 1e3, n: 0, parts: [] };
+      r.parts.push({ e, w, wet, n: cnt[k] });
+      // resumen (lo que se enseña y con lo que se mide si acertamos): las condiciones con más vueltas
+      if (cnt[k] > r.n) Object.assign(r, { eff, sd, obs: e, obsVar: w, n: cnt[k] });
+    }
+    // pilotos: nivel sin contar el kart (equipo + piloto), regularidad y vueltas limpias
+    const byD = {};
+    for (const l of laps) { let r = l.t; for (let p = 0; p < l.i.length; p++) r -= x[l.i[p]] * l.c[p]; l.r = r; const d = byD[l.d] = byD[l.d] || { r: [], n: 0, team: l.team, name: l.name, s: l.s }; d.n++; if (!l.w) d.r.push(r); (res.clean[l.s] = res.clean[l.s] || []).push(l); }
+    for (const [k, d] of Object.entries(byD)) {
+      const e = new Float64Array(n), un = !d.name, ti = ix['t' + d.team], u = un ? byStint[d.s] : null; e[ti] = 1; if (!un) e[ix[k]] = 1; const z = cholSolve(L, n, e);
+      const sdv = d.r.length >= 5 ? Math.sqrt(d.r.reduce((a, q) => a + q * q, 0) / d.r.length) : null;
+      const vv = un ? z[ti] + u.v : z[ix[k]] + z[ti];
+      res.driver[k] = { eff: x[ti] + (un ? u.d : x[ix[k]]), sd: Math.sqrt(Math.max(0, vv)), n: d.n, team: d.team, name: d.name, reg: sdv, wet: !un && ix['m' + k] != null ? x[ix['m' + k]] : 0 };
+    }
+    // vuelta de un piloto y un kart medios en la pista de ahora
+    let lb = null; for (const l of laps) if (!lb || l.ts > lb.ts) lb = l;
+    if (lb) res.base = x[lb.i[0]] * lb.c[0] + x[lb.i[1]] * lb.c[1];
+    // carreras largas: lo terminado hace horas se cierra (de hora en hora, para no hacerlo a cada vuelta)
+    if (limit > t0) {
+      const oldS = act.filter(s => s.end != null && s.end < limit && res.stint[s.i]);
+      if (oldS.length && (!this._frozeAt || lastTs - this._frozeAt > 3600e3)) {
+        for (const s of oldS) this.frozen[s.i] = res.stint[s.i];
+        for (const s of act) if (s.end != null && s.end < limit && !res.stint[s.i]) this.frozen[s.i] = { eff: 0, sd: o.kartSd * scale, obs: 0, obsVar: 1e3, n: 0, parts: [] };
+        this.drvOld = Object.assign({}, this.drvOld, res.driver); this.dryRef = dryRef; this._frozeAt = lastTs;
+      }
+    }
+    this.fitCache = res;
+    return res;
+  }
+
+  // ----- 2) qué kart físico lleva cada uno: filtro de partículas -----
+  // Se recorre la carrera en orden. Cada partícula es un box posible: qué kart físico hay en cada hueco y qué
+  // se sabe de cada kart (media y varianza de su efecto, en seco y lo que cambia en mojado). En cada parada el
+  // kart que entra se queda con lo que se sabe de él (sus stints), y para el que sale se prueban los karts que
+  // le podían tocar: pesa más el que explica mejor los tiempos del stint siguiente. Si el que "debía" ser bueno
+  // no aparece rápido en pista, las partículas que lo dejan en el box ganan peso. Con una sola columna no hay
+  // nada que adivinar.
+  _q(P, k, wet) { return wet ? { m: P.m0[k] + P.m1[k], v: P.a[k] + 2 * P.b[k] + P.c[k] } : { m: P.m0[k], v: P.a[k] }; }
+  _upd(P, k, e, w, wet, ts, drift) {
+    if (drift && P.t[k] && ts > P.t[k]) P.a[k] += drift * (ts - P.t[k]) / 3600e3;
+    if (ts) P.t[k] = ts;
+    const h = wet ? 1 : 0, s0 = P.a[k] + h * P.b[k], s1 = P.b[k] + h * P.c[k], S = s0 + h * s1 + w, d = e - P.m0[k] - h * P.m1[k];
+    const g0 = s0 / S, g1 = s1 / S;
+    P.m0[k] += g0 * d; P.m1[k] += g1 * d;
+    P.a[k] -= g0 * s0; P.b[k] -= g0 * s1; P.c[k] -= g1 * s1;
+  }
+  // karts que le pueden tocar a un equipo: [columna, hueco]
+  _cands(queues, driven, fc) {
+    const o = this.o, C = queues.length, ok = k => !driven || !driven[k], first = q => { if (!driven) return 0; const r = q.findIndex(ok); return r < 0 ? 0 : r; };
+    if (o.assign === 'pool') { const q = queues[0], a = []; q.forEach((k, r) => { if (ok(k)) a.push([0, r]); }); return a.length ? a : q.map((k, r) => [0, r]); }
+    if (C === 1) return queues[0].length ? [[0, first(queues[0])]] : [];
+    if (fc != null && queues[fc] && queues[fc].length) return [[fc, 0]];
+    const all = [], good = [];
+    for (let j = 0; j < C; j++) if (queues[j].length) { all.push([j, 0]); if (ok(queues[j][0])) good.push([j, 0]); }
+    return good.length ? good : all;
+  }
+  // columna de cada parada, si se sabe: apuntada a mano o por el turno del reglamento
+  _forced() {
+    const f = [], C = this.nCols(); let turn = -1;
+    for (const e of this.events) {
+      if (e.type !== 'swap') continue;
+      const m = this.manual.column.find(q => q.team === e.team && q.stopNo === e.stopNo);
+      let c = m && m.col < C ? m.col : null;
+      if (this.o.assign === 'turn') { turn = c != null ? c : (turn + 1) % C; c = turn; }
+      f.push(c);
+    }
+    this._nextTurn = this.o.assign === 'turn' ? (turn + 1) % C : null;
+    return f;
+  }
+  _search() {
+    const o = this.o, ids = Object.keys(this.teams).sort((a, b) => (+a || 0) - (+b || 0) || a.localeCompare(b));
+    const T = ids.length, N = this.nKarts(), C = this.nCols(), tix = {}; ids.forEach((id, i) => { tix[id] = i; });
+    const fit = this.fit(), sc2 = fit.scale * fit.scale, tau2 = o.kartSd * o.kartSd * sc2, wk2 = o.wetKartSd * o.wetKartSd * sc2, drift = o.driftHour * o.driftHour * sc2;
+    const forced = this._forced();
+    const nSw = forced.length, nP = nSw > 250 ? Math.min(o.particles, 400) : o.particles;
+    const obsOf = si => { const f = fit.stint[si]; return f && f.parts && f.n >= 3 ? f.parts.filter(p => p.n >= 3) : null; };
+    const lab = (P, k, pr) => {
+      if (P.label[k] != null && P.label[k] !== pr) return false;
+      if (P.byLabel[pr] != null && P.byLabel[pr] !== k) return false;
+      if (P.label[k] == null) {
+        P.label = Object.assign({}, P.label, { [k]: pr }); P.byLabel = Object.assign({}, P.byLabel, { [pr]: k });
+        const pe = this.manual.printedEff[pr]; if (pe) this._upd(P, k, pe.eff * fit.scale, Math.pow(pe.sd * fit.scale, 2), false, 0, 0);
+      }
+      return true;
+    };
+    const manualAt = {}; for (const m of this.manual.kart) (manualAt[m.team + '|' + m.stopNo] = manualAt[m.team + '|' + m.stopNo] || []).push(m.printed);
+    // primer stint de cada equipo y stint que sigue a cada parada
+    const firstStint = {}; for (const s of this.stints) if (s.first && firstStint[s.team] == null) firstStint[s.team] = s.i;
+    const nextStint = []; { const pend = {}; let si = 0;
+      for (const e of this.events) { if (e.type === 'swap') pend[e.team] = si++; else if (e.type === 'stint' && pend[e.team] != null) { nextStint[pend[e.team]] = e.stint; delete pend[e.team]; } } }
+    // estado inicial
+    const q0 = Array.from({ length: C }, () => []);
+    for (let k = T, j = 0; k < N; k++, j++) q0[j % C].push(k);
+    const f64 = (n, v) => { const a = new Float64Array(n); if (v) a.fill(v); return a; };
+    let Ps = [];
+    for (let n = 0; n < nP; n++) {
+      const P = { kartOf: Int16Array.from(ids, (_, i) => i), queues: q0.map(q => q.slice()), m0: f64(N), m1: f64(N), a: f64(N, tau2), b: f64(N), c: f64(N, wk2), t: f64(N),
+        from: new Int16Array(N).fill(-1), fts: f64(N), driven: o.noRepeat ? new Uint8Array(N * T) : null, label: {}, byLabel: {}, lw: 0 };
+      for (let i = 0; i < T; i++) {
+        if (P.driven) P.driven[i * N + i] = 1;
+        const f = obsOf(firstStint[ids[i]]), st = this.stints[firstStint[ids[i]]];
+        if (f) for (const p of f) this._upd(P, i, p.e, p.w, p.wet, st.end || 0, 0);
+      }
+      let okP = true; for (const id of ids) for (const pr of manualAt[id + '|' + this.teams[id].base] || []) okP = lab(P, P.kartOf[tix[id]], pr) && okP;
+      if (!okP) P.lw = -Infinity;
+      Ps.push(P);
+    }
+    const clone = P => ({ kartOf: P.kartOf.slice(), queues: P.queues.map(q => q.slice()), m0: P.m0.slice(), m1: P.m1.slice(), a: P.a.slice(), b: P.b.slice(), c: P.c.slice(), t: P.t.slice(),
+      from: P.from.slice(), fts: P.fts.slice(), driven: P.driven && P.driven.slice(), label: P.label, byLabel: P.byLabel, lw: 0 });
+    const resample = () => {
+      let mx = -Infinity; for (const P of Ps) if (P.lw > mx) mx = P.lw;
+      if (!isFinite(mx)) { for (const P of Ps) P.lw = 0; return; }
+      let z = 0, z2 = 0; const w = Ps.map(P => { const q = Math.exp(P.lw - mx); z += q; z2 += q * q; return q; });
+      if (z * z / z2 > nP / 2) return;
+      const out = [], u = this.rand() * z / nP, used = new Uint8Array(nP); let c = w[0], i = 0;
+      for (let n = 0; n < nP; n++) { const t = u + n * z / nP; while (t > c && i < nP - 1) c += w[++i]; if (used[i]) out.push(clone(Ps[i])); else { used[i] = 1; out.push(Ps[i]); } }
+      for (const P of out) P.lw = 0;
+      Ps = out;
+    };
+    let si = 0;
+    for (const e of this.events) {
+      const ti = tix[e.team];
+      if (e.type === 'stint' && e.phase) {   // nueva fase (clasificación → carrera): mismo kart, más datos de él
+        const f = obsOf(e.stint), st = this.stints[e.stint];
+        if (f) for (const P of Ps) if (P.lw !== -Infinity) for (const p of f) this._upd(P, P.kartOf[ti], p.e, p.w, p.wet, st.end || 0, drift);
+        const lb = manualAt[e.team + '|0'];
+        if (lb) for (const P of Ps) for (const pr of lb) if (!lab(P, P.kartOf[ti], pr)) P.lw = -Infinity;
+        continue;
+      }
+      if (e.type !== 'swap') continue;
+      const ns = nextStint[si], f = ns != null ? obsOf(ns) : null, fc = forced[si], st = ns != null ? this.stints[ns] : null, tEnd = st ? st.end || (st.laps.length ? st.laps[st.laps.length - 1].ts : e.ts) : 0;
+      const lb = manualAt[e.team + '|' + e.stopNo];
+      for (const P of Ps) {
+        if (P.lw === -Infinity) continue;
+        const cs = this._cands(P.queues, P.driven && P.driven.subarray(ti * N, ti * N + N), fc);
+        if (!cs.length) continue;
+        let x = 0;
+        if (cs.length > 1) {
+          let mx = -Infinity; const ls = cs.map(([j, r]) => {
+            const k = P.queues[j][r]; let l = 0;
+            if (lb && ((P.label[k] != null && !lb.includes(P.label[k])) || lb.some(pr => P.byLabel[pr] != null && P.byLabel[pr] !== k))) l = -30;
+            // verosimilitud del stint siguiente si sale con el kart k
+            if (f) for (const p of f) { const q = this._q(P, k, p.wet), s = q.v + p.w; l += -0.5 * Math.log(s) - 0.5 * (p.e - q.m) * (p.e - q.m) / s; }
+            if (l > mx) mx = l; return l;
+          });
+          let z = 0; const ps = ls.map(l => { const q = Math.exp(l - mx); z += q; return q; });
+          let u = this.rand() * z; while (u > ps[x] && x < ps.length - 1) { u -= ps[x]; x++; }
+          // peso: media de las verosimilitudes de los karts posibles (elección guiada)
+          P.lw += mx + Math.log(z / cs.length);
+        } else if (f) { const k = P.queues[cs[0][0]][cs[0][1]]; for (const p of f) { const q = this._q(P, k, p.wet), s = q.v + p.w; P.lw += -0.5 * Math.log(s) - 0.5 * (p.e - q.m) * (p.e - q.m) / s; } }
+        const [j, r] = cs[x], out = P.queues[j].splice(r, 1)[0], mine = P.kartOf[ti];
+        P.queues[j].push(mine); P.from[mine] = ti; P.fts[mine] = e.ts; P.kartOf[ti] = out;
+        if (P.driven) P.driven[ti * N + out] = 1;
+        if (f) for (const p of f) this._upd(P, out, p.e, p.w, p.wet, tEnd, drift);
+        if (lb) for (const pr of lb) if (!lab(P, out, pr)) P.lw = -Infinity;
+      }
+      si++;
+      resample();
+    }
+    let mx = -Infinity; for (const P of Ps) if (P.lw > mx) mx = P.lw;
+    let z = 0; const w = Ps.map(P => { const q = isFinite(mx) ? Math.exp(P.lw - mx) : 1; z += q; return q; });
+    Ps.forEach((P, i) => { P.w = w[i] / z; });
+    this.P = Ps; this.ids = ids; this.tix = tix;
+    this._searchedAt = this._infoMark();
+  }
+  _infoMark() { let n = 0; for (const s of this.stints) n += s.laps.length; return this.rev + ':' + this.events.length + ':' + n; }
+  _rebuild() { this.fitCache = null; this._searchedAt = null; }
+
+  // ----- 3) lo que se enseña -----
+  analyze(now, myTeam) {
+    if (!this.started) return null;
+    if (!this.P || this._searchedAt !== this._infoMark()) this._search();
+    const fit = this.fit(), o = this.o, thr = o.thr * fit.scale, C = this.nCols(), wet = fit.wetNow, ids = this.ids;
+    const acc = () => ({ m: 0, pA: 0, pP: 0, w: 0 });
+    const add = (a, q, w) => { const sd = Math.sqrt(Math.max(1e-9, q.v)); a.m += w * q.m; a.pA += w * normCdf((-thr - q.m) / sd); a.pP += w * normCdf((q.m - thr) / sd); a.w += w; };
+    const teamQ = {}, slotQ = Array.from({ length: C }, () => []), labels = {}, tFrom = {};
+    const bump = (o2, k, w) => { o2[k] = (o2[k] || 0) + w; };
+    for (const P of this.P) {
+      if (!P.w) continue;
+      for (let i = 0; i < ids.length; i++) {
+        const tid = ids[i], k = P.kartOf[i];
+        add(teamQ[tid] = teamQ[tid] || acc(), this._q(P, k, wet), P.w);
+        if (P.label[k]) bump(labels[tid] = labels[tid] || {}, P.label[k], P.w);
+        if (P.from[k] >= 0) bump(tFrom[tid] = tFrom[tid] || {}, P.from[k], P.w);
+      }
+      for (let j = 0; j < C; j++) P.queues[j].forEach((k, r) => {
+        const s = slotQ[j][r] = slotQ[j][r] || Object.assign(acc(), { id: {}, from: {}, lab: {} });
+        add(s, this._q(P, k, wet), P.w); bump(s.id, k, P.w); bump(s.from, P.from[k] + '|' + P.fts[k], P.w); if (P.label[k]) bump(s.lab, P.label[k], P.w);
+      });
+    }
+    const top = m => { let b = null, bw = 0; for (const [k, w] of Object.entries(m || {})) if (w > bw) { b = k; bw = w; } return [b, bw]; };
+    const fin = a => ({ eff: a.w ? a.m / a.w / fit.scale : 0, pAvion: a.w ? a.pA / a.w : 0, pPote: a.w ? a.pP / a.w : 0 });
+    const cat = q => q.pAvion >= o.confThr ? 'avion' : q.pPote >= o.confThr ? 'pote' : 'neutro';
+    const teams = Object.values(this.teams).map(tm => {
+      const q = fin(teamQ[tm.id] || acc()), st = this.stints[tm.stint], s0 = this._stintStart(st), lb = top(labels[tm.id]);
+      const lastL = st && st.laps.length ? st.laps[st.laps.length - 1] : null;
+      const prevD = !lastL && this.stints.filter(s => s.team === tm.id && s.laps.length).pop();
+      const driver = (lastL && lastL.driver) || null;
+      const cl = (fit.clean[tm.stint] || []).slice(-6), dr = this._drv(fit, tm.id, driver, tm.stint);
+      const dEff = dr ? (dr.eff + (wet ? dr.wet : 0)) / fit.scale : 0;
+      return Object.assign({ id: tm.id, name: tm.name, inPit: tm.inPit, driver, prevDriver: prevD ? prevD.laps[prevD.laps.length - 1].driver : null, laps: tm.laps, stops: this.stopsOf(tm), s0, pitInTs: tm.pitInTs,
+        cat: cat(q), printed: lb[1] > 0.5 ? lb[0] : null, stintLaps: st ? st.laps.length : 0,
+        driverEff: dEff, driverSd: dr ? dr.sd / fit.scale : o.driverSd,
+        // vuelta que debería hacer este piloto con este kart en la pista de ahora, y cómo va en sus últimas vueltas
+        target: fit.base != null ? fit.base + (dEff + q.eff) * fit.scale : null,
+        recent: cl.length >= 4 ? cl.reduce((a, l) => a + l.t, 0) / cl.length : null }, q);
+    });
+    const box = slotQ.map(col => col.map(s => {
+      const q = fin(s), [fk, fw] = top(s.from), [lb, lw] = top(s.lab), idP = top(s.id)[1];
+      const [fi, fts] = fk ? fk.split('|') : [-1, 0];
+      return Object.assign({ cat: cat(q), known: idP, from: +fi >= 0 && fw > 0.5 ? ids[+fi] : null, spare: +fi < 0 && fw > 0.5, fromTs: +fi >= 0 && fw > 0.5 ? +fts : null, printed: lw > 0.5 ? lb : null }, q);
+    }));
+    // como mucho 5 aviones y 5 potes entre pista y box (los más seguros); el resto, normales
+    const flat = [].concat(...box), every = teams.concat(flat);
+    for (const side of ['avion', 'pote']) {
+      const key = side === 'avion' ? 'pAvion' : 'pPote';
+      every.filter(t => t.cat === side).sort((a, b) => b[key] - a[key]).slice(o.maxLabel).forEach(t => { t.cat = 'neutro'; });
+    }
+    // los mismos karts que salen marcados en pantalla: lo que no está claro cuenta como normal
+    const count = list => ({ avion: list.filter(q => q.cat === 'avion').length, pote: list.filter(q => q.cat === 'pote').length, total: list.length });
+    const nSw = this.events.filter(e => e.type === 'swap').length;
+    const out = { teams, box, onTrack: count(teams.filter(t => !t.inPit)), inBox: count(flat), lapRef: fit.med, stintFit: fit.stint, wet, anyWet: fit.anyWet, base: fit.base, named: this._named(), pool: o.assign === 'pool', nextTurn: this._nextTurn,
+      // de cuántos huecos se sabe qué kart hay, y cuántas columnas hay apuntadas
+      boxKnown: flat.length ? flat.reduce((a, s) => a + s.known, 0) / flat.length : 1,
+      noted: { n: this.manual.column.filter(m => this.events.some(e => e.type === 'swap' && e.team === m.team && e.stopNo === m.stopNo)).length, of: C > 1 && o.assign === 'draw' ? nSw : 0 } };
+    this.clock(out, now);
+    this._last = { a: out, ts: now || 0, rev: this.rev };
+    if (myTeam != null && this.teams[String(myTeam)]) out.advice = this.advice(String(myTeam), out, now);
+    return out;
+  }
+  // Lo que cambia con el reloj, sin recalcular nada: tiempo de stint y de box
+  clock(a, now) {
+    for (const x of a.teams) {
+      const tm = this.teams[x.id];
+      x.inPit = tm.inPit;
+      x.stintSec = tm.inPit || !x.s0 ? 0 : Math.max(0, ((now || tm.lastLapTs || x.s0) - x.s0) / 1000);
+      x.pitSec = tm.inPit && tm.pitInTs && now ? Math.max(0, (now - tm.pitInTs) / 1000) : 0; x.pitApprox = !!(tm.inPit && tm.pitApprox);
+    }
+    return a;
+  }
+
+  // Lo que le tocaría a un equipo si entrara ahora: media de los karts que le pueden salir
+  nextKart(a, tid) {
+    if (!this.P) return null;
+    const ti = this.tix[String(tid)], N = this.nKarts(), fit = this.fit(), thr = this.o.thr * fit.scale, fc = this.o.assign === 'turn' ? this._nextTurn : null;
+    let m = 0, pA = 0, pP = 0, w = 0;
+    for (const P of this.P) {
+      if (!P.w) continue;
+      const cs = this._cands(P.queues, P.driven && ti != null ? P.driven.subarray(ti * N, ti * N + N) : null, fc);
+      for (const [j, r] of cs) { const q = this._q(P, P.queues[j][r], fit.wetNow), sd = Math.sqrt(Math.max(1e-9, q.v)), u = P.w / cs.length; m += u * q.m; pA += u * normCdf((-thr - q.m) / sd); pP += u * normCdf((q.m - thr) / sd); w += u; }
+    }
+    return w ? { eff: m / w / fit.scale, pAvion: pA / w, pPote: pP / w } : null;
+  }
+
+  // ----- 4) previsión: ¿cuándo conviene parar? -----
+  // Tiempo que queda de carrera si no lo dice el live timing
+  _remaining(now, rem) {
+    if (rem != null) return rem;
+    const rs = this.raceStart();
+    return this.o.raceSec && rs != null && now ? Math.max(0, this.o.raceSec - (now - rs) / 1000) : null;
+  }
+  // Ventana en la que el reglamento deja parar, en segundos desde ahora
+  stopWindow(me, tm, now, rem) {
+    const o = this.o, st = me.stintSec, left = Math.max(0, o.stops - this.stopsOf(tm)), longLeft = Math.max(0, o.longStops - this.longDone(tm)), L = this.lapRef || 60;
+    const lo0 = Math.max(0, o.stintMin - st), hi0 = Math.max(0, o.stintMax - st - L);
+    let lo = lo0, hi = hi0, by = 'stint';
+    if (rem != null && left > 0) {
+      const pits = left * o.pitMin + longLeft * Math.max(0, o.longSec - o.pitMin);
+      const latest = rem - pits - left * o.stintMin, earliest = rem - pits - left * o.stintMax;
+      if (latest < hi) { hi = Math.max(0, latest); by = 'stops'; }
+      if (earliest > lo) lo = Math.min(earliest, hi);
+    } else if (rem != null && rem < hi) { hi = rem; by = 'end'; }
+    if (lo > hi) lo = hi;
+    return { lo, hi, lo0, hi0, by, left, longLeft };
+  }
+  // Se simulan muchos futuros del box y se decide como en la carrera: a cada minuto se puede entrar o seguir
+  // esperando, viendo qué kart hay entonces en primera fila. Eso vale más que elegir ahora un minuto fijo:
+  // esperar tiene premio si aún puede aparecer algo mejor (parada óptima por regresión, Longstaff-Schwartz).
+  forecast(tid, a, now, remIn, opt) {
+    const o = this.o, tm = this.teams[tid], me = a.teams.find(t => t.id === tid); if (!me || !tm || !this.P) return null;
+    const rem = this._remaining(now, remIn), W = this.stopWindow(me, tm, now, rem), L = this.lapRef || 60, fit = this.fit(), sc = fit.scale, thr = o.thr * sc, wet = fit.wetNow;
+    if (opt && opt.hi != null) { W.hi = Math.min(W.hi0, opt.hi); W.lo = Math.min(W.lo0, W.hi); }      // para las pruebas: ventana fija
+    const N = this.nKarts(), ti = this.tix[tid], step = Math.max(60, Math.ceil(W.hi / 45 / 30) * 30), G = Math.floor(W.hi / step) + 1;
+    const mid = (o.stintMin + o.stintMax) / 2, closed = this.closedWindows(), rs = this.raceStart();
+    const shut = t => rs != null && closed.some(([x, y]) => { const m = (now + t * 1000 - rs) / 60000; return m >= x && m < y; });
+    const eff = new Float64Array(G), pA = new Float64Array(G), pP = new Float64Array(G), M = 300, r = mulberry(777);
+    const F = Array.from({ length: G }, () => new Float64Array(M)), S2 = Array.from({ length: G }, () => new Float64Array(M));   // primera y segunda fila en cada futuro
+    // cuándo puede parar cada equipo: reparte lo que le queda entre las paradas que le faltan, con margen
+    const others = a.teams.filter(t => t.id !== tid && !t.inPit).map(t => ({ ti: this.tix[t.id], st: t.stintSec, left: Math.max(0, o.stops - this.stopsOf(this.teams[t.id])) })).filter(t => t.ti != null);
+    // Mientras se espera, los karts que están en pista se van conociendo mejor: cuando lleguen al box, su lectura
+    // será otra. Cuánto puede cambiar sale de lo que falta por saber de cada uno (varianza de hoy − la de entonces).
+    const full = Object.values(fit.stint).filter(f => f.n >= 15).map(f => f.obsVar * f.n), wLap = full.length ? quantile(full, 0.5) : Math.pow(0.6 * sc, 2) * 20;
+    const cum = []; let z = 0; for (const P of this.P) { z += P.w; cum.push(z); }
+    let nStops = 0;
+    for (let m = 0; m < M; m++) {
+      const u = (m + 0.5) / M * z; let lo = 0, hiI = cum.length - 1; while (lo < hiI) { const c = (lo + hiI) >> 1; if (cum[c] < u) lo = c + 1; else hiI = c; }
+      const P = this.P[lo], Q = P.queues.map(q => q.slice()), K = P.kartOf.slice(), drv = P.driven ? P.driven.subarray(ti * N, ti * N + N) : null;
+      const ev = [], sh = new Float64Array(N);
+      const learn = (k, sec) => { const v = P.a[k], w = wLap / Math.max(1, sec / L); sh[k] = Math.sqrt(Math.max(0, v - v * w / (v + w))) * gauss(r); };
+      for (const t of others) {
+        let left = t.left, st = t.st, at = 0;
+        let one = true;
+        while (left > 0) {
+          let len = rem != null ? Math.max(o.stintMin, (rem - at - left * o.pitMin + st) / (left + 1)) : mid;
+          // cuánto le queda al stint, sabiendo que ya ha llegado hasta aquí
+          let d = -1; for (let q = 0; q < 6 && d < 0; q++) d = Math.min(o.stintMax, Math.max(o.stintMin, len * (1 + 0.18 * gauss(r)))) - st;
+          if (d < 0) d = Math.max(60, o.stintMax - st) * r();
+          at += d; if (one) { learn(K[t.ti], Math.min(at, W.hi)); one = false; } if (at > W.hi) break;
+          if (shut(at)) { const c = closed.map(([, y]) => (rs + y * 60000 - now) / 1000).filter(x => x > at)[0]; if (c != null) at = c + 30 * r(); }
+          ev.push([at, t.ti]); at += o.pitMin; st = 0; left--;
+        }
+      }
+      ev.sort((x, y) => x[0] - y[0]); nStops += ev.length;
+      let i = 0, turn = this._nextTurn;
+      for (let g = 0; g < G; g++) {
+        while (i < ev.length && ev[i][0] <= g * step) {
+          const t2 = ev[i][1], cs = this._cands(Q, P.driven ? P.driven.subarray(t2 * N, t2 * N + N) : null, o.assign === 'turn' ? turn : null);
+          if (cs.length) { const [j, row] = cs[Math.floor(r() * cs.length)], k = Q[j].splice(row, 1)[0]; Q[j].push(K[t2]); K[t2] = k; if (turn != null) turn = (j + 1) % Q.length; }
+          i++;
+        }
+        const cs = this._cands(Q, drv, o.assign === 'turn' ? turn : null); if (!cs.length) continue;
+        let e = 0, x = 0, y = 0;
+        for (const [j, row] of cs) { const q = this._q(P, Q[j][row], wet), sd = Math.sqrt(Math.max(1e-9, q.v)); q.m += sh[Q[j][row]]; e += q.m; x += normCdf((-thr - q.m) / sd); y += normCdf((q.m - thr) / sd); }
+        eff[g] += e / cs.length / M; pA[g] += x / cs.length / M; pP[g] += y / cs.length / M;
+        F[g][m] = e / cs.length;
+        let e2 = 0, n2 = 0; if (o.assign !== 'pool') for (const [j, row] of cs) if (Q[j].length > row + 1) { e2 += this._q(P, Q[j][row + 1], wet).m + sh[Q[j][row + 1]]; n2++; }
+        S2[g][m] = n2 ? e2 / n2 : F[g][m];
+      }
+    }
+    // Coste de parar en cada momento: hasta entonces ruedas con tu kart; después, con el que te toque.
+    // Se cuenta hasta el final del stint siguiente, así que alargar un kart bueno también suma.
+    const after = rem != null && W.left > 0 ? Math.min(o.stintMax, Math.max(o.stintMin, (rem - W.hi - W.left * o.pitMin) / W.left)) : mid, H = W.hi + after;
+    const pts = [];
+    for (let g = 0; g < G; g++) { const t = g * step; pts.push({ t, eff: eff[g] / sc, pAvion: pA[g], pPote: pP[g], cost: (me.eff * sc * t + eff[g] * (H - t)) / L, ok: t >= W.lo - 1 && !shut(t) }); }
+    const can = pts.filter(p => p.ok), pool = can.length ? can : [pts[pts.length - 1]];
+    let fixed = pool[0]; for (const p of pool) if (p.cost < fixed.cost - 0.25) fixed = p;       // el mejor minuto elegido de antemano
+    const first = pool[0], lastP = pool[pool.length - 1];
+    // Decidiendo sobre la marcha: hacia atrás, ¿entrar en este minuto o seguir? cost(m, g) = lo que cuesta entrar en g
+    const cost = (m, g) => (me.eff * sc * g * step + F[g][m] * (H - g * step)) / L;
+    const gs = pool.map(p => Math.round(p.t / step)), V = new Float64Array(M), at = new Int32Array(M);
+    for (let m = 0; m < M; m++) { const g = gs[gs.length - 1]; V[m] = cost(m, g); at[m] = g; }
+    for (let i = gs.length - 2; i >= 1; i--) {
+      const g = gs[i], c = ols(F[g], S2[g], V);
+      for (let m = 0; m < M; m++) { const now2 = cost(m, g), go = c[0] + c[1] * F[g][m] + c[2] * S2[g][m] + c[3] * F[g][m] * F[g][m]; if (now2 <= go) { V[m] = now2; at[m] = g; } }
+    }
+    // Lo que de verdad se va a saber mientras se espera: con una fila, por turno o con bombo, todo; con sorteo,
+    // solo si se apuntan las columnas. Lo que no se ve no sirve para decidir mejor.
+    const see = o.assign !== 'draw' || this.nCols() === 1 ? 1 : a.noted && a.noted.of ? Math.min(1, a.noted.n / a.noted.of) : 0;
+    let live = 0; for (let m = 0; m < M; m++) live += V[m] / M;
+    const wait = gs.length > 1 ? see * Math.min(live, fixed.cost) + (1 - see) * fixed.cost : first.cost;
+    const times = Array.from(at).sort((x, y) => x - y), med = times[M >> 1] * step;
+    const best = wait < first.cost - 0.25 ? (see > 0.5 ? pts[Math.min(G - 1, Math.round(med / step))] : fixed) : first;
+    return { pts, step, best, first, last: lastP, window: W, rem, gainWait: first.cost - wait, gainStop: Math.min(lastP.cost, first.cost + 60) - first.cost, stopsAhead: nStops / M, see,
+      range: see > 0.5 ? [times[Math.floor(M * 0.2)] * step, times[Math.floor(M * 0.8)] * step] : null };
+  }
+  // ¿Paro ahora, espero o da igual? Con la previsión y la ventana del stint.
+  advice(tid, a, now, remIn) {
+    tid = String(tid);
+    const me = a.teams.find(t => t.id === tid); if (!me) return null;
+    const o = this.o, tm = this.teams[tid], rem = this._remaining(now, remIn), nx = this.nextKart(a, tid) || { eff: 0, pAvion: 0, pPote: 0 };
+    const st = me.stintSec, left = Math.max(0, o.stops - this.stopsOf(tm)), longLeft = Math.max(0, o.longStops - this.longDone(tm)), closed = this.pitClosedNow(now);
+    const f = me.inPit ? null : this.forecast(tid, a, now, remIn), W = f ? f.window : null;
+    const out = { closed, longLeft, pitSec: me.pitSec, pitMin: o.pitMin, longSec: o.longSec, gain: nx.eff - me.eff, expEff: nx.eff, pAvion: nx.pAvion, pPote: nx.pPote, stintSec: st, stintMin: o.stintMin, stintMax: o.stintMax,
+      stopsLeft: left, minLeft: Math.max(0, o.stintMin - st), maxLeft: Math.max(0, o.stintMax - st), forecast: f, window: W, remaining: rem };
+    if (rem != null && left > 0) {
+      const need = Math.max(0, o.stintMin - st) + left * (o.pitMin + o.stintMin) + longLeft * (o.longSec - o.pitMin);
+      out.slack = rem - need; out.tight = out.slack < 10 * 60;
+    }
+    const min = 1.5;       // s: por debajo de esto no hay diferencia que valga
+    let verdict = 'neutral';
+    if (me.inPit) verdict = 'in_pit';
+    else if (W.hi <= 90 && (left > 0 || rem == null || rem > W.hi0 + 60)) verdict = 'must_stop';
+    else if (left <= 0 && rem != null && rem <= W.hi0 + 60) verdict = 'done';            // ya no hay que parar más
+    else if (closed) verdict = 'pit_closed';
+    else if (W.lo > 45) verdict = 'too_early';
+    else if (f.best.t > 60 && f.gainWait > min) verdict = 'wait';
+    else if (f.gainStop > min) verdict = 'stop';
+    out.verdict = verdict;
+    if (f) {
+      out.bestIn = f.best.t; out.gainSec = verdict === 'stop' ? f.gainStop : f.gainWait;
+      out.why = this._why(a, me, f, nx);
+    }
+    return out;
+  }
+  // El motivo, en datos (el texto lo pone la pantalla)
+  _why(a, me, f, nx) {
+    const best = f.best, C = a.box.length;
+    if (best.t <= 60) return nx.eff < me.eff - 0.08 ? { k: 'better_now' } : null;
+    // un avión que va avanzando en su columna: ¿cuántas paradas faltan para que llegue arriba?
+    if (best.eff < f.first.eff - 0.04) {
+      let hit = null;
+      if (!a.pool) for (let j = 0; j < C; j++) for (let r = 1; r < a.box[j].length; r++) { const s = a.box[j][r]; if (s.pAvion >= 0.5 && (!hit || r < hit.stops)) hit = { k: 'avion_queue', stops: r, col: j, from: s.from, one: C === 1 }; }
+      if (hit) return hit;
+      if (!a.pool && C === 1 && a.box[0][0] && a.box[0][0].pPote >= 0.5) return { k: 'pote_front', from: a.box[0][0].from };
+      const soon = a.teams.filter(t => !t.inPit && t.id !== me.id && t.pAvion >= 0.6).sort((p, q) => q.stintSec - p.stintSec)[0];
+      if (soon) return { k: 'avion_track', team: soon.id };
+      return { k: 'box_better' };
+    }
+    if (me.eff < best.eff - 0.05) return { k: 'keep_kart' };
+    return { k: 'box_same' };
+  }
+
+  // ----- pilotos -----
+  // Cada piloto sin contar el kart: cuánto vale, su regularidad, sus stints y su tiempo al volante
+  drivers(now) {
+    const fit = this.fit(), out = {};
+    for (const s of this.stints) {
+      if (this.hadPhase && !s.phase && !this.events.some(e => e.type === 'stint' && e.stint === s.i)) continue;   // la clasificación no cuenta
+      let prev = null;
+      for (const l of s.laps) {
+        const k = 'D:' + s.team + ':' + (l.driver || ''), tm = this.teams[s.team];
+        const d = out[k] = out[k] || { key: k, team: s.team, teamName: tm && tm.name, name: l.driver || '', laps: 0, sec: 0, stints: 0, best: null, times: [], cur: false };
+        d.laps++; d.sec += l.t; d.times.push(l.t); if (d.best == null || l.t < d.best) d.best = l.t;
+        if (prev !== k) { d.stints++; prev = k; }
+      }
+      const lastL = s.laps[s.laps.length - 1], tm = this.teams[s.team];
+      if (lastL && tm.stint === s.i && !tm.inPit) { const d = out['D:' + s.team + ':' + (lastL.driver || '')]; d.cur = true; if (now) d.sec += Math.min(180, Math.max(0, (now - lastL.ts) / 1000)); }
+    }
+    for (const d of Object.values(out)) {
+      const f = this._drv(fit, d.team, d.name); d.med = quantile(d.times, 0.5); delete d.times;
+      if (f) { d.eff = f.eff / fit.scale; d.sd = f.sd / fit.scale; d.reg = f.reg; d.n = f.n; }
+    }
+    return Object.values(out).sort((a, b) => (a.eff == null) - (b.eff == null) || a.eff - b.eff);
+  }
+  // Nivel medio de los pilotos de un equipo (sin karts): para saber cómo acabará la carrera
+  teamLevel(id) {
+    const fit = this.fit(); let a = 0, n = 0;
+    for (const d of Object.values(fit.driver)) if (d.team === String(id) && d.n) { a += d.eff * d.n; n += d.n; }
+    return n ? a / n / fit.scale : 0;
+  }
+
+  // ¿Acierta el modelo? En cada parada se apunta lo que esperaba que le tocara al equipo; cuando el stint
+  // siguiente lleva suficientes vueltas, se compara con lo que ha valido de verdad ese kart.
+  // Solo cuenta lo que no se sabía: el ritmo del stint nuevo no entra en la predicción, que se hizo antes.
+  score(minLaps) {
+    minLaps = minLaps || 8;
+    const fit = this.fit(), out = [];
+    for (const p of this.predictions) {
+      const s = this.stints.find(x => x.team === p.team && x.start >= p.ts);
+      const f = s && fit.stint[s.i];
+      if (!f || f.n < minLaps) continue;
+      const obs = f.eff / fit.scale, thr = this.o.thr;
+      const realCat = obs < -thr ? 'avion' : obs > thr ? 'pote' : 'neutro';
+      const predCat = p.pAvion > 0.5 ? 'avion' : p.pPote > 0.5 ? 'pote' : p.exp < -thr / 2 ? 'avion' : p.exp > thr / 2 ? 'pote' : 'neutro';
+      out.push({ team: p.team, ts: p.ts, exp: p.exp, obs, err: obs - p.exp, predCat, realCat, hit: predCat === realCat });
+    }
+    const n = out.length;
+    const mae = n ? out.reduce((a, x) => a + Math.abs(x.err), 0) / n : null;
+    // comparado con no saber nada (esperar siempre un kart normal, 0)
+    const mae0 = n ? out.reduce((a, x) => a + Math.abs(x.obs), 0) / n : null;
+    return { n, hits: out.filter(x => x.hit).length, mae, mae0, list: out };
+  }
+
+  // ----- pit equalizer -----
+  // Coste de una parada: lo que se pierde en la vuelta de entrada + la de salida frente a una vuelta normal.
+  stopCost() {
+    const costs = [], lastOf = {};
+    for (const s of this.stints) {
+      const prev = lastOf[s.team]; lastOf[s.team] = s;
+      if (!s.outLapDrop || s.missed) continue;      // de una parada recuperada no se sabe lo que duró
+      const tm = this.teams[s.team];
+      if (!prev || !prev.laps.length || !s.laps.length) continue;
+      const ref = quantile(prev.laps.map(l => l.t), 0.3);
+      // vuelta de la parada: la que cruza meta justo después de salir del box
+      const idx = tm.crossings.findIndex(ts => ts > s.start);
+      const before = tm.crossings.filter(ts => ts <= prev.end).pop();
+      if (idx < 0 || before == null) continue;
+      const span = (tm.crossings[idx] - before) / 1000;
+      if (span > ref) costs.push(span - ref);
+    }
+    return costs.length ? quantile(costs, 0.5) : this.o.pitMin + 20;
+  }
+  // Distancia real a igualdad de paradas entre dos equipos (s). >0: a va por delante de b.
+  // gapA / gapB: distancia de cada uno al líder en segundos (del live timing). Sin ellas, por los pasos por meta.
+  equalizedGap(a, b, gapA, gapB) {
+    const A = this.teams[String(a)], B = this.teams[String(b)];
+    if (!A || !B) return null;
+    let gap;
+    if (gapA != null && gapB != null) gap = gapB - gapA;
+    else {
+      if (!A.crossings.length || !B.crossings.length) return null;
+      const la = A.crossings.length, lb = B.crossings.length;
+      gap = la >= lb ? (B.crossings[lb - 1] - A.crossings[lb - 1]) / 1000 : -((A.crossings[la - 1] - B.crossings[la - 1]) / 1000);
+    }
+    const cost = this.stopCost();
+    const sA = this.stopsOf(A), sB = this.stopsOf(B);
+    const leftA = Math.max(0, this.o.stops - sA) + this.unpaid(A), leftB = Math.max(0, this.o.stops - sB) + this.unpaid(B);
+    return { raw: gap, equalized: gap - (leftA - leftB) * cost, stopsLeftDiff: leftB - leftA, stopsA: sA, stopsB: sB, stopCost: cost, lapRef: this.lapRef || 60 };
+  }
+}
+
+module.exports = { EnduranceEngine, ENDURANCE_DEFAULTS: DEF };
+
+};
+mods["enduranceLive"] = function (module, exports, require) {
+'use strict';
+// Modo resistencia en directo: lee el live timing de Apex y alimenta el motor de resistencia.
+// - Entrenos libres: en el live timing sale el NÚMERO pintado del kart → se mide cada kart físico
+//   (modelo de sprint) y eso sirve de pista cuando sabes qué número lleva un equipo.
+// - Clasificación: sale el DORSAL. El kart es el mismo que el de la salida (relevos sin cambio de kart).
+// - Carrera: sale el DORSAL. Las paradas se ven en la columna de estado (si = entra en box, so = sale) o,
+//   si no la hay, en el contador de paradas. El nombre alterna entre equipo y piloto: se usan los dos.
+const EventEmitter = require('events');
+const { ApexState } = require('./apexParser');
+const { EventModel } = require('./model');
+const { EnduranceEngine } = require('./endurance');
+const { normCdf } = require('./model');
+
+function sessionKind(titles, mode) {
+  const txt = ((titles && titles.title1 || '') + ' ' + (titles && titles.title2 || '')).toUpperCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+  if (/\bFP\s*\d|LIBRE|ENTRENO|ENTRENAMIENTO|PRACTIC|WARM/.test(txt) && !/CLASIF|QUAL/.test(txt)) return 'practice';
+  if (/CLASIF|QUALY|QUALI/.test(txt)) return 'qualy';
+  if (mode === 'r' || /CARRERA|RESIST|HORAS|\d+\s*H\b|RACE|FINAL|CURSA/.test(txt)) return 'race';
+  return mode === 'p' ? 'practice' : 'qualy';
+}
+// "MATÍAS GARCÍA [0:42]" → "MATÍAS GARCÍA"
+// "12:34", "1:02:10" o "42'" → segundos (columna «En pista» del live timing)
+function onTrackSec(x) {
+  const m = String(x || '').trim().match(/^(?:(\d+):)?(\d+):(\d{2})$/) || null;
+  if (m) return (+m[1] || 0) * 3600 + +m[2] * 60 + +m[3];
+  const k = String(x || '').trim().match(/^(\d+)\s*'(?:\s*(\d+))?/); return k ? +k[1] * 60 + (+k[2] || 0) : null;
+}
+const cleanDriver = s => String(s || '').replace(/\s*\[[^\]]*\]\s*$/, '').trim();
+
+class EnduranceController extends EventEmitter {
+  constructor(cfg) {
+    super();
+    this.cfg = Object.assign({ myTeams: [], rivals: [] }, cfg || {});
+    this.apex = new ApexState();
+    this.engine = new EnduranceEngine(this.cfg.engine || {});
+    this.practice = new EventModel(null);
+    this.sessions = [];       // {key, kind, label, ts}
+    this.cur = null;
+    this.rowState = {};       // rid -> {team, driver, sta}
+    this.lastGap = {};        // dorsal -> último gap no vacío
+    this.lastTs = 0;          // hora del último mensaje del live timing
+    this.alerts = [];         // avisos (los últimos primero)
+    this.quiet = false;       // recuperando una grabación: sin avisos
+    this._seen = new Map();
+    this._a = null; this._aAt = 0; this._every = 1500; this.pending = false;
+    this.apex.on('session', s => this._onSession(s));
+    this.apex.on('grid', ts => this._onGrid(ts));
+    this.apex.on('lap', l => this._onLap(l));
+    this._wrapCells();
+  }
+  feed(msg, ts) { this.apex.handleMessage(msg, ts); this.lastTs = ts || Date.now(); }
+  // Mientras se recupera la grabación de hoy no hay avisos ni predicciones: ya pasó
+  recovering(on) { this.quiet = !!on; this.engine.bulk = !!on; if (!on) { this._a = null; this._prevAlert = null; } }
+  setConfig(engineOpts) { this.engine.set(engineOpts); this._a = null; }
+  setTeams(myTeams, rivals) { this._a = null; this.cfg.myTeams = (myTeams || []).map(String); this.cfg.rivals = (rivals || []).map(String); }
+  setSessionOverride() {}
+  setMe() {}
+  // datos puestos a mano (se guardan con la grabación y se vuelven a aplicar al recuperarla)
+  applyManual(list) { for (const m of list || []) this._manual(m); this._a = null; }
+  _manual(m) {
+    const E = this.engine, v = m.v || {};
+    if (m.type === 'kart') { if (E.teams[v.team]) E.setKart(v.team, v.printed, v.ts, v.stopNo); else if (v.printed) E.manual.kart.push(v); }
+    else if (m.type === 'column') { if (E.teams[v.team]) E.setColumn(v.team, v.col, v.stopNo); else if (v.col != null) E.manual.column.push(v); }
+    else if (m.type === 'wet') E.setWet(v.mode, v.ts);
+  }
+  // Un dato puesto a mano, desde el ordenador o desde un móvil del box. Devuelve lo que hay que guardar
+  // (con lo que había antes, para poder deshacerlo) o null si no vale.
+  apply(m) {
+    const E = this.engine, v = Object.assign({}, m.v);
+    if (m.type === 'wet') { if (!['wet', 'dry', 'auto'].includes(v.mode)) return null; v.ts = v.ts || Date.now(); const r = { type: 'wet', v, prev: { mode: (E.manual.wet[E.manual.wet.length - 1] || {}).mode || 'auto' } }; this._manual(r); this._a = null; return r; }
+    const tm = E.teams[String(v.team)]; if (!tm) return null;
+    v.team = tm.id; v.stopNo = v.stopNo == null ? tm.stops : Math.round(+v.stopNo);
+    if (!(v.stopNo >= 0 && v.stopNo <= tm.stops)) return null;
+    if (m.type === 'column') {
+      v.col = v.col == null || v.col === '' ? null : Math.round(+v.col);
+      if (v.col != null && !(v.col >= 0 && v.col < E.nCols())) return null;
+      const old = E.manual.column.find(q => q.team === v.team && q.stopNo === v.stopNo);
+      const r = { type: 'column', v, prev: { col: old ? old.col : null } }; this._manual(r); this._a = null; return r;
+    }
+    if (m.type === 'kart') {
+      v.printed = String(v.printed == null ? '' : v.printed).trim().slice(0, 6);
+      const old = E.manual.kart.find(q => q.team === v.team && q.stopNo === v.stopNo);
+      const r = { type: 'kart', v, prev: { printed: old ? old.printed : '' } }; this._manual(r); this._a = null; return r;
+    }
+    return null;
+  }
+  identify(teamId, printed, col) {
+    const out = [];
+    if (printed) out.push(this.apply({ type: 'kart', v: { team: teamId, printed } }));
+    if (col !== '' && col != null) out.push(this.apply({ type: 'column', v: { team: teamId, col } }));
+    return out.filter(Boolean);
+  }
+  _onSession(s) {
+    const kind = sessionKind(s.titles, s.mode);
+    this.cur = { key: s.key, kind, label: (s.titles.title2 || s.titles.title1 || '').trim(), ts: s.ts };
+    // de la clasificación a la carrera: los stints y las paradas vuelven a cero (el kart es el mismo)
+    if (kind === 'race' && this.engine.started && !this.racePhase) { this.racePhase = true; this.engine.newPhase(s.ts); }
+    if (kind === 'race') this.racePhase = true;
+    this.sessions.push(this.cur);
+    this.rowState = {};
+    if (kind === 'practice') this.practice.addSession({ key: s.key, title: this.cur.label, type: 'Q', mode: 'p', ts: s.ts });
+    this.emit('session', this.cur);
+  }
+  _teamOf(rid) {
+    const r = this.apex.view(rid); if (!r) return null;
+    return r.kart != null ? String(r.kart) : null;
+  }
+  _onGrid(ts) {
+    if (!this.cur) return;
+    // en clasificación o al empezar la carrera, cada dorsal es un equipo con su kart de salida
+    if (this.cur.kind !== 'practice') {
+      const teams = [];
+      for (const rid of Object.keys(this.apex.rows)) {
+        const id = this._teamOf(rid); if (id == null) continue;
+        teams.push({ id, name: this._teamName(rid) });
+      }
+      const fresh = !this.engine.started;
+      if (fresh && teams.length) this.engine.start(ts, teams);
+      else for (const t of teams) this.engine.team(t.id, t.name);
+      if (this.cur.kind === 'race') {
+        // al conectarse con la carrera empezada: las paradas que ya lleva cada uno (columna Pits)
+        if (fresh) for (const rid of Object.keys(this.apex.rows)) { const id = this._teamOf(rid), n = this.apex.rows[rid].data.pits; if (id != null && n > 0) this.engine.setBaseStops(id, n); }
+        this._reconcile(ts);
+      }
+    }
+  }
+  // Paradas que no hemos visto: la parrilla que manda el live timing al volver de un corte trae las paradas de
+  // cada equipo. Si marca más de las nuestras, se añade el cambio de kart que falta (si no, el box queda
+  // descuadrado para el resto de la carrera y el pit equalizer cuenta una parada pendiente de más).
+  _reconcile(ts, only) {
+    const E = this.engine; if (!E.started || this._raceOver(ts)) return 0;
+    const list = [], sc = this.apex.colByType.sta;
+    for (const rid of only ? [only] : Object.keys(this.apex.rows)) {
+      const row = this.apex.rows[rid], id = this._teamOf(rid), tm = id != null && E.teams[id]; if (!tm) continue;
+      const d = row.data, inNow = !!(sc && row.cells[sc] && row.cells[sc].cls === 'si');
+      if (d.pits != null) tm.stopsApex = Math.max(tm.stopsApex || 0, d.pits);
+      const miss = d.pits != null ? d.pits - tm.pass - tm.stops : 0;
+      if (miss <= 0 && !(tm.inPit && !inNow && sc)) { if (inNow && !tm.inPit && !only) E.pitIn(id, ts); continue; }
+      const ot = onTrackSec(d.ontrack), outTs = ot != null && !inNow ? ts - ot * 1000 : null;
+      const lastSeen = Math.max(tm.lastLapTs || 0, tm.pitOutTs || 0);
+      list.push({ team: id, n: Math.max(0, miss), inPit: inNow, outTs: outTs && outTs > lastSeen - 5000 ? outTs : null });
+    }
+    if (!list.length) return 0;
+    const n = E.addMissedStops(list, ts);
+    if (n) { this._a = null; this.recovered = { n, ts }; this._alert('missed:' + ts, 'missed', 'info', { n }, ts); }
+    return n;
+  }
+  _teamName(rid) {
+    const row = this.apex.rows[rid]; if (!row) return '';
+    const col = this.apex.colByType.dr, c = col && row.cells[col];
+    const st = this.rowState[rid];
+    if (c && c.cls !== 'drteam') return c.val;
+    return (st && st.teamName) || (c ? cleanDriver(c.val) : '');
+  }
+  // el nombre que sale ahora en la fila: equipo (clase dr) o piloto (clase drteam)
+  _wrapCells() {
+    const orig = this.apex._line.bind(this.apex);
+    this.apex._line = (cmd, typ, val, ts) => {
+      const m = cmd.match(/^(r\d+)(c\d+)$/);
+      if (m && this.apex.rows[m[1]]) {
+        const type = this.apex.cols[m[2]];
+        const st = this.rowState[m[1]] = this.rowState[m[1]] || {};
+        if (type === 'dr') {
+          if (typ === 'drteam') st.driver = cleanDriver(val);
+          else { st.teamName = val; const id = this._teamOf(m[1]); if (id != null && this.engine.teams[id]) this.engine.teams[id].name = val; }
+        }
+        if (type === 'gap' && String(val || '').trim()) { const id = this._teamOf(m[1]); if (id != null) this.lastGap[id] = String(val).trim(); }
+        if (type === 'sta' && this.cur && this.cur.kind === 'race') {
+          const id = this._teamOf(m[1]);
+          if (id != null) {
+            // tras la bandera a cuadros todos entran al box: eso no es una parada
+            if (typ === 'si') { if (!this._raceOver(ts)) this.engine.pitIn(id, ts); }
+            else if (typ === 'so') this.engine.pitOut(id, ts);
+          }
+          st.sawStatus = true;
+        }
+        if (type === 'pit' && this.cur && this.cur.kind === 'race') {
+          const n = parseInt(val, 10) || 0, id = this._teamOf(m[1]);
+          // sin columna de estado: el contador de paradas marca la entrada
+          if (id != null && !st.sawStatus && st.pits != null && n > st.pits && !this._raceOver(ts)) { this.engine.pitIn(id, ts); st.pendingOut = true; }
+          st.pits = n;
+          if (n !== st.pitsPrev) { st.pitsPrev = n; st.pitsAt = ts; }
+          if (id != null && this.engine.teams[id]) this.engine.teams[id].stopsApex = n;
+        }
+      }
+      return orig(cmd, typ, val, ts);
+    };
+  }
+  _onLap(l) {
+    if (!this.cur) return;
+    const id = l.kart != null ? String(l.kart) : null; if (id == null) return;
+    if (this.cur.kind === 'practice') { this.practice.addLap(this.cur.key, l); return; }
+    const st = this.rowState[l.rid] || {};
+    if (st.pendingOut) { this.engine.pitOut(id, l.ts); st.pendingOut = false; }
+    this.engine.lap(id, l.time, l.ts, st.driver || null);
+    // el contador de paradas ha subido hace rato y no vimos entrar a este equipo (se perdió algún mensaje)
+    const tm = this.engine.teams[id];
+    if (this.cur.kind === 'race' && tm && !tm.inPit && (tm.stopsApex || 0) > tm.stops + tm.pass && st.pitsAt && l.ts - st.pitsAt > 40e3) this._reconcile(l.ts, l.rid);
+  }
+  // Distancia al líder de cada equipo en segundos, con la columna Gap del live timing
+  // ("24.043", "1 Vuelta", "2 Vueltas"; el líder pone "Vuelta 81").
+  // ¿Se ha acabado ya la carrera? (cuenta atrás a cero)
+  _raceOver(ts) {
+    const cd = this.apex.countdown;
+    if (!cd || cd.ms == null || !cd.at) return false;
+    return cd.ms - ((ts || cd.at) - cd.at) <= 0;
+  }
+  gapsToLeader(lapRef) {
+    // El Gap del live timing va por grupos de vueltas: el primero doblado pone «1 Vuelta» y los que le siguen
+    // ponen los segundos que llevan con ESE coche, no con el líder (y así con «2 Vueltas», …). Se recorre la
+    // clasificación en orden: distancia = vueltas del grupo × vuelta media + segundos dentro del grupo.
+    // Las celdas que el live timing vacía un momento se rellenan con el último valor, o con el intervalo.
+    const L = lapRef || 60, out = {}, col = this.apex.colByType.gap, ci = this.apex.colByType.int;
+    const secs = raw => { const m = String(raw || '').trim().match(/^\+?(?:(\d+):)?(\d+(?:[.,]\d+)?)$/); return m ? (+m[1] || 0) * 60 + parseFloat(m[2].replace(',', '.')) : null; };
+    const rows = Object.entries(this.apex.rows).map(([rid, row]) => ({ rid, row, id: this._teamOf(rid) }))
+      .filter(x => x.id != null).sort((a, b) => (a.row.data.rank || 999) - (b.row.data.rank || 999));
+    // Cuando la celda no lo dice (vacía, o solo «2 Vueltas»), lo dice la hora a la que cada uno pasó por meta: los
+    // segundos desde el último paso del líder son la distancia, salvo vueltas enteras. Esas las pone la tabla, y se
+    // cuentan a vuelta media: es lo que tardará en recorrerlas, sin las paradas (que van aparte en el «a igualdad»).
+    const T = this.engine.teams, X = id => (T[id] && T[id].crossings) || [], lead = rows.length ? rows[0].id : null, LC = X(lead);
+    const ll = LC.slice(-6).map((c, i, a) => i ? (c - a[i - 1]) / 1000 : 0).filter(d => d > 0.8 * L && d < 1.25 * L).sort((a, b) => a - b), Ll = ll.length ? ll[ll.length >> 1] : L;
+    const phase = id => {
+      const c = X(id); if (!c.length || T[id].inPit || T[lead].inPit) return null;
+      const ci1 = c[c.length - 1]; let k = LC.length - 1; while (k >= 0 && LC[k] > ci1 + 1200) k--;
+      const d = k >= 0 ? (ci1 - LC[k]) / 1000 : -1; return d > -1.5 && d < 1.3 * Ll ? Math.max(0, d) : null;
+    };
+    let head = 0, prev = 0, first = true;   // head: a qué distancia va el primero del grupo de doblados
+    const mem = this._gapMem = this._gapMem || {};
+    for (const { row, id } of rows) {
+      const cell = col && row.cells[col] ? String(row.cells[col].val || '').trim() : '', iv = ci && row.cells[ci] ? secs(row.cells[ci].val) : null, ph = first ? 0 : phase(id);
+      const snap = (g, lo, hi) => { if (ph == null) return null; let z = ph + Math.round((g - ph) / L) * L; if (z < lo - 1.5) z += L; return z <= hi ? Math.max(0, z) : null; };
+      let g = null;
+      if (first) g = 0;
+      else {
+        const read = raw => {
+          const laps = raw.match(/^(\d+)\s*(vueltas?|laps?|tours?|voltes?)/i), sec = secs(raw);
+          if (laps) {
+            // el primero de un grupo de doblados: está entre N y N+1 vueltas
+            const lo = Math.max(prev, +laps[1] * L), lo1 = lo - 0.015 * L, hi = Math.max(lo, (+laps[1] + 1) * L), z = iv != null && prev + iv >= lo1 && prev + iv <= hi ? prev + iv : null, n = snap(z != null ? z : lo, lo1, hi + 2);
+            return head = n != null ? n : z != null ? z : lo;
+          }
+          return sec != null ? head + sec : null;
+        };
+        if (cell) g = read(cell);
+        if (g == null || g < prev - 1) { const n = snap(prev, prev, prev + L); g = iv != null ? prev + iv : n != null ? n : !cell && this.lastGap[id] ? read(this.lastGap[id]) : null; }
+        if (g == null || g < prev) g = prev;
+      }
+      prev = g;
+      // el valor que se enseña: el del paso por meta, y sin saltar una vuelta por una celda a medio escribir
+      let z = first ? 0 : snap(g, 0, Infinity); const m = mem[id], key = lead + ':' + (T[lead] ? T[lead].stops : 0) + ':' + (T[id] ? T[id].stops : 0);
+      if (z != null && Math.abs(z - g) > 0.35 * L) z = null;
+      if (z == null) z = m && m.key === key && T[id] && !T[id].inPit && Math.abs(m.g - g) < 0.35 * L ? m.g : g;
+      if (m && m.key === key && !first && Math.abs(z - m.g) > 20 && T[id] && !T[id].inPit) {
+        const same = ph != null ? ph + Math.round((m.g - ph) / L) * L : m.g;
+        if (Math.abs(same - m.g) < 12 && ++m.odd < 8) { out[id] = m.g = same; first = false; continue; }
+      }
+      mem[id] = { g: z, key, odd: 0 }; out[id] = z; first = false;
+    }
+    return out;
+  }
+  // Karts físicos medidos en los entrenos (por número pintado)
+  practiceKarts() {
+    if (!this.practice.order.length) return [];
+    const f = this.practice.fit();
+    return (f.karts || []).filter(k => k.nSes > 0);
+  }
+  // Lo que enseña la pantalla. Lo pesado (ajuste, box y previsión) se recalcula cada pocos segundos, o al
+  // momento si alguien entra en box o se apunta algo; el reloj de los stints va al segundo.
+  view(now) {
+    for (const k of this.practiceKarts()) this.engine.setPrintedEffect(k.kart, k.eff, Math.max(0.06, k.sd || 0.12));
+    const live = this.apex.standings().map(r => {
+      const tm = r.kart != null && this.engine.teams[String(r.kart)];
+      return { rank: r.rank, kart: r.kart, driver: r.driver, last: r.last, best: r.best, gap: r.gap, laps: r.laps != null && r.laps !== '' ? r.laps : (tm && tm.laps ? tm.laps : '') };
+    });
+    const E = this.engine, common = { sessions: this.sessions, practice: this.practiceKarts(), cur: this.cur, live, countdown: this.apex.countdown, cfg: E.o, staleSec: this._stale(now) };
+    if (!E.started) return Object.assign({ started: false, alerts: this.alerts }, common);
+    const wall = Date.now(), mark = E._infoMark();
+    const heavy = !this._a || this._rev !== E.rev || (mark !== this._mark && wall - this._aAt >= this._every) || wall - this._aAt > 15000 || (now && this._now && Math.abs(now - this._now) > 60000);
+    if (heavy) { this._compute(now); this._rev = E.rev; this._mark = mark; this._now = now; this._aAt = Date.now(); this._every = Math.min(8000, Math.max(1500, (Date.now() - wall) * 8)); }
+    this.pending = !heavy && mark !== this._mark;
+    const v = this._a;
+    E.clock(v, now);
+    v.remaining = this._remaining(now); v.lastTs = now; v.pitClosed = E.pitClosedNow(now);
+    for (const ad of v.advices) { const me = v.teams.find(x => x.id === ad.id); if (me) { ad.stintSec = me.stintSec; ad.pitSec = me.pitSec; ad.minLeft = Math.max(0, ad.stintMin - me.stintSec); ad.maxLeft = Math.max(0, ad.stintMax - me.stintSec); ad.bestLeft = ad.bestAt != null && now ? Math.max(0, (ad.bestAt - now) / 1000) : ad.bestIn; } }
+    Object.assign(v, common);
+    this._tick(v, now);
+    v.alerts = this.alerts;
+    return v;
+  }
+  _stale(now) {
+    if (!this.lastTs || !now || !this.cur || this._raceOver(now)) return 0;
+    return Math.max(0, (now - this.lastTs) / 1000);
+  }
+  // Tiempo que queda de carrera: la cuenta atrás del live timing o, si no la hay, la duración puesta en Evento
+  _remaining(now) {
+    const cd = this.apex.countdown;
+    if (!this.cur || this.cur.kind !== 'race') return null;
+    if (cd && cd.ms != null) return Math.max(0, (cd.ms - ((now || cd.at) - cd.at)) / 1000);
+    return this.engine._remaining(now, null);
+  }
+  _compute(now) {
+    const E = this.engine, a = E.analyze(now), o = E.o, remaining = this._remaining(now), gl = this.gapsToLeader(a.lapRef);
+    // Salida de la carrera: con la cuenta atrás es exacta (duración redondeada a 15 min − lo que queda);
+    // si no, la primera vuelta vista. Con ella se calculan el reloj y la ventana de box cerrado.
+    if (this.apex.countdown && this.apex.countdown.ms != null && remaining != null && now) {
+      const rs0 = E.raceStart();
+      if (rs0 != null) { const D = Math.round(((now - rs0) / 1000 + remaining) / 900) * 900; if (D > 0) E.raceStartFixed = now - (D - remaining) * 1000; }
+    }
+    // pit equalizer para toda la tabla: distancia al líder + lo que le falta por parar × coste de la parada
+    const cost = E.stopCost(), eqAll = {}, adj = [];
+    for (const [id, g] of Object.entries(gl)) {
+      const tm = E.teams[id]; if (!tm || g == null) continue;
+      const left = Math.max(0, o.stops - E.stopsOf(tm)), longLeft = Math.max(0, (o.longStops || 0) - E.longDone(tm));
+      adj.push({ id, v: g + (left + E.unpaid(tm)) * cost + longLeft * Math.max(0, o.longSec - o.pitMin), left, longLeft });
+    }
+    adj.sort((x, y) => x.v - y.v);
+    adj.forEach((x, i) => { eqAll[x.id] = { pos: i + 1, gap: x.v - adj[0].v, left: x.left, longLeft: x.longLeft }; });
+    const mine = this.cfg.myTeams.map(String).filter(id => E.teams[id]);
+    const advices = mine.map(id => {
+      const ad = Object.assign({ id }, E.advice(id, a, now, remaining) || {});
+      if (ad.bestIn != null && now) ad.bestAt = now + ad.bestIn * 1000;
+      ad.rejoin = this._rejoin(id, a, gl, cost, now);
+      ad.proj = this._project(id, a, eqAll, remaining);
+      return ad;
+    });
+    const ref = mine[0] || null;
+    this._a = Object.assign(a, { started: true, computedAt: now, advices, advice: advices[0] || null, eqAll, stopCost: cost, raceStart: E.raceStart(), rivals: ref ? this._rivals(ref, a, eqAll, remaining) : [], refTeam: ref, drivers: E.drivers(now), score: E.score(), log: E.stopLog(16) });
+    return this._a;
+  }
+  // Ritmo de un equipo ahora mismo (piloto + kart, s/vuelta respecto a la media)
+  _pace(x, sc) { return (x.driverEff + x.eff) * sc; }
+  // Cómo evoluciona la distancia entre dos equipos: con el ritmo de ahora lo que queda de estos stints, y
+  // después con el nivel medio de sus pilotos (los karts que vengan son una lotería: de ahí el margen).
+  _duel(me, r, gap, L, remaining) {
+    const E = this.engine, sc = L / 60, closing = this._pace(r, sc) - this._pace(me, sc);        // > 0: tú eres más rápido
+    const out = { gap, closing, laps: null, end: null, endSd: null };
+    if (Math.abs(closing) > 0.02 && ((gap < 0 && closing > 0) || (gap > 0 && closing < 0))) out.laps = Math.abs(gap) / Math.abs(closing);
+    if (remaining != null) {
+      const nl = remaining / L, now1 = Math.min(nl, Math.max(4, (E.o.stintMax * 0.75 - Math.min(me.stintSec, r.stintSec)) / L)), rest = Math.max(0, nl - now1), lvl = (E.teamLevel(r.id) - E.teamLevel(me.id)) * sc;
+      const per = Math.max(1, (E.o.stintMin + E.o.stintMax) / 2 / L), k = rest / per;
+      out.end = gap + closing * now1 + lvl * rest;
+      out.endSd = Math.sqrt(2 * Math.pow(E.o.kartSd * 0.85 * sc, 2) * (k * per * per) + Math.pow(0.12 * sc * now1, 2) + 36);
+      out.inTime = out.laps != null && out.laps <= nl;
+    }
+    return out;
+  }
+  _rivals(ref, a, eqAll, remaining) {
+    const me = a.teams.find(t => t.id === ref), em = eqAll[ref]; if (!me || !em) return [];
+    let ids = this.cfg.myTeams.slice(1).concat(this.cfg.rivals).map(String).filter(id => id !== ref && eqAll[id]);
+    const auto = !ids.length;
+    if (auto) { const o = Object.entries(eqAll).sort((x, y) => x[1].pos - y[1].pos).map(x => x[0]), i = o.indexOf(ref); ids = o.slice(Math.max(0, i - 2), i).concat(o.slice(i + 1, i + 3)); }
+    return ids.map(id => {
+      const r = a.teams.find(t => t.id === id), e = eqAll[id]; if (!r) return null;
+      return Object.assign({ id, name: r.name, driver: r.driver, mine: this.cfg.myTeams.map(String).includes(id), auto, pos: e.pos, cat: r.cat, eff: r.eff, stops: r.stops, left: e.left, inPit: r.inPit, stintSec: r.stintSec }, this._duel(me, r, e.gap - em.gap, a.lapRef, remaining));
+    }).filter(Boolean).sort((x, y) => x.gap - y.gap);
+  }
+  // Puesto al que apunta el equipo al final, con todo lo que aún puede pasar
+  _project(id, a, eqAll, remaining) {
+    const me = a.teams.find(t => t.id === id), em = eqAll[id]; if (!me || !em || remaining == null) return null;
+    let ahead = 0;
+    for (const [rid, e] of Object.entries(eqAll)) { if (rid === id) continue; const r = a.teams.find(t => t.id === rid); if (!r) continue; const d = this._duel(me, r, e.gap - em.gap, a.lapRef, remaining); ahead += normCdf(-d.end / d.endSd); }
+    return { pos: 1 + ahead, now: em.pos };
+  }
+  // Si paras ahora: en qué puesto sales y con quién te encuentras en pista
+  _rejoin(id, a, gl, cost, now) {
+    const E = this.engine, tm = E.teams[id], me = a.teams.find(t => t.id === id); if (!me || me.inPit || gl[id] == null) return null;
+    const g = gl[id] + cost, list = Object.entries(gl).filter(([k, x]) => k !== id && x != null).sort((x, y) => x[1] - y[1]);
+    const front = list.filter(x => x[1] <= g), back = list.filter(x => x[1] > g);
+    const out = { pos: front.length + 1, posNow: list.filter(x => x[1] <= gl[id]).length + 1, ahead: null, behind: null, traffic: null };
+    if (front.length) { const [k, x] = front[front.length - 1]; out.ahead = { id: k, gap: g - x }; }
+    if (back.length) { const [k, x] = back[0]; out.behind = { id: k, gap: x - g }; }
+    // tráfico: el coche que tendrás justo delante en la pista, vaya en la vuelta que vaya
+    if (tm.lastLapTs && now) {
+      const L = a.lapRef * 1000, c = tm.lastLapTs + L + cost * 1000; let bestT = null;
+      for (const x of a.teams) { const o = E.teams[x.id]; if (x.id === id || x.inPit || !o.lastLapTs || now - o.lastLapTs > 3 * L) continue; const d = ((c - o.lastLapTs) % L + L) % L; if (!bestT || d < bestT.d) bestT = { id: x.id, d, slower: this._pace(x, L / 60000) - this._pace(me, L / 60000) }; }
+      if (bestT) out.traffic = { id: bestT.id, gap: bestT.d / 1000, slower: bestT.slower };
+    }
+    return out;
+  }
+  // ----- avisos -----
+  _alert(key, type, kind, vars, ts, every) {
+    const last = this._seen.get(key);
+    if (last != null && !(every && ts - last > every)) return;
+    this._seen.set(key, ts || 0);
+    if (this.quiet) return;
+    const al = { id: key + '@' + (ts || 0), type, kind, vars: vars || {}, ts: ts || Date.now() };
+    this.alerts.unshift(al); if (this.alerts.length > 40) this.alerts.length = 40;
+    this.emit('alert', al);
+  }
+  _tick(v, now) {
+    if (!now || !this.cur) return;
+    const E = this.engine, race = this.cur.kind === 'race' && !this._raceOver(now);
+    if (v.staleSec > 40 && race) this._alert('stale:' + this.lastTs, 'stale', 'warn', { s: Math.round(v.staleSec) }, now);
+    // la pista cambia: se avisa cuando lleva 3 minutos así, no por un momento
+    if (this._wasWet == null) this._wasWet = v.wet;
+    if (v.wet === this._wasWet) this._wetSince = null;
+    else if (!this._wetSince) this._wetSince = now;
+    else if (now - this._wetSince >= 180e3) { this._wasWet = v.wet; this._wetSince = null; this._alert('wet:' + v.wet + ':' + Math.round(now / 6e5), v.wet ? 'wet' : 'dry', 'info', {}, now); }
+    if (!race) return;
+    // box cerrado: 10 minutos antes y al abrir
+    const rs = E.raceStart();
+    if (rs != null) for (const [x, y] of E.closedWindows()) {
+      const m = (now - rs) / 60000;
+      if (m >= x - 10 && m < x && x > 5) this._alert('close:' + x, 'pit_closing', 'warn', { m: Math.max(1, Math.round(x - m)) }, now);
+      if (m >= y && m < y + 1) this._alert('open:' + y, 'pit_open', 'info', {}, now);
+    }
+    const many = v.advices.length > 1;
+    for (const ad of v.advices) {
+      const id = ad.id, tm = E.teams[id], si = tm.stint, me = v.teams.find(x => x.id === id), T = { id, team: many ? '#' + id + ' · ' : '' };
+      if (me.inPit) {
+        const need = ad.longLeft > 0 && ad.pitSec > ad.pitMin + 20 ? ad.longSec : ad.pitMin, left = need - me.pitSec;
+        if (left <= 15 && left > 0) this._alert(`leave15:${id}:${tm.stops}:${need}`, 'leave_soon', 'warn', Object.assign({ s: Math.ceil(left) }, T), now);
+        if (left <= 0 && left > -60) this._alert(`leave:${id}:${tm.stops}:${need}`, 'leave', 'good', T, now);
+        continue;
+      }
+      if (ad.stopsLeft > 0 || ad.verdict === 'must_stop') {
+        if (ad.minLeft <= 0 && ad.verdict !== 'too_early' && ad.verdict !== 'pit_closed') this._alert(`can:${id}:${si}`, 'can_stop', 'info', T, now);
+        if (ad.maxLeft <= 300 && ad.maxLeft > 0) this._alert(`max5:${id}:${si}`, 'max5', 'warn', Object.assign({ m: Math.max(1, Math.round(ad.maxLeft / 60)) }, T), now);
+        // «para ahora» tiene que aguantar unos segundos antes de avisar, para no marear
+        if (ad.verdict === 'stop') { ad.since = this._stopSince && this._stopSince[id] || now; (this._stopSince = this._stopSince || {})[id] = ad.since; if (now - ad.since > 12000) this._alert(`stop:${id}:${si}`, 'stop_now', 'good', T, now, 5 * 60e3); }
+        else if (this._stopSince) delete this._stopSince[id];
+        if (ad.minLeft <= 0) for (const [j, col] of v.box.entries()) { const s = col[0]; if (s && s.cat === 'avion' && !v.pool) this._alert(`front:${id}:${si}:${j}:${s.from}:${s.fromTs}`, 'front', 'good', Object.assign({ c: String.fromCharCode(65 + j), one: v.box.length === 1, from: s.from }, T), now); }
+      }
+      if (me.stintLaps >= 6 && si > 0 && me.stintLaps < 30 && me.cat !== 'neutro' && tm.stops > tm.base) this._alert(`kart:${id}:${si}`, me.cat === 'avion' ? 'kart_fast' : 'kart_slow', me.cat === 'avion' ? 'good' : 'bad', Object.assign({ e: me.eff }, T), now);
+    }
+    for (const id of this.cfg.rivals.map(String)) { const tm = E.teams[id]; if (tm && tm.inPit && now - tm.pitInTs < 60e3) this._alert(`riv:${id}:${tm.stops}`, 'rival_in', 'info', { id, name: tm.name, n: tm.stops }, now); }
+  }
+}
+
+module.exports = { EnduranceController, sessionKind, cleanDriver, onTrackSec };
+
+};
+mods["endsim"] = function (module, exports, require) {
+'use strict';
+// Simulador de una resistencia para las pruebas del modo resistencia: karts con un efecto real oculto,
+// equipos de 3 pilotos, stints de duración variable y el box tal como funciona (se sortea columna, sales
+// con el primero de esa columna y dejas el tuyo al final). Devuelve los sucesos y la verdad para comparar.
+function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+function simulateEndurance(o) {
+  o = Object.assign({ seed: 1, teams: 15, karts: 20, cols: 3, hours: 4, lap: 45, kartSd: 0.25, driverSd: 0.35, noise: 0.25, stops: 5, stintMin: 15, stintMax: 45, pit: 90,
+    teamSd: 0, assign: 'draw', noRepeat: false, rain: null, wetKartSd: 0.2, wetDrvSd: 0.3 }, o || {});   // rain: [hora inicio, hora fin]
+  const r = rng(o.seed);
+  const g = () => { const u = r() || 1e-9, v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const q = Array.from({ length: o.karts }, () => o.kartSd * g());
+  const qw = q.map(x => x + (o.rain ? o.wetKartSd * g() : 0));            // en mojado cada kart cambia
+  const C = o.assign === 'pool' ? 1 : o.cols;
+  const queues = Array.from({ length: C }, () => []);
+  for (let k = o.teams, j = 0; k < o.karts; k++, j++) queues[j % C].push(k);
+  let turn = 0; const driven = Array.from({ length: o.teams }, (_, i) => new Set([i]));
+  const t0 = 1e12, end = t0 + o.hours * 3600e3;
+  const tl = Array.from({ length: o.teams }, () => o.teamSd ? o.teamSd * g() : 0);
+  const teams = Array.from({ length: o.teams }, (_, i) => ({
+    id: String(i + 1), kart: i, d: 0, drv: [0, 1, 2].map(n => ({ name: `PILOTO ${i + 1}-${n + 1}`, lvl: tl[i] + o.driverSd * g(), wet: o.rain ? o.wetDrvSd * g() : 0 })),
+    next: t0 + (o.lap + 2) * 1000, stintStart: t0, stintLen: 0, state: 'track', stops: 0, draws: [],
+  }));
+  const span = (o.hours * 60 - 10) / (o.stops + 1);   // minutos por stint de media para cumplir las paradas
+  for (const tm of teams) tm.stintLen = Math.min(o.stintMax, Math.max(o.stintMin, span * (0.7 + 0.6 * r()))) * 60e3;
+  const ev = [], truth = { stintKart: [] };
+  ev.push({ type: 'start', ts: t0, teams: teams.map(t => ({ id: t.id, name: 'EQUIPO ' + t.id })) });
+  for (;;) {
+    let tm = null; for (const x of teams) if (!tm || x.next < tm.next) tm = x;
+    if (tm.next > end) break;
+    const ts = tm.next;
+    if (tm.state === 'track') {
+      const evo = 0.15 * Math.sin((ts - t0) / 3600e3 * 1.3);
+      const h = (ts - t0) / 3600e3, wet = !!(o.rain && h >= o.rain[0] && h < o.rain[1]);
+      const D = tm.drv[tm.d];
+      const t = (wet ? o.lap * 1.12 + 0.6 * Math.sin((h - o.rain[0]) * 4) + D.wet + qw[tm.kart] : o.lap + evo + q[tm.kart]) + D.lvl + o.noise * (wet ? 1.8 : 1) * Math.abs(g()) + (r() < 0.05 ? 1 + 2 * r() : 0);
+      ev.push({ type: 'lap', ts, team: tm.id, t, driver: tm.drv[tm.d].name, kart: tm.kart });
+      const left = o.stops - tm.stops;
+      if (ts - tm.stintStart > tm.stintLen && left > 0 && ts + 60e3 * o.stintMin < end) {
+        tm.state = 'enter'; tm.next = ts + o.lap * 400;   // entra en box al final del pit lane
+      } else tm.next = ts + t * 1000;
+    } else if (tm.state === 'enter') {
+      // sorteo de columna: sale con el primero de esa columna y deja el suyo al final
+      ev.push({ type: 'pitIn', ts, team: tm.id });
+      let j = o.assign === 'turn' ? turn : Math.floor(r() * C), row = 0;
+      if (o.assign === 'turn') turn = (turn + 1) % C;
+      const mine = driven[+tm.id - 1], ok = k => !o.noRepeat || !mine.has(k);
+      if (o.assign === 'pool') { const c = queues[0].map((k, i) => i).filter(i => ok(queues[0][i])); row = c.length ? c[Math.floor(r() * c.length)] : 0; }
+      else if (C === 1) { const i = queues[0].findIndex(ok); row = i < 0 ? 0 : i; }
+      else if (o.assign !== 'turn' && !ok(queues[j][0])) { const c = queues.map((x, i) => i).filter(i => queues[i].length && ok(queues[i][0])); if (c.length) j = c[Math.floor(r() * c.length)]; }
+      const out = queues[j].splice(row, 1)[0]; queues[j].push(tm.kart); tm.kart = out; mine.add(out); tm.draws.push(j);
+      ev[ev.length - 1].col = j; ev[ev.length - 1].out = out;
+      tm.state = 'pit'; tm.next = ts + (o.pit + 5 * r()) * 1000; tm.stops++;
+    } else {
+      ev.push({ type: 'pitOut', ts, team: tm.id });
+      tm.d = (tm.d + 1) % 3; tm.state = 'track'; tm.stintStart = ts;
+      tm.stintLen = Math.min(o.stintMax, Math.max(o.stintMin, span * (0.7 + 0.6 * r()))) * 60e3;
+      tm.next = ts + (o.lap + 15) * 1000;
+    }
+  }
+  ev.sort((a, b) => a.ts - b.ts);
+  return { ev, q, qw, teams, queues, t0, end, o };
+}
+
+// Pasa los sucesos de la simulación al motor
+function feedEngine(E, sim, upto) {
+  for (const e of sim.ev) {
+    if (upto && e.ts > upto) break;
+    if (e.type === 'start') E.start(e.ts, e.teams);
+    else if (e.type === 'lap') E.lap(e.team, e.t, e.ts, e.driver);
+    else if (e.type === 'pitIn') E.pitIn(e.team, e.ts);
+    else if (e.type === 'pitOut') E.pitOut(e.team, e.ts);
+  }
+}
+
+module.exports = { simulateEndurance, feedEngine };
+
+};
+mods["endmsgs"] = function (module, exports, require) {
+'use strict';
+// Una resistencia entera como la mandaría el live timing de Apex: entrenos con el número pintado, y carrera con
+// dorsales, paradas, pilotos y cuenta atrás. Sirve para la demo y para las pruebas (también con cortes).
+const { simulateEndurance } = require('./endsim');
+const { fmtLap } = require('./parse');
+
+const NAMES = ['Soul Racing Kart', 'Los Tardones', 'Apex Hunters', 'Box Box Box', 'La Penúltima', 'Curva Uno', 'Doble Embrague', 'Kart Attack', 'Sin Frenos', 'Los del Paddock', 'Vuelta Rápida', 'Goma Quemada', 'Equipo Bandera', 'Pole Dancers', 'Última Curva', 'Tracción Total', 'Rueda a Rueda', 'Los Pianos', 'Chicane Club', 'Stint Largo'];
+const FIRST = ['Jordi', 'Marc', 'Laia', 'Pol', 'Nil', 'Aina', 'Biel', 'Júlia', 'Arnau', 'Carla', 'Oriol', 'Marta', 'Àlex', 'Iker', 'Noa', 'Hugo', 'Leo', 'Sara', 'Dani', 'Irene', 'Pau', 'Clara', 'Toni', 'Eva', 'Víctor'];
+const LAST = ['Vidal', 'Serra', 'Puig', 'Roca', 'Soler', 'Ferrer', 'Mas', 'Costa', 'Pons', 'Riera', 'Bosch', 'Camps', 'Font', 'Prat', 'Sala', 'Torres', 'Navarro', 'Molina'];
+const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+// opts: los de simulateEndurance + {practice: bool, seed, numbers}
+function buildEndurance(opts) {
+  const o = Object.assign({ seed: 4, teams: 15, karts: 21, cols: 3, hours: 4, lap: 52, stops: 5, kartSd: 0.27, driverSd: 0.22, teamSd: 0.25, practice: true }, opts || {});
+  const sim = simulateEndurance(o), msgs = [], t0 = sim.t0;
+  const num = i => String((o.numbers && o.numbers[i]) || [7, 12, 3, 21, 29, 5, 18, 33, 44, 9, 27, 13, 16, 8, 31, 50, 61, 72, 83, 94][i] || 100 + i);
+  const drvName = {}; let c = o.seed * 7;
+  for (const tm of sim.teams) tm.drv.forEach(d => { drvName[d.name] = (FIRST[c % FIRST.length] + ' ' + LAST[(c * 5 + 3) % LAST.length]).toUpperCase(); c += 3; });
+  const head = '<tr data-id="r0" class="head"><td data-id="c1" data-type="sta"></td><td data-id="c2" data-type="rk">Clasif.</td><td data-id="c3" data-type="no">Kart</td><td data-id="c4" data-type="dr">Equipo</td><td data-id="c5" data-type="llp">Última</td><td data-id="c6" data-type="blp">Mejor</td><td data-id="c7" data-type="gap">Gap</td><td data-id="c8" data-type="tlp">Vueltas</td><td data-id="c9" data-type="otr">En pista</td><td data-id="c10" data-type="pit">Pits</td></tr>';
+  // entrenos: cada kart con su número pintado, pilotos sueltos
+  if (o.practice) {
+    const pt = t0 - 75 * 60e3; let h = head.replace('Equipo', 'Piloto');
+    const n = Math.min(o.karts, 18), rows = Array.from({ length: n }, (_, k) => ({ rid: 'r' + (500 + k), kart: k, no: k + 1, tm: sim.teams[k % sim.teams.length] }));
+    rows.forEach((r, i) => { r.d = r.tm.drv[i % 3]; h += `<tr data-id="${r.rid}" data-pos="${i + 1}"><td data-id="${r.rid}c1" class="sr"></td><td data-id="${r.rid}c2">${i + 1}</td><td data-id="${r.rid}c3">${r.no}</td><td data-id="${r.rid}c4" class="dr">${drvName[r.d.name]}</td><td data-id="${r.rid}c5"></td><td data-id="${r.rid}c6"></td><td data-id="${r.rid}c7"></td><td data-id="${r.rid}c8"></td><td data-id="${r.rid}c9"></td><td data-id="${r.rid}c10"></td></tr>`; });
+    msgs.push([pt, `init|p|\ntitle1||${o.hours} HORAS SRK\ntitle2||Entrenos libres\ndyn1|countdown|1200000\ngrid||<tbody>${h}</tbody>\nlight|lg|\n`]);
+    let s = o.seed * 991; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    for (const r of rows) { let t = pt + rnd() * 40e3, b = 1e9; for (let k = 1; k <= 14; k++) { const L = o.lap + r.d.lvl + sim.q[r.kart] + 0.3 * rnd() + (rnd() < 0.08 ? 1.5 : 0) + (k < 3 ? 0.8 : 0); t += L * 1000; b = Math.min(b, L); msgs.push([t, `${r.rid}c5|tn|${fmtLap(L)}\n${r.rid}c6|ib|${fmtLap(b)}\n${r.rid}c8|in|${k}\n`]); } }
+  }
+  // carrera
+  const S = sim.teams.map((tm, i) => ({ rid: 'r' + (100 + i), no: num(i), name: NAMES[i % NAMES.length], id: tm.id, laps: 0, last: '', best: 1e9, tot: 0, pits: 0, sta: 'sr', drv: null, out: t0, at: t0, shown: '', hist: { 0: t0 } }));
+  const byId = {}; S.forEach(x => { byId[x.id] = x; });
+  const order = () => S.slice().sort((a, b) => b.laps - a.laps || a.at - b.at);
+  // como Apex: el líder pone «Vuelta N», el primero de cada grupo de doblados «N Vueltas» y los demás los
+  // segundos con el primero de su grupo, medidos al pasar por meta en la misma vuelta
+  const gaps = ord => {
+    const out = {}, L0 = ord[0]; let grp = 0, ref = L0;
+    ord.forEach((x, i) => {
+      if (!i) { out[x.rid] = 'Vuelta ' + x.laps; return; }
+      let d = 0; while (L0.hist[x.laps + d + 1] && L0.hist[x.laps + d + 1] <= x.at) d++;
+      if (d > grp) { grp = d; ref = x; out[x.rid] = d + (d === 1 ? ' Vuelta' : ' Vueltas'); return; }
+      const h = ref.hist[x.laps]; out[x.rid] = h ? Math.max(0, (x.at - h) / 1000).toFixed(3) : '';
+    });
+    return out;
+  };
+  const grid = ts => { const ord = order(), g = gaps(ord); return '<tbody>' + head + ord.map((x, i) => `<tr data-id="${x.rid}" data-pos="${i + 1}"><td data-id="${x.rid}c1" class="${x.sta}"></td><td data-id="${x.rid}c2" class="rk">${i + 1}</td><td data-id="${x.rid}c3" class="no">${x.no}</td><td data-id="${x.rid}c4" class="dr">${x.name}</td><td data-id="${x.rid}c5" class="tn">${x.last}</td><td data-id="${x.rid}c6" class="ib">${x.best < 1e8 ? fmtLap(x.best) : ''}</td><td data-id="${x.rid}c7" class="in">${x.laps ? g[x.rid] : ''}</td><td data-id="${x.rid}c8" class="in">${x.laps || ''}</td><td data-id="${x.rid}c9" class="in">${x.sta === 'si' ? '' : mmss((ts - x.out) / 1000)}</td><td data-id="${x.rid}c10" class="in">${x.pits || ''}</td></tr>`).join('') + '</tbody>'; };
+  const init = ts => `init|r|\ntitle1||${o.hours} HORAS SRK\ntitle2||Carrera\ndyn1|countdown|${Math.max(0, sim.end - ts)}\ngrid||${grid(ts)}\nlight|lg|\n`;
+  const cuts = (o.cuts || []).map(([a, b]) => [t0 + a * 60e3, t0 + b * 60e3]);
+  msgs.push([t0 - 20e3, init(t0).replace('light|lg|\n', '')]); msgs.push([t0, `dyn1|countdown|${sim.end - t0}\nlight|lg|\n`]);
+  let k = 0, wasCut = null;
+  for (const e of sim.ev) {
+    if (e.type === 'start') continue;
+    const x = byId[e.team], cut = cuts.find(q => e.ts >= q[0] && e.ts < q[1]); let m = '';
+    if (e.type === 'lap') {
+      x.laps++; x.at = e.ts; x.hist[x.laps] = e.ts; x.last = fmtLap(e.t); const nb = e.t < x.best; if (nb) x.best = e.t; x.drv = e.driver;
+      m = `${x.rid}c4|drteam|${drvName[e.driver]} [${mmss((e.ts - x.out) / 1000)}]\n${x.rid}c5|${nb ? 'ti' : 'tn'}|${x.last}\n${nb ? `${x.rid}c6|ib|${x.last}\n` : ''}${x.rid}c8|in|${x.laps}\n`;
+      if (x.sta !== 'sr') { x.sta = 'sr'; m += `${x.rid}c1|sr|\n`; }
+      const ord = order(), g = gaps(ord), i = ord.indexOf(x); if (x.shown !== i) { m += ord.map((y, p) => { if (y.shown === p) return ''; y.shown = p; return `${y.rid}c2||${p + 1}\n${y.rid}|#|${p + 1}\n`; }).join(''); }
+      for (const y of ord) if (y.laps && y.gapS !== g[y.rid]) { y.gapS = g[y.rid]; m += `${y.rid}c7|in|${g[y.rid]}\n`; }
+      if (++k % 12 === 0) m += `dyn1|countdown|${Math.max(0, sim.end - e.ts)}\n${x.rid}c4|dr|${x.name}\n${x.rid}c4|drteam|${drvName[e.driver]} [${mmss((e.ts - x.out) / 1000)}]\n`;
+    } else if (e.type === 'pitIn') { x.pits++; x.sta = 'si'; m = `${x.rid}c1|si|\n${x.rid}c10|in|${x.pits}\n`; }
+    else if (e.type === 'pitOut') { x.sta = 'so'; x.out = e.ts; m = `${x.rid}c1|so|\n`; }
+    if (cut) { wasCut = cut; continue; }
+    if (wasCut) { msgs.push([wasCut[1], init(wasCut[1])]); wasCut = null; }
+    msgs.push([e.ts, m]);
+  }
+  msgs.push([sim.end + 1000, 'dyn1|countdown|0\nlight|lf|\n']);
+  msgs.sort((a, b) => a[0] - b[0]);
+  return { msgs, sim, t0, end: sim.end, teams: S.map(x => ({ id: x.no, simId: x.id, name: x.name })), cfg: { nKarts: o.karts, cols: o.cols, rows: Math.ceil((o.karts - o.teams) / o.cols), pitMin: o.pit || 90, stintMin: o.stintMin || 15, stintMax: o.stintMax || 45, stops: o.stops, assign: o.assign || 'draw', noRepeat: !!o.noRepeat } };
+}
+module.exports = { buildEndurance };
+
+};
+mods["regulation"] = function (module, exports, require) {
+'use strict';
+// Lee el texto de un reglamento de resistencia y propone la configuración: horas, paradas, parada mínima,
+// stints, box cerrado, karts y columnas. Solo reglas de texto (castellano, catalán, inglés y francés): nada se
+// aplica sin que lo revises, y de cada dato se enseña la frase de donde sale.
+const WORDS = { un: 1, una: 1, uno: 1, dos: 2, dues: 2, tres: 3, cuatro: 4, quatre: 4, cinco: 5, cinc: 5, seis: 6, sis: 6, siete: 7, set: 7, ocho: 8, vuit: 8, nueve: 9, nou: 9, diez: 10, deu: 10, once: 11, onze: 11, doce: 12, dotze: 12, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, deux: 2, trois: 3, cinq: 5, sept: 7, huit: 8, neuf: 9, dix: 10 };
+const NUM = '(\\d+(?:[.,]\\d+)?|' + Object.keys(WORDS).join('|') + ')';
+const num = x => { const w = WORDS[String(x).toLowerCase()]; return w != null ? w : parseFloat(String(x).replace(',', '.')); };
+const plain = s => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+// "2:30", "2 min 30 s", "2'30''", "2 minutos y medio", "150 segundos", "3 min" → segundos
+const TIME = '(?:(\\d{1,2}):(\\d{2})(?!\\d)(?:\\s*(?:min|m)\\b)?|' + NUM + '\\s*(?:minutos?|minuts?|minutes?|min\\b|m\\b|\'|´|’)(?:\\s*(?:y|i|and|et)?\\s*(medio|mig|half|demie?|\\d{1,2})\\s*(?:segundos?|segons?|seconds?|secondes?|seg\\b|s\\b|\'\'|"|”)?)?|' + NUM + '\\s*(?:segundos?|segons?|seconds?|secondes?|seg\\b|s\\b|\'\'|"|”))';
+function secs(m, i) {
+  if (m[i] != null) return +m[i] * 60 + +m[i + 1];
+  if (m[i + 2] != null) return num(m[i + 2]) * 60 + (m[i + 3] == null ? 0 : /^\d/.test(m[i + 3]) ? +m[i + 3] : 30);
+  if (m[i + 4] != null) return num(m[i + 4]);
+  return null;
+}
+const first = (t, res) => { for (const r of res) { const m = t.match(r); if (m) return m; } return null; };
+
+function parseRegulation(text) {
+  const out = {}, put = (k, v, q) => { if (out[k] == null && v != null && !isNaN(v)) out[k] = { value: v, quote: q.trim().replace(/\s+/g, ' ').slice(0, 160) }; };
+  const raw = String(text || '').replace(/\r/g, '');
+  // frases: por línea y por punto seguido de espacio y mayúscula (para no cortar «1.30» ni «art. 5»)
+  const parts = raw.split(/\n+|(?<=[.;])\s+(?=[A-ZÁÉÍÓÚÀÈÒ¿•·-])/).map(s => s.trim()).filter(Boolean);
+  const T = new RegExp(TIME), G = '[^.\\n]{0,70}?';
+  const LONG = /parada larga|parada llarga|cambio de sentido|canvi de sentit|long stop|arret long/;
+  for (const q of parts) {
+    const t = plain(q); let m;
+    // duración
+    if ((m = t.match(new RegExp(NUM + '\\s*(?:h\\b|hs\\b|horas?|hores?|hora|hours?|heures?)(?!\\s*(?:y|i)?\\s*antes)'))) && /resist|carrera|cursa|race|course|duraci|durada|duration|endur/.test(t) && !/antes|abans|before|inscrip|briefing|llegada|apertura/.test(t)) { const h = num(m[1]); if (h >= 1 && h <= 36) put('hours', h, q); }
+    // box cerrado
+    if (/cerrad|tancat|closed|ferme|no se podra|no es podra|no se puede|no podran|no esta permitid|prohibid|not allowed|interdit/.test(t) && /box|pit|parad|entrar|relev|canvi|cambio|stop/.test(t)) {
+      if ((m = t.match(new RegExp('primer(?:os|s|es)?\\s+' + NUM + '\\s*(?:min|\'|´)'))) || (m = t.match(new RegExp('(?:first|premieres?)\\s+' + NUM + '\\s*(?:min|\')')))) put('closedStart', num(m[1]), q);
+      if ((m = t.match(new RegExp('(?:ultimos?|ultims?|last|dernieres?)\\s+' + NUM + '\\s*(?:min|\'|´)')))) put('closedEnd', num(m[1]), q);
+    }
+    // parada larga
+    if (LONG.test(t)) { if ((m = t.match(T))) { const s = secs(m, 1); if (s >= 120 && s <= 1800) put('longSec', s, q); } put('longStops', (m = t.match(new RegExp(NUM + '\\s*(?:paradas? largas?|parades? llargues?|long stops?)'))) ? num(m[1]) : 1, q); }
+    // stint
+    const st = '(?:stints?|relevos?|relleus?|tandas?|turnos? de conduccion|torns?|relais|conduccion|conduir|driving|al volante|en pista)';
+    const mx = '(?:maxim[oa]?s?|max\\b|como mucho|superar|exceder|sobrepasar|rebasar|mas de|mes de|exceed|maximum)', mn = '(?:minim[oa]?s?|min\\b|al menos|como minimo|almenys|menos de|menys de|inferior a|less than|minimum)';
+    if (new RegExp(st).test(t) && !/total|por piloto|per pilot|each driver|cada piloto|acumulad/.test(t)) {
+      m = first(t, [new RegExp(mx + G + TIME), new RegExp(TIME + '[^.\\n,;]{0,25}?' + mx)]); if (m) { const s = secs(m, 1); if (s >= 600 && s <= 5400) put('stintMax', s / 60, q); }
+      m = first(t, [new RegExp(mn + G + TIME), new RegExp(TIME + '[^.\\n,;]{0,25}?' + mn)]); if (m) { const s = secs(m, 1); if (s >= 180 && s <= 3600) put('stintMin', s / 60, q); }
+      if ((m = t.match(new RegExp('entre\\s+(?:los\\s+|els\\s+)?' + NUM + '\\s*(?:min\\w*|\')?\\s*(?:y|i|and|et|a)\\s+(?:los\\s+|els\\s+)?' + NUM + '\\s*(?:min|\')')))) { put('stintMin', num(m[1]), q); put('stintMax', num(m[2]), q); }
+    }
+    // parada mínima
+    if (/parad|box|pit|stop|arret|aturad/.test(t) && !LONG.test(t) && !new RegExp('stints?|relevos? (?:max|min)|conduccion').test(t)) {
+      m = first(t, [new RegExp('(?:tiempo|temps|time|duracion|durada|parada|stop|minim\\w*)' + G + mn + G + TIME), new RegExp(mn + G + '(?:parad|box|pit|stop|arret)' + G + TIME), new RegExp(mn + G + TIME), new RegExp(TIME + '[^.\\n,;]{0,25}?' + mn), new RegExp('(?:tiempo|temps|time|duracion) (?:de|d\'|of|en|in)[^.\\n]{0,20}(?:parada|box|pit|stop|arret)' + G + TIME)]);
+      if (m) { const s = secs(m, 1); if (s >= 20 && s <= 600) put('pitMin', s, q); }
+    }
+    // paradas obligatorias
+    const stopsW = '(?:paradas?|parades?|aturades?|cambios? de (?:kart|piloto)|canvis? de (?:kart|pilot)|pit ?stops?|relevos?|relleus?|stops?|arrets?)';
+    m = first(t, [new RegExp(NUM + '\\s*(?:\\([^)]*\\)\\s*)?' + stopsW), new RegExp(stopsW + '[^.\\n\\d]{0,40}?(?::|de|es de|seran|sera de|=)\\s*' + NUM + '(?!\\s*(?:min|seg|s\\b|\'|:|h))')]);
+    if (m && /obligat|minim|mandator|debera|hauran|realizar|efectuar|fer |tendra|must|numero|nombre/.test(t)) { const n = num(m[1]); if (n >= 1 && n <= 60) put('stops', n, q); }
+    // karts, equipos y box
+    if ((m = t.match(new RegExp(NUM + '\\s*karts?\\b'))) && !/^\s*(?:de reserva|de recanvi|spare)|por equipo|per equip/.test(t.slice(m.index + m[0].length))) { const n = num(m[1]); if (n >= 6 && n <= 80) put('nKarts', n, q); }
+    if ((m = t.match(new RegExp(NUM + '\\s*(?:karts?\\s*)?(?:de reserva|de recanvi|spare)')))) put('spare', num(m[1]), q);
+    if ((m = t.match(new RegExp('(?:maximo de|maxim de|maximum of|hasta|up to)?\\s*' + NUM + '\\s*(?:equipos|equips|teams|equipes)\\b')))) { const n = num(m[1]); if (n >= 3 && n <= 60) put('teams', n, q); }
+    if (/fila unica|una sola fila|single (?:queue|lane|file)|file unique/.test(t)) put('cols', 1, q);
+    else if ((m = t.match(new RegExp(NUM + '\\s*(?:columnas?|columnes|filas?|files|carriles?|colas?|lanes?|rows?|bolas?|boles)\\b')))) { const n = num(m[1]); if (n >= 1 && n <= 8) put('cols', n, q); }
+    if (/no (?:se )?(?:podra|puede|podran|pueden|es pot|podra)[^.\n]{0,30}repetir[^.\n]{0,25}kart|kart[^.\n]{0,30}no[^.\n]{0,15}repetir|mismo kart dos veces|not[^.\n]{0,20}same kart twice/.test(t)) put('noRepeat', 1, q);
+    if (/bombo|cualquier kart del box/.test(t) && /kart/.test(t) && !/columna|fila/.test(t)) put('assign', 2, q);
+    else if (/por turno|por orden|rotaci|rotativ|per torns|en orden/.test(t) && /columna|fila|carril|kart/.test(t)) put('assign', 1, q);
+  }
+  return out;
+}
+// De lo encontrado a los ajustes de la app
+function toConfig(r) {
+  const c = {}, v = k => r[k] && r[k].value;
+  if (v('nKarts')) c.nKarts = v('nKarts'); else if (v('teams') && v('spare')) c.nKarts = v('teams') + v('spare');
+  if (v('cols')) c.cols = v('cols');
+  if (v('pitMin')) c.pitMin = v('pitMin');
+  if (v('stintMin')) c.stintMinMin = v('stintMin');
+  if (v('stintMax')) c.stintMaxMin = v('stintMax');
+  if (v('stops')) c.stops = v('stops');
+  if (v('longStops')) c.longStops = v('longStops');
+  if (v('longSec')) c.longSec = v('longSec');
+  if (v('hours')) c.raceMin = v('hours') * 60;
+  if (v('noRepeat')) c.noRepeat = true;
+  if (v('assign')) c.assign = v('assign') === 2 ? 'pool' : 'turn';
+  const w = [];
+  if (v('closedStart')) w.push([0, v('closedStart')]);
+  if (v('closedEnd') && c.raceMin) w.push([c.raceMin - v('closedEnd'), c.raceMin]);
+  if (w.length) c.pitClosed = w;
+  return c;
+}
+module.exports = { parseRegulation, toConfig };
+
+};
+mods["endView"] = function (module, exports, require) {
+'use strict';
+// Pantallas del modo resistencia. El ordenador, los móviles del box (QR) y el iPhone pintan con esto: una foto
+// de los datos (snapshot) → HTML. Aquí no se calcula nada; todo sale de endurance.js y enduranceLive.js.
+const { t, lang } = require('./i18n');
+const { fmtLap } = require('./parse');
+const { titleCase } = require('./names');
+
+// ---------- formato ----------
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dec = x => lang() === 'en' ? x : x.replace('.', ',');
+const n1 = (v, d) => v == null || isNaN(v) ? '—' : dec(Math.abs(v).toFixed(d == null ? 1 : d));
+const sgn = (v, d) => v == null || isNaN(v) ? '—' : (Math.abs(v) < 0.5 * Math.pow(10, -(d == null ? 2 : d)) ? '±' : v < 0 ? '−' : '+') + dec(Math.abs(v).toFixed(d == null ? 2 : d));
+const mmss = s => { if (s == null || isNaN(s)) return '—'; s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const hmm = s => { if (s == null || isNaN(s)) return '—'; s = Math.max(0, Math.round(s)); return Math.floor(s / 3600) + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0'); };
+const pct = x => Math.round((x || 0) * 100) + ' %';
+const clock = ts => { const d = new Date(ts); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const letter = j => String.fromCharCode(65 + j);
+const colName = (j, names) => (names && names[j]) || letter(j);
+const person = s => titleCase(String(s || '').trim());
+const catName = c => t({ avion: 'cat_avion', pote: 'cat_pote', neutro: 'cat_neutro' }[c] || 'cat_neutro');
+const gapStr = s => s == null ? '—' : Math.abs(s) >= 90 ? mmss(Math.abs(s)) : n1(s, 1) + ' s';
+
+// ---------- foto de los datos ----------
+// Solo lo que se pinta, sin objetos internos: es lo que viaja a los móviles.
+const r3 = x => x == null || isNaN(x) ? null : Math.round(x * 1000) / 1000;
+function snapshot(v, x) {
+  x = x || {};
+  const mine = new Set((x.myTeams || []).map(String)), riv = new Set((x.rivals || []).map(String));
+  const base = { started: !!v.started, now: x.now || v.lastTs || 0, circuit: x.circuit || '', title: x.title || '', kind: v.cur && v.cur.kind, status: x.status || '', stale: Math.round(v.staleSec || 0), names: x.colNames || null, canPick: x.canPick !== false,
+    alerts: (v.alerts || []).slice(0, 8).map(a => ({ id: a.id, kind: a.kind, type: a.type, ts: a.ts, text: alertText(a, x.colNames) })) };
+  const live = (v.live || []).map((r, i) => ({ pos: r.rank || i + 1, id: String(r.kart == null ? '' : r.kart), name: String(r.driver || '').replace(/<[^>]*>/g, ''), last: r.last || '', best: r.best || '', gap: r.gap || '', laps: r.laps || '' }));
+  const practice = (v.practice || []).map(k => ({ kart: k.kart, eff: r3(k.eff), label: k.label || '', n: k.nLaps }));
+  if (!v.started) return Object.assign(base, { teams: live, practice, mine: [], rivals: [], drivers: [], log: [], box: [] });
+  const by = {}; v.teams.forEach(z => { by[z.id] = z; });
+  const q = z => ({ cat: z.cat, eff: r3(z.eff), pA: r3(z.pAvion), pP: r3(z.pPote) });
+  const teams = (live.length ? live : v.teams.map((z, i) => ({ pos: i + 1, id: z.id, name: z.name, last: '', best: '', gap: '', laps: z.laps }))).map(r => {
+    const z = by[r.id], e = v.eqAll && v.eqAll[r.id];
+    return Object.assign({}, r, z ? Object.assign({ name: String(z.name).replace(/<[^>]*>/g, ''), driver: z.driver || z.prevDriver || '', stops: z.stops, inPit: z.inPit, stintSec: Math.round(z.stintSec), pitSec: Math.round(z.pitSec), printed: z.printed }, q(z)) : {}, e ? { eqPos: e.pos, eqGap: r3(e.gap), left: e.left, longLeft: e.longLeft } : {}, { tag: mine.has(r.id) ? 'mine' : riv.has(r.id) ? 'rival' : '' });
+  });
+  const mineA = (v.advices || []).map(ad => {
+    const z = by[ad.id]; if (!z) return null;
+    const f = ad.forecast, e = v.eqAll && v.eqAll[ad.id];
+    return Object.assign({ id: ad.id, name: String(z.name).replace(/<[^>]*>/g, ''), driver: z.driver || '', printed: z.printed, stops: z.stops, inPit: z.inPit, pitSec: Math.round(z.pitSec), pitApprox: z.pitApprox, stintSec: Math.round(z.stintSec), stintLaps: z.stintLaps,
+      verdict: ad.verdict, stintMin: ad.stintMin, stintMax: ad.stintMax, pitMin: ad.pitMin, longSec: ad.longSec, longLeft: ad.longLeft, left: ad.stopsLeft, minLeft: ad.minLeft, maxLeft: ad.maxLeft, bestLeft: ad.bestLeft, range: f && f.range, gainSec: r3(ad.gainSec), why: ad.why,
+      next: { eff: r3(ad.expEff), pA: r3(ad.pAvion), pP: r3(ad.pPote), gain: r3(ad.gain) }, tight: ad.tight, slack: ad.slack, target: r3(z.target), recent: r3(z.recent), pos: e && e.pos, rejoin: ad.rejoin, proj: ad.proj,
+      win: ad.window && { lo: Math.max(0, ad.window.lo - (x.now && v.computedAt ? (x.now - v.computedAt) / 1000 : 0)), hi: ad.window.hi, by: ad.window.by }, pts: f && f.pts.map(p => [p.t, r3(p.eff), r3(p.pAvion), p.ok ? 1 : 0]) }, q(z));
+  }).filter(Boolean);
+  return Object.assign(base, {
+    elapsed: v.raceStart && base.now ? (base.now - v.raceStart) / 1000 : null, remaining: v.remaining, closed: !!v.pitClosed, wet: !!v.wet, wetMode: x.wetMode || 'auto', anyWet: !!v.anyWet, cols: v.box.length, pool: !!v.pool, assign: v.cfg && v.cfg.assign, nextTurn: v.nextTurn,
+    box: v.box.map(c => c.map(z => Object.assign({ from: z.from, spare: z.spare, ts: z.fromTs, printed: z.printed, known: r3(z.known) }, q(z)))), boxKnown: r3(v.boxKnown), noted: v.noted, named: v.named !== false, log: (v.log || []).map(l => Object.assign({}, l, { name: String(l.name || '').replace(/<[^>]*>/g, '') })),
+    onTrack: v.onTrack, inBox: v.inBox, teams, practice, mine: mineA, refTeam: v.refTeam, stopCost: r3(v.stopCost), eqOn: !!x.eqOn, score: v.score && { n: v.score.n, hits: v.score.hits, mae: r3(v.score.mae), mae0: r3(v.score.mae0) },
+    rivals: (v.rivals || []).map(z => ({ id: z.id, name: String(z.name).replace(/<[^>]*>/g, ''), driver: z.driver, mine: z.mine, auto: z.auto, pos: z.pos, cat: z.cat, stops: z.stops, left: z.left, inPit: z.inPit, gap: r3(z.gap), closing: r3(z.closing), laps: z.laps == null ? null : Math.round(z.laps), inTime: z.inTime, end: r3(z.end), endSd: r3(z.endSd) })),
+    drivers: (v.drivers || []).filter(d => mine.size || riv.size ? mine.has(d.team) || riv.has(d.team) : true).slice(0, 40).map(d => ({ team: d.team, teamName: String(d.teamName || '').replace(/<[^>]*>/g, ''), name: d.name, laps: d.laps, sec: Math.round(d.sec), stints: d.stints, best: r3(d.best), med: r3(d.med), eff: r3(d.eff), sd: r3(d.sd), reg: r3(d.reg), cur: d.cur, mine: mine.has(d.team) })),
+    lapRef: r3(v.lapRef), config: v.cfg && { stops: v.cfg.stops, stintMin: v.cfg.stintMin, stintMax: v.cfg.stintMax, pitMin: v.cfg.pitMin, longStops: v.cfg.longStops },
+  });
+}
+
+// ---------- textos ----------
+function alertText(a, names) {
+  const v = Object.assign({}, a.vars || {});
+  if (v.e != null) v.e = sgn(v.e, 2);
+  if (a.type === 'front') return (v.team || '') + (v.one ? t('end_al_front_one') : t('end_al_front', { c: colName(v.c.charCodeAt(0) - 65, names) })) + (v.from ? ' ' + t('end_left_by', { n: v.from }) : '');
+  return (v.team || '') + t('end_al_' + a.type, v);
+}
+// El titular de cada equipo: qué hacer ahora. {txt, sub, tone}
+function verdict(m) {
+  const min = s => Math.max(1, Math.round(s / 60));
+  switch (m.verdict) {
+    case 'in_pit': {
+      const need = m.longLeft > 0 && m.pitSec > m.pitMin + 20 ? m.longSec : m.pitMin, left = need - m.pitSec;
+      return left > 0 ? { txt: t('end_h_pit', { l: mmss(left) }), sub: t('end_h_pit_sub', { t: mmss(m.pitSec), n: mmss(need) }), tone: 'hold', big: true } : { txt: t('end_h_go'), sub: t('end_h_pit_sub', { t: mmss(m.pitSec), n: mmss(need) }), tone: 'go' };
+    }
+    case 'must_stop': return { txt: t('end_h_must'), sub: t(m.win && m.win.by === 'stops' ? 'end_h_must_stops' : 'end_h_must_sub', { m: mmss(m.maxLeft) }), tone: 'alarm' };
+    case 'pit_closed': return { txt: t('end_h_closed'), sub: '', tone: 'hold' };
+    case 'too_early': return { txt: t('end_h_early', { m: mmss(Math.max(m.minLeft, m.win ? m.win.lo : 0)) }), sub: m.win && m.win.lo > m.minLeft + 45 ? t('end_h_early_rem') + (m.bestLeft > m.win.lo + 90 ? '. ' + t('end_h_early_best', { m: min(m.bestLeft) }) : '') : m.bestLeft > Math.max(m.minLeft, m.win ? m.win.lo : 0) + 90 ? t('end_h_early_best', { m: min(m.bestLeft) }) : t('end_h_early_then'), tone: 'hold' };
+    case 'wait': return { txt: t('end_h_wait', { m: min(m.bestLeft) }), sub: m.gainSec > 0.5 ? t('end_h_gain', { s: n1(m.gainSec, 0) }) : '', tone: 'wait' };
+    case 'stop': return { txt: t('end_h_stop'), sub: m.gainSec > 0.5 ? t('end_h_gain_stop', { s: n1(m.gainSec, 0) }) : '', tone: 'go' };
+    case 'done': return { txt: t('end_h_done'), sub: t('end_h_done_sub'), tone: 'mid' };
+    default: return { txt: t('end_h_neutral'), sub: t('end_h_neutral_sub', { m: mmss(m.win ? m.win.hi : m.maxLeft) }), tone: 'mid' };
+  }
+}
+function why(m, S) {
+  const w = m.why; if (!w || ['in_pit', 'pit_closed', 'done'].includes(m.verdict)) return '';
+  const by = w.from ? ' ' + t('end_left_by', { n: esc(w.from) }) : '';
+  if (w.k === 'avion_queue') return t(w.one ? 'end_w_queue_one' : 'end_w_queue', { n: w.stops, p: w.stops + 1, c: esc(colName(w.col, S.names)) }) + by;
+  if (w.k === 'pote_front') return t('end_w_pote') + by;
+  if (w.k === 'avion_track') return t('end_w_track', { n: esc(w.team) });
+  if (w.k === 'box_same' && m.verdict !== 'neutral') return '';
+  return t('end_w_' + w.k);
+}
+
+// ---------- piezas ----------
+const tag = (c, x) => `<span class="q ${c}">${x == null ? catName(c) : x}</span>`;
+const meter = m => {                      // stint: mínimo, máximo y dónde estás
+  const max = m.stintMax || 1, p = Math.min(1, m.stintSec / max), lo = Math.min(1, m.stintMin / max), st = m.inPit ? '' : m.stintSec < m.stintMin ? 'early' : m.maxLeft <= 300 ? 'late' : 'ok';
+  return `<div class="meter ${st}"><div class="mt-h"><span>${t('end_stint')}</span><b>${m.inPit ? t('end_in_pit') : mmss(m.stintSec)}</b></div><div class="mt-b"><i style="width:${(m.inPit ? 0 : p * 100).toFixed(1)}%"></i><u style="left:${(lo * 100).toFixed(1)}%"></u></div><div class="mt-l"><span>${t('end_min', { m: Math.round(m.stintMin / 60) + '′' })}</span><span>${t('end_max', { m: Math.round(max / 60) + '′' })}</span></div></div>`;
+};
+// Cabecera: qué hacer, qué kart te tocaría y a qué ritmo hay que ir
+function hero(S) {
+  if (!S.started) return '';
+  if (!S.mine.length) return `<div class="hero none"><div>${t('end_pick_team')}</div></div>`;
+  const many = S.mine.length > 1;
+  return `<div class="heroes n${Math.min(3, S.mine.length)}">` + S.mine.map(m => {
+    const v = verdict(m), w = why(m, S), nx = m.next, d = nx.gain, cl = d < -0.05 ? 'avion' : d > 0.05 ? 'pote' : 'neutro';
+    const dr = m.recent != null && m.target != null ? m.recent - m.target : null;
+    return `<section class="hero tone-${v.tone}" data-key="h${esc(m.id)}">
+      <div class="h-what"><div class="h-team"><b>${esc(m.id)}</b><span>${esc(m.name)}</span>${m.driver ? `<em>${esc(person(m.driver))}</em>` : ''}</div>
+        <div class="h-v">${esc(v.txt)}</div><div class="h-s">${[esc(v.sub), w].filter(Boolean).join('. ').replace(/\.\. /g, '. ')}</div>
+        ${m.tight && m.left > 0 ? `<div class="h-warn">${t('end_tight', { s: mmss(Math.max(0, m.slack)) })}</div>` : ''}</div>
+      <div class="h-cell"><div class="h-l">${t('end_h_next')}</div><div class="h-n ${m.inPit ? '' : cl}">${sgn(nx.eff, 2)}<small>s/v</small></div>
+        <div class="odds" title="${esc(t('end_slot_tip', { a: pct(nx.pA), p: pct(nx.pP) }))}"><i class="avion" style="width:${(nx.pA * 100).toFixed(0)}%"></i><i class="neutro" style="width:${(Math.max(0, 1 - nx.pA - nx.pP) * 100).toFixed(0)}%"></i><i class="pote" style="width:${(nx.pP * 100).toFixed(0)}%"></i></div>
+        <div class="h-x">${t('end_h_odds', { a: pct(nx.pA), p: pct(nx.pP) })}</div></div>
+      <div class="h-cell"><div class="h-l">${t('end_my_kart')}</div><div class="h-n ${m.cat}">${sgn(m.eff, 2)}<small>s/v</small></div><div class="h-x">${tag(m.cat)}${m.printed ? ` ${t('end_printed', { n: esc(m.printed) })}` : ''}</div></div>
+      <div class="h-cell"><div class="h-l">${t('end_h_pace')}</div><div class="h-n">${m.target != null ? fmtLap(m.target).slice(0, -1) : '—'}</div>
+        <div class="h-x">${dr == null ? t('end_h_pace_wait') : Math.abs(dr) < 0.1 ? t('end_h_pace_ok') : t(dr > 0 ? 'end_h_pace_slow' : 'end_h_pace_fast', { s: n1(dr, 2) })}</div></div>
+      <div class="h-stint">${meter(m)}<div class="h-row"><span>${t('end_stops')} <b>${m.stops}</b></span><span>${t('end_stops_left', { n: m.left })}</span>${m.longLeft > 0 ? `<span class="warn">${t('end_long_left', { n: m.longLeft, m: mmss(m.longSec) })}</span>` : ''}</div></div>
+    </section>`;
+  }).join('') + '</div>' + (many ? '' : '');
+}
+// Un hueco del box
+function slot(z, r, S, j) {
+  if (!z) return '<div class="slot none"></div>';
+  const who = z.from ? t('end_left_by_s', { n: esc(z.from) }) + (z.ts ? ' · ' + clock(z.ts) : '') : t(z.spare ? 'end_slot_start' : 'end_slot_unk');
+  return `<div class="slot ${z.cat} ${r === 0 && !S.pool ? 'front' : ''} ${z.known < 0.5 ? 'dim' : ''}" data-key="s${j}-${r}" title="${esc(t('end_slot_tip', { a: pct(z.pA), p: pct(z.pP) }))}">
+    <div class="sl-v">${sgn(z.eff, 2)}</div><div class="sl-c">${catName(z.cat)}${z.printed ? ' · ' + t('end_printed', { n: esc(z.printed) }) : ''}</div><div class="sl-w">${who}</div></div>`;
+}
+function boxGrid(S) {
+  if (!S.box.length) return '';
+  let h = '';
+  if (S.pool) h = `<div class="boxg pool">${S.box[0].slice().map((z, i) => [z, i]).sort((a, b) => a[0].eff - b[0].eff).map(([z, i]) => slot(z, i, S, 0)).join('')}</div>`;
+  else {
+    const rows = Math.max(1, ...S.box.map(c => c.length)), C = S.box.length;
+    if (C === 1) h = `<div class="boxg line"><div class="arrow">${t('end_exit')}</div>${S.box[0].map((z, r) => slot(z, r, S, 0)).join('')}</div>`;
+    else {
+      h = `<div class="boxg cols" style="--c:${C}">` + S.box.map((c, j) => `<div class="bcol ${S.nextTurn === j ? 'turn' : ''}"><div class="bc-h">${esc(colName(j, S.names))}${S.nextTurn === j ? `<em>${t('end_next_turn')}</em>` : ''}</div>${Array.from({ length: rows }, (_, r) => slot(c[r], r, S, j)).join('')}</div>`).join('') + '</div>';
+    }
+  }
+  const need = S.assign === 'draw' && S.cols > 1, k = S.boxKnown;
+  h += `<div class="known ${k >= 0.8 ? 'good' : k >= 0.5 ? 'mid' : 'bad'}"><div class="kn-b"><i style="width:${(k * 100).toFixed(0)}%"></i></div><span>${t(k >= 0.8 ? 'end_known_good' : k >= 0.5 ? 'end_known_mid' : 'end_known_bad', { p: pct(k) })}${need && S.noted ? ' ' + t('end_noted', { n: S.noted.n, of: S.noted.of }) : ''}</span></div>${S.named === false ? `<p class="nonames">${t('end_nonames')}</p>` : ''}`;
+  return h;
+}
+// Pista y box de un vistazo
+function counts(S) {
+  if (!S.onTrack) return '';
+  const bar = (o, l) => { const a = Math.round(o.avion), p = Math.round(o.pote), n = Math.max(0, o.total - a - p); return `<div class="cnt"><span>${l}</span><div class="cn-b"><i class="avion" style="flex:${a || 0.001}">${a || ''}</i><i class="neutro" style="flex:${n || 0.001}">${n || ''}</i><i class="pote" style="flex:${p || 0.001}">${p || ''}</i></div></div>`; };
+  return `<div class="cnts">${bar(S.onTrack, t('end_on_track'))}${bar(S.inBox, t('end_in_box'))}</div>`;
+}
+// Últimas entradas a box: aquí se apunta de qué columna sale cada uno
+function stopLog(S, edit, n) {
+  const need = S.assign === 'draw' && S.cols > 1, L = S.log.slice(0, n || 8);
+  if (!L.length) return `<div class="empty small">${t('end_log_none')}</div>`;
+  return `<div class="log">` + L.map(l => {
+    const ago = S.now ? (S.now - l.ts) / 1000 : null, k = `${esc(l.team)}|${l.stopNo}`;
+    const btns = need ? `<div class="cb">${Array.from({ length: S.cols }, (_, j) => `<button class="colb ${l.col === j ? 'on' : ''}" ${edit ? '' : 'disabled'} data-col="${j}" data-k="${k}" aria-pressed="${l.col === j}">${esc(colName(j, S.names))}</button>`).join('')}</div>` : S.cols > 1 && l.col != null ? `<div class="cb"><span class="q">${esc(colName(l.col, S.names))}</span></div>` : '';
+    return `<div class="lg ${need && l.col == null ? 'todo' : ''}" data-key="l${k}"><div class="lg-t"><b>${esc(l.team)}</b><span>${esc(l.name)}</span></div><div class="lg-s">${ago == null ? '' : (ago < 3600 ? t('end_ago', { t: mmss(ago) }) : clock(l.ts))}<span class="stn"> · ${t('end_log_stop', { n: l.stopNo })}</span>${l.missed ? ` · ${t('end_log_missed')}` : ''}${l.inPit ? ` · <em>${t('end_in_pit')}</em>` : ''}</div>${btns}<button class="kno ${l.printed ? 'on' : ''}" ${edit ? '' : 'disabled'} data-kart="${k}" title="${esc(t('end_printed_now'))}">${l.printed ? '#' + esc(l.printed) : '#'}</button></div>`;
+  }).join('') + '</div>';
+}
+// Gráfico: qué kart te tocaría según cuándo pares, comparado con el tuyo
+function forecast(m, S) {
+  if (!m || !m.pts || m.pts.length < 2) return `<div class="empty small">${m && m.inPit ? t('end_fc_pit') : m && m.verdict === 'must_stop' ? t('end_fc_must') : m && m.verdict === 'done' ? t('end_h_done_sub') : t(S.started && !S.mine.length ? 'end_fc_pick' : 'end_fc_none')}</div>`;
+  const W = 560, H = 196, x0 = 8, x1 = W - 8, y0 = 20, y1 = H - 30, P = m.pts, tm = Math.max(P[P.length - 1][0], 300), R = Math.max(0.3, ...P.map(p => Math.abs(p[1])), Math.abs(m.eff)) * 1.15;
+  const X = s => x0 + s / tm * (x1 - x0), Y = e => (y0 + y1) / 2 + e / R * (y1 - y0) / 2, my = Y(m.eff);     // arriba = más rápido
+  const line = P.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(''), last = P[P.length - 1];
+  const area = `${line}L${X(last[0]).toFixed(1)} ${my.toFixed(1)}L${X(0).toFixed(1)} ${my.toFixed(1)}Z`;
+  const lo = m.win ? Math.min(m.win.lo, tm) : 0, step = tm > 2400 ? 600 : tm > 1200 ? 300 : tm > 600 ? 180 : 60, ticks = []; for (let s = 0; s <= tm + 1; s += step) ticks.push(s);
+  const best = m.bestLeft != null && ['wait', 'too_early'].includes(m.verdict) ? Math.min(tm, m.bestLeft) : null, bp = best != null ? P.reduce((a, b) => Math.abs(b[0] - best) < Math.abs(a[0] - best) ? b : a) : null;
+  // rótulos donde no pisen la curva ni el eje
+  const at = s => Y(P.reduce((a, b) => Math.abs(b[0] - s) < Math.abs(a[0] - s) ? b : a)[1]), free = (ys, s, w) => ys.map(y => [Math.min(Math.abs(y - 4 - my), ...[-w, 0, w].map(d => Math.abs(y - 4 - at(s + d)))), y]).sort((a, b) => b[0] - a[0])[0][1];
+  const yE = free([y0 + 13, y1 - 7], lo / 2, tm * 0.08), ym = [my - 7, my + 15].filter(y => y > y0 + 8 && y < y1 - 2), yM = ym.length > 1 ? (Math.abs(ym[0] - 4 - at(tm * 0.95)) >= Math.abs(ym[1] - 4 - at(tm * 0.95)) ? ym[0] : ym[1]) : ym[0] || my - 7;
+  const u = 'c' + esc(m.id).replace(/\W/g, '');
+  const tl = best != null ? t('end_fc_best', { m: Math.max(1, Math.round(best / 60)) }) : '';
+  return `<svg class="fc" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('end_fc_title'))}">
+    <defs><clipPath id="${u}a"><rect x="${x0}" y="0" width="${x1 - x0}" height="${my.toFixed(1)}"/></clipPath><clipPath id="${u}b"><rect x="${x0}" y="${my.toFixed(1)}" width="${x1 - x0}" height="${H}"/></clipPath></defs>
+    ${ticks.map(s => `<line class="gr" x1="${X(s)}" x2="${X(s)}" y1="${y0}" y2="${y1}"/><text class="ax" x="${X(s)}" y="${H - 10}" text-anchor="${s ? X(s) > x1 - 16 ? 'end' : 'middle' : 'start'}">${s ? Math.round(s / 60) + '′' : t('end_fc_now')}</text>`).join('')}
+    <text class="ax hl" x="${x0 + 6}" y="${y0 + 13}">${t('end_fc_fast')}</text><text class="ax hl" x="${x0 + 6}" y="${y1 - 7}">${t('end_fc_slow')}</text>
+    <path class="up" d="${area}" clip-path="url(#${u}a)"/><path class="dn" d="${area}" clip-path="url(#${u}b)"/>
+    ${lo > 30 ? `<rect class="shut" x="${x0}" y="${y0}" width="${(X(lo) - x0).toFixed(1)}" height="${y1 - y0}"/><text class="ax" x="${(x0 + X(lo)) / 2}" y="${yE.toFixed(1)}" text-anchor="middle">${X(lo) - x0 > 190 ? t('end_fc_early') : ''}</text>` : ''}
+    <line class="me" x1="${x0}" x2="${x1}" y1="${my.toFixed(1)}" y2="${my.toFixed(1)}"/><text class="mel" x="${x1}" y="${yM.toFixed(1)}" text-anchor="end">${t('end_fc_mine')}</text>
+    <path class="ln" d="${line}"/>
+    ${bp ? `<line class="bs" x1="${X(bp[0]).toFixed(1)}" x2="${X(bp[0]).toFixed(1)}" y1="${y0}" y2="${y1}"/><circle class="bd" cx="${X(bp[0]).toFixed(1)}" cy="${Y(bp[1]).toFixed(1)}" r="5"/><text class="bl" x="${Math.min(x1, Math.max(x0 + 40, X(bp[0]))).toFixed(1)}" y="${y0 - 7}" text-anchor="${X(bp[0]) > x1 - 60 ? 'end' : 'middle'}">${tl}</text>` : `<circle class="bd" cx="${X(P[0][0]).toFixed(1)}" cy="${Y(P[0][1]).toFixed(1)}" r="5"/>`}
+  </svg>`;
+}
+// Si paras ahora: puesto y con quién sales
+function rejoin(m) {
+  const r = m && m.rejoin; if (!r) return '';
+  const bits = [`<b>P${r.pos}</b>`];
+  if (r.ahead) bits.push(t('end_rj_ahead', { n: esc(r.ahead.id), g: gapStr(r.ahead.gap) }));
+  if (r.behind) bits.push(t('end_rj_behind', { n: esc(r.behind.id), g: gapStr(r.behind.gap) }));
+  const tr = r.traffic && r.traffic.gap < 5 ? `<div class="rj-t ${r.traffic.slower > 0.15 ? 'warn' : ''}">${t(r.traffic.slower > 0.15 ? 'end_rj_slow' : 'end_rj_traffic', { n: esc(r.traffic.id), g: n1(r.traffic.gap, 1) })}</div>` : `<div class="rj-t good">${t('end_rj_clear')}</div>`;
+  return `<div class="rj"><div class="rj-l">${t('end_rj_title')}</div><div>${bits.join('<i>·</i>')}</div>${tr}</div>`;
+}
+function rivals(S) {
+  if (!S.rivals.length) return `<div class="empty small">${t('end_rv_none')}</div>`;
+  const me = S.mine[0];
+  const pj = me && me.proj ? `<div class="pj">${t('end_pj', { a: me.proj.now, b: Math.max(1, Math.round(me.proj.pos)) })}</div>` : '';
+  return pj + `<div class="rvs">` + S.rivals.map(r => {
+    const ahead = r.gap < 0, good = r.closing > 0.03, bad = r.closing < -0.03;
+    let msg = '';
+    if (r.inPit) msg = t('end_rv_inpit');
+    else if (!good && !bad) msg = t('end_rv_same');
+    else if (ahead && good) msg = r.laps != null && r.inTime !== false ? t(r.laps < 1.5 ? 'end_rv_catch1' : 'end_rv_catch', { n: r.laps }) : t('end_rv_nocatch');
+    else if (ahead) msg = t('end_rv_away');
+    else if (good) msg = t('end_rv_safe');
+    else msg = r.laps != null && r.inTime !== false ? t(r.laps < 1.5 ? 'end_rv_caught1' : 'end_rv_caught', { n: r.laps }) : t('end_rv_nocaught');
+    return `<div class="rv ${good ? 'good' : bad ? 'bad' : ''}" data-key="r${esc(r.id)}"><div class="rv-p">P${r.pos}</div><div class="rv-n"><b>${esc(r.id)}</b> ${esc(r.name)}<small>${msg}</small></div><div class="rv-g">${ahead ? '−' : '+'}${gapStr(r.gap)}<small>${sgn(-r.closing, 2)} s/v</small></div><div class="rv-e" title="${esc(t('end_rv_end_tip'))}">${r.end == null ? '' : (r.end < 0 ? '−' : '+') + gapStr(r.end) + `<small>±${gapStr(r.endSd)}</small>`}</div></div>`;
+  }).join('') + `</div><div class="note">${t(S.rivals[0].auto ? 'end_rv_auto' : 'end_rv_note', { n: esc(S.refTeam) })}</div>`;
+}
+function standings(S, o) {
+  o = o || {};
+  let rows = S.teams.slice(); const st = S.started, eq = st && S.eqOn && rows.some(r => r.eqPos);
+  if (o.only) rows = rows.filter(r => r.tag);
+  if (eq) rows.sort((a, b) => (a.eqPos || 999) - (b.eqPos || 999));
+  if (!rows.length) return `<div class="empty small">${t('end_no_live')}</div>`;
+  const th = (k, f, c) => `<th class="${c || ''}" title="${esc(t(f || k))}">${t(k)}</th>`;
+  return `<table class="tb ${o.compact ? 'compact' : ''}"><thead><tr>${th('end_th_pos_s', 'end_th_pos')}${th(st ? 'end_th_team' : 'end_th_driver', null, 'l')}${o.compact ? '' : th('end_th_last') + th('end_th_best', null, 'bst')}${th('end_th_gap')}${st ? th('end_th_stops') + th('end_th_kart') + th('end_th_stint') : th('end_th_laps')}${o.edit && st ? '<th></th>' : ''}</tr></thead><tbody>` + rows.map((r, i) => {
+    const gap = eq ? (r.eqPos === 1 ? '—' : '+' + gapStr(r.eqGap)) : esc(r.gap);
+    return `<tr class="${r.tag} ${r.inPit ? 'inpit' : ''}" data-key="t${esc(r.id || i)}"><td class="p">${esc(eq ? r.eqPos || '' : r.pos)}</td><td class="l"><b class="no">${esc(r.id)}</b><span class="nm">${esc(st ? r.name : person(r.name))}${st && r.driver ? `<small>${esc(person(r.driver))}</small>` : ''}</span></td>${o.compact ? '' : `<td>${esc(r.last)}</td><td class="bst">${esc(r.best)}</td>`}<td class="${eq ? 'eq' : ''}">${gap}</td>` +
+      (st ? `<td>${r.stops == null ? '' : r.stops}${r.left != null ? `<small>/${r.stops + r.left}</small>` : ''}</td><td>${r.cat ? `<span class="q ${r.cat}">${sgn(r.eff, 2)}</span>` : ''}</td><td>${r.inPit ? `<span class="q pit">${t('end_in_pit')} ${mmss(r.pitSec)}</span>` : r.stintSec ? mmss(r.stintSec) : ''}</td>` : `<td>${esc(r.laps)}</td>`) +
+      (o.edit && st ? `<td class="act"><button class="ib ${r.tag === 'mine' ? 'on mine' : ''}" data-mark="mine" data-t="${esc(r.id)}" title="${esc(t('end_mark_mine'))}">${t('end_mine_short')}</button><button class="ib ${r.tag === 'rival' ? 'on rival' : ''}" data-mark="rival" data-t="${esc(r.id)}" title="${esc(t('end_mark_rival'))}">${t('end_rival_short')}</button></td>` : '') + '</tr>';
+  }).join('') + '</tbody></table>';
+}
+function drivers(S) {
+  if (!S.drivers.length) return `<div class="empty small">${t('end_dr_none')}</div>`;
+  const by = {}; S.drivers.forEach(d => { (by[d.team] = by[d.team] || []).push(d); });
+  const keys = Object.keys(by).sort((a, b) => by[b][0].mine - by[a][0].mine || Math.min(...by[a].map(d => d.eff == null ? 9 : d.eff)) - Math.min(...by[b].map(d => d.eff == null ? 9 : d.eff)));
+  const R = Math.max(0.4, ...S.drivers.map(d => Math.abs(d.eff || 0)));
+  return keys.map(k => `<div class="dt" data-key="d${esc(k)}"><div class="dt-h"><b>${esc(k)}</b> ${esc(by[k][0].teamName)}</div>` + by[k].map(d => {
+    const w = d.eff == null ? 0 : Math.min(50, Math.abs(d.eff) / R * 50);
+    return `<div class="dr ${d.cur ? 'cur' : ''}" data-key="d${esc(k)}${esc(d.name)}"><span class="dr-n">${esc(d.name ? person(d.name) : t('end_dr_unknown'))}</span><span class="dr-b"><i class="${d.eff < -0.08 ? 'avion' : d.eff > 0.08 ? 'pote' : ''}" style="${d.eff < 0 ? 'right' : 'left'}:50%;width:${w.toFixed(1)}%"></i></span><span class="dr-e">${sgn(d.eff, 2)}</span><span class="dr-r" title="${esc(t('end_dr_reg_tip'))}">${d.reg == null ? '' : '±' + n1(d.reg, 2)}</span><span class="dr-t">${hmm(d.sec)}<small>${t(d.stints === 1 ? 'end_dr_stint1' : 'end_dr_stints', { n: d.stints })}</small></span></div>`;
+  }).join('') + '</div>').join('') + `<div class="note">${t('end_dr_note')}</div>`;
+}
+function practice(S) {
+  if (!S.practice.length) return `<div class="empty small">${t('end_no_practice')}</div>`;
+  return `<div class="pk">${S.practice.map(k => `<span class="pkk ${k.label || ''}"><b>${esc(k.kart)}</b>${sgn(k.eff, 2)}</span>`).join('')}</div><div class="note">${t('end_practice_note')}</div>`;
+}
+function score(S) {
+  const s = S.score; return s && s.n >= 5 ? `<div class="note">${t('end_score', { h: s.hits, n: s.n, e: n1(s.mae, 2), e0: n1(s.mae0, 2) })}</div>` : '';
+}
+function raceClock(S) {
+  if (S.elapsed == null && S.remaining == null) return '';
+  const tot = S.elapsed != null && S.remaining != null ? S.elapsed + S.remaining : null;
+  return `<div class="rclock"><b>${hmm(S.remaining)}</b><span>${t('end_left')}</span>${tot ? `<div class="rc-b"><i style="width:${Math.min(100, S.elapsed / tot * 100).toFixed(1)}%"></i></div>` : ''}${S.closed ? `<em>${t('end_pit_closed')}</em>` : ''}${S.wet ? `<em class="wet">${t('end_wet')}</em>` : ''}</div>`;
+}
+
+// ---------- repintar sin parpadeos ----------
+// Cambia solo lo que ha cambiado: los botones no se mueven bajo el dedo, el scroll se queda donde estaba y las
+// barras se animan. (Los datos llegan cada segundo; volver a crear toda la página se notaba.)
+function patch(el, html) {
+  if (!el || el.__h === html) return; el.__h = html;
+  const tpl = document.createElement('template'); tpl.innerHTML = html; kids(el, tpl.content);
+}
+function kids(a, b) {
+  const key = n => n.nodeType === 1 && n.dataset ? n.dataset.key : null, map = new Map();
+  for (let n = a.firstChild; n; n = n.nextSibling) { const k = key(n); if (k) map.set(k, n); }
+  let cur = a.firstChild;
+  for (const n of Array.from(b.childNodes)) {
+    const k = key(n); let m = null;
+    if (k) { const q = map.get(k); if (q && q.nodeName === n.nodeName) { m = q; map.delete(k); } }
+    else if (cur && !key(cur) && cur.nodeType === n.nodeType && cur.nodeName === n.nodeName) m = cur;
+    if (!m) { a.insertBefore(document.importNode(n, true), cur); continue; }
+    if (m === cur) cur = cur.nextSibling; else a.insertBefore(m, cur);
+    same(m, n);
+  }
+  while (cur) { const x = cur.nextSibling; a.removeChild(cur); cur = x; }
+}
+function same(a, b) {
+  if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+  for (const x of Array.from(a.attributes)) if (!b.hasAttribute(x.name)) a.removeAttribute(x.name);
+  for (const x of Array.from(b.attributes)) if (a.getAttribute(x.name) !== x.value) a.setAttribute(x.name, x.value);
+  kids(a, b);
+}
+
+module.exports = { snapshot, hero, boxGrid, counts, stopLog, forecast, rejoin, rivals, standings, drivers, practice, score, raceClock, alertText, verdict, why, patch, esc, mmss, hmm, sgn, n1, colName, letter, person, clock };
+
+};
+mods["endForm"] = function (module, exports, require) {
+'use strict';
+// Formularios de la resistencia (carrera, box, equipos, reglamento y carreras guardadas), iguales en el ordenador
+// y en el iPhone.
+const { t } = require('./i18n');
+const V = require('./endView');
+const { parseRegulation, toConfig } = require('./regulation');
+
+const DEFAULTS = { cols: 3, rows: 1, assign: 'draw', noRepeat: false, pitMin: 90, stintMinMin: 15, stintMaxMin: 45, stops: 5, raceMin: 0, longStops: 0, longSec: 300, pitClosed: null, colNames: null, myTeams: [], rivals: [] };
+// qué avisos hay y a qué grupo pertenecen (cada grupo tiene su interruptor)
+const GROUPS = { stop: ['can_stop', 'stop_now'], max: ['max5'], front: ['front'], rival: ['rival_in'], leave: ['leave_soon', 'leave'], kart: ['kart_fast', 'kart_slow'], pit: ['pit_closing', 'pit_open'], data: ['stale', 'missed', 'wet', 'dry'] };
+const groupOf = type => Object.keys(GROUPS).find(g => GROUPS[g].includes(type));
+
+// ---------- formulario ----------
+const winStr = w => !w || !w.length ? '' : (Array.isArray(w[0]) ? w : [w]).map(x => x.join('-')).join(', ');
+const mm = s => s % 60 ? V.mmss(s) : s >= 60 ? V.mmss(s) : String(s);
+function enduranceForm(end, esc) {
+  const v = (k, d) => end[k] != null ? end[k] : d != null ? d : DEFAULTS[k], opt = (a, b, k) => `<option value="${a}" ${b === a ? 'selected' : ''}>${t(k)}</option>`;
+  return `<div class="sec">${t('end_f_sec_race')}</div>
+    <label>${t('end_f_stops')}</label><input id="eN" type="number" min="0" value="${esc(v('stops'))}">
+    <label>${t('end_f_pit')}</label><input id="eP" value="${esc(mm(v('pitMin')))}">
+    <label>${t('end_stint')}</label><div class="two"><span>${t('end_min', { m: '' })}</span><input id="eS1" type="number" value="${esc(v('stintMinMin'))}"><span>${t('end_max', { m: '' })}</span><input id="eS2" type="number" value="${esc(v('stintMaxMin'))}"><span>min</span></div>
+    <label>${t('end_f_closed2')}</label><input id="eX" value="${esc(winStr(end.pitClosed))}" placeholder="${t('end_f_closed2_ph')}">
+    <label>${t('end_f_long')}</label><div class="two"><input id="eL" type="number" min="0" value="${esc(v('longStops'))}"><span>${t('end_f_longsec')}</span><input id="eLs" value="${esc(mm(v('longSec')))}"></div>
+    <label>${t('end_f_len')}</label><input id="eD" type="number" min="0" value="${esc(end.raceMin || '')}" placeholder="${t('end_f_len_ph')}">
+    <div class="sec">${t('end_f_sec_box')}</div>
+    <label>${t('end_f_karts')}</label><input id="eK" type="number" min="2" value="${esc(end.nKarts || '')}" placeholder="${t('end_f_karts_ph')}">
+    <label>${t('end_f_assign')}</label><select id="eA">${opt('draw', v('assign'), 'end_f_as_draw')}${opt('turn', v('assign'), 'end_f_as_turn')}${opt('pool', v('assign'), 'end_f_as_pool')}</select>
+    <label>${t('end_f_cols')}</label><div class="two"><input id="eC" type="number" min="1" max="8" value="${esc(v('cols'))}"><span>${t('end_f_rows')}</span><input id="eR" type="number" min="1" max="12" value="${esc(v('rows'))}"></div>
+    <label>${t('end_f_names')}</label><input id="eNm" value="${esc((end.colNames || []).join(', '))}" placeholder="${t('end_f_names_ph')}">
+    <label></label><label class="switch"><input type="checkbox" id="eRp" ${end.noRepeat ? 'checked' : ''}> ${t('end_f_norep')}</label>
+    <div class="sec">${t('end_f_sec_teams')}</div>
+    <label>${t('end_f_mine')}</label><input id="eM" value="${esc((end.myTeams || []).join(', '))}" placeholder="${t('end_f_mine_ph')}">
+    <label>${t('end_f_rivals')}</label><input id="eV" value="${esc((end.rivals || []).join(', '))}" placeholder="${t('end_f_rivals_ph')}">
+    <label></label><div class="help">${t('end_f_help')}</div>`;
+}
+const secs = (s, d) => { s = String(s).trim(); if (/:/.test(s)) return s.split(':').reduce((a, x) => a * 60 + (+x || 0), 0); const x = parseFloat(s.replace(',', '.')); return isNaN(x) ? d : x; };
+function readEnduranceForm(b) {
+  const val = id => String(b.querySelector(id).value), num = (id, d) => { const x = parseFloat(val(id).replace(',', '.')); return isNaN(x) ? d : x; };
+  const list = id => val(id).split(/[\s,;]+/).map(s => s.trim()).filter(Boolean);
+  const w = [...val('#eX').matchAll(/(\d+(?:\.\d+)?)\s*[-–a]\s*(\d+(?:\.\d+)?)/g)].map(m => [+m[1], +m[2]]).filter(([x, y]) => y > x), names = val('#eNm').split(/[,;]/).map(s => s.trim().slice(0, 14)).filter(Boolean);
+  const lo = Math.max(0, num('#eS1', 15));
+  return {
+    stops: Math.max(0, Math.round(num('#eN', 5))), pitMin: Math.max(10, secs(val('#eP'), 90)), stintMinMin: lo, stintMaxMin: Math.max(lo + 1, num('#eS2', 45)), pitClosed: w.length ? w : null, longStops: Math.max(0, Math.round(num('#eL', 0))), longSec: secs(val('#eLs'), 300), raceMin: Math.max(0, num('#eD', 0)),
+    nKarts: Math.max(0, Math.round(num('#eK', 0))), assign: val('#eA'), cols: Math.min(8, Math.max(1, Math.round(num('#eC', 3)))), rows: Math.max(1, Math.round(num('#eR', 1))), colNames: names.length ? names : null, noRepeat: b.querySelector('#eRp').checked,
+    myTeams: list('#eM'), rivals: list('#eV'),
+  };
+}
+function engineOpts(end) {
+  const e = Object.assign({}, DEFAULTS, end);
+  return { nKarts: e.nKarts || 0, cols: e.cols || 3, rows: e.rows || 1, assign: e.assign || 'draw', noRepeat: !!e.noRepeat, pitMin: e.pitMin || 90, stintMin: (e.stintMinMin || 0) * 60, stintMax: (e.stintMaxMin || 45) * 60, stops: e.stops != null ? e.stops : 5, longStops: e.longStops || 0, longSec: e.longSec || 300, pitClosed: e.pitClosed || null, raceSec: (e.raceMin || 0) * 60 };
+}
+
+// ---------- reglamento y carreras guardadas ----------
+const LABEL = { hours: ['end_f_len', v => v + ' h'], stops: ['end_f_stops', v => v], pitMin: ['end_f_pit', v => V.mmss(v)], stintMin: ['end_f_smin', v => v], stintMax: ['end_f_smax', v => v], closedStart: ['end_f_closed2', v => '0-' + v], closedEnd: ['end_f_closed2', v => '−' + v], longStops: ['end_f_long', v => v], longSec: ['end_f_longsec', v => V.mmss(v)], nKarts: ['end_f_karts', v => v], teams: ['end_teams_title', v => v], spare: ['end_slot_start', v => v], cols: ['end_f_cols', v => v], noRepeat: ['end_f_norep', () => '✓'], assign: ['end_f_assign', v => t(v === 2 ? 'end_f_as_pool' : 'end_f_as_turn')] };
+function toolsHtml(presets, esc) {
+  return `<details class="rg"><summary>${t('end_rg_title')}</summary><p class="help">${t('end_rg_help')}</p><textarea id="rgT" placeholder="${t('end_rg_ph')}"></textarea><div class="btns"><button class="btn" id="rgGo">${t('end_rg_read')}</button></div><div id="rgOut"></div></details>
+  <details class="rg"><summary>${t('end_pr_title')}${presets.length ? ` (${presets.length})` : ''}</summary><div class="clist">${presets.map((p, i) => `<div class="citem" style="grid-template-columns:1fr auto"><div class="t">${esc(p.name)}</div><div class="btns" style="margin:0"><button class="btn" data-pr="${i}">${t('end_pr_use')}</button><button class="btn ghost" data-prx="${i}">${t('delete')}</button></div></div>`).join('')}</div><div class="form" style="grid-template-columns:1fr auto;margin-top:.6rem"><input id="prN" placeholder="${t('end_pr_name')}"><button class="btn" id="prS">${t('end_pr_save')}</button></div></details>`;
+}
+// b: la ventana. api: {presets(), savePresets(list), end(), reopen(end nuevo)}
+function wireTools(b, api, esc) {
+  b.querySelector('#rgGo').onclick = () => {
+    const r = parseRegulation(b.querySelector('#rgT').value), ks = Object.keys(r), out = b.querySelector('#rgOut');
+    if (!ks.length) { out.innerHTML = `<p class="help">${t('end_rg_none')}</p>`; return; }
+    out.innerHTML = `<div class="rgl">${ks.map(k => `<label><input type="checkbox" data-rk="${k}" checked><span>${t(LABEL[k][0])}</span><b>${esc(LABEL[k][1](r[k].value))}</b><small>«${esc(r[k].quote)}»</small></label>`).join('')}</div><div class="btns"><button class="btn primary" id="rgUse">${t('end_rg_use')}</button></div>`;
+    out.querySelector('#rgUse').onclick = () => { const s = {}; out.querySelectorAll('[data-rk]').forEach(x => { if (x.checked) s[x.dataset.rk] = r[x.dataset.rk]; }); api.reopen(Object.assign({}, readEnduranceForm(b), toConfig(s))); };
+  };
+  b.querySelector('#prS').onclick = () => {
+    const f = readEnduranceForm(b), name = b.querySelector('#prN').value.trim(); if (!name) return b.querySelector('#prN').focus();
+    delete f.myTeams; delete f.rivals;      // los dorsales cambian de una carrera a otra
+    api.savePresets(api.presets().filter(p => p.name !== name).concat([{ name, end: f }])); api.reopen(readEnduranceForm(b));
+  };
+  b.querySelectorAll('[data-pr]').forEach(x => x.onclick = () => { const f = readEnduranceForm(b); api.reopen(Object.assign({}, f, api.presets()[+x.dataset.pr].end)); });
+  b.querySelectorAll('[data-prx]').forEach(x => x.onclick = () => { api.savePresets(api.presets().filter((p, i) => i !== +x.dataset.prx)); api.reopen(readEnduranceForm(b)); });
+}
+function kartForm(k, team, esc) {
+  return `<h3>${t('bx_kart_q', { n: esc(team) })}</h3><p class="help">${t('end_identify_help')}</p><div class="form" style="grid-template-columns:1fr"><input id="iK" inputmode="numeric" maxlength="4" value="${esc(k || '')}" placeholder="${t('end_printed_ph')}"></div><div class="btns"><button class="btn primary" id="iSave">${t('save')}</button><button class="btn ghost" id="iDel">${t('delete')}</button></div>`;
+}
+module.exports = { enduranceForm, readEnduranceForm, engineOpts, toolsHtml, wireTools, kartForm, GROUPS, groupOf, DEFAULTS };
+
+};
 const api = { require: req };
-for (const n of ["parse","names","linalg","ranking","formats","i18n","model","predictor","projection","calibrate","apexParser","apexurl","event","sim"]) Object.assign(api, {}, { [n]: req(n) });
+for (const n of ["parse","names","linalg","ranking","formats","i18n","model","predictor","projection","calibrate","apexParser","apexurl","event","sim","endurance","enduranceLive","endsim","endmsgs","regulation","endView","endForm"]) Object.assign(api, {}, { [n]: req(n) });
 Object.assign(api, req('event'), req('formats'), req('i18n'));
 if (typeof window !== 'undefined') window.SRK = api;
 if (typeof module !== 'undefined') module.exports = api;
