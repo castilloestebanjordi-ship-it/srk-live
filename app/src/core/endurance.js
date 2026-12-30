@@ -15,6 +15,7 @@
 // 4) Previsión: se simula cómo va a cambiar el box con las paradas que vienen, y sale el mejor momento
 //    para parar dentro de lo que deja el reglamento.
 const { cholesky, cholSolve, invDiag } = require('./linalg');
+const { held } = require('./steady');
 const { normCdf, quantile } = require('./model');
 
 const DEF = {
@@ -254,12 +255,12 @@ class EnduranceEngine {
   clearManual() { this.manual = { kart: [], column: [], printedEff: this.manual.printedEff, wet: [] }; this._rebuild(); }
   // Las últimas entradas a box, con lo que se ha apuntado de cada una
   stopLog(n) {
-    const out = [];
+    const out = []; let seq = this.events.reduce((a, e) => a + (e.type === 'swap' ? 1 : 0), 0);   // número de orden de cada parada
     for (let i = this.events.length - 1; i >= 0 && out.length < (n || 12); i--) {
-      const e = this.events[i]; if (e.type !== 'swap') continue;
+      const e = this.events[i]; if (e.type !== 'swap') continue; seq--;
       const c = this.manual.column.find(m => m.team === e.team && m.stopNo === e.stopNo), k = this.manual.kart.find(m => m.team === e.team && m.stopNo === e.stopNo);
       const tm = this.teams[e.team];
-      out.push({ team: e.team, name: tm && tm.name, stopNo: e.stopNo, ts: e.ts, col: c ? c.col : null, printed: k ? k.printed : null, missed: !!e.missed, inPit: !!(tm && tm.inPit && tm.stops === e.stopNo) });
+      out.push({ n: seq, team: e.team, name: tm && tm.name, stopNo: e.stopNo, ts: e.ts, col: c ? c.col : null, printed: k ? k.printed : null, missed: !!e.missed, inPit: !!(tm && tm.inPit && tm.stops === e.stopNo) });
     }
     return out;
   }
@@ -590,7 +591,7 @@ class EnduranceEngine {
     }
     const top = m => { let b = null, bw = 0; for (const [k, w] of Object.entries(m || {})) if (w > bw) { b = k; bw = w; } return [b, bw]; };
     const fin = a => ({ eff: a.w ? a.m / a.w / fit.scale : 0, pAvion: a.w ? a.pA / a.w : 0, pPote: a.w ? a.pP / a.w : 0 });
-    const cat = q => q.pAvion >= o.confThr ? 'avion' : q.pPote >= o.confThr ? 'pote' : 'neutro';
+    const was = this._was || {}, cat = (q, k) => q.pAvion + held(was, k, 'avion') >= o.confThr ? 'avion' : q.pPote + held(was, k, 'pote') >= o.confThr ? 'pote' : 'neutro';
     const teams = Object.values(this.teams).map(tm => {
       const q = fin(teamQ[tm.id] || acc()), st = this.stints[tm.stint], s0 = this._stintStart(st), lb = top(labels[tm.id]);
       const lastL = st && st.laps.length ? st.laps[st.laps.length - 1] : null;
@@ -599,7 +600,7 @@ class EnduranceEngine {
       const cl = (fit.clean[tm.stint] || []).slice(-6), dr = this._drv(fit, tm.id, driver, tm.stint);
       const dEff = dr ? (dr.eff + (wet ? dr.wet : 0)) / fit.scale : 0;
       return Object.assign({ id: tm.id, name: tm.name, inPit: tm.inPit, driver, prevDriver: prevD ? prevD.laps[prevD.laps.length - 1].driver : null, laps: tm.laps, stops: this.stopsOf(tm), s0, pitInTs: tm.pitInTs,
-        cat: cat(q), printed: lb[1] > 0.5 ? lb[0] : null, stintLaps: st ? st.laps.length : 0,
+        cat: cat(q, 's' + tm.stint), hk: 's' + tm.stint, printed: lb[1] > 0.5 ? lb[0] : null, stintLaps: st ? st.laps.length : 0,
         driverEff: dEff, driverSd: dr ? dr.sd / fit.scale : o.driverSd,
         // vuelta que debería hacer este piloto con este kart en la pista de ahora, y cómo va en sus últimas vueltas
         target: fit.base != null ? fit.base + (dEff + q.eff) * fit.scale : null,
@@ -608,14 +609,16 @@ class EnduranceEngine {
     const box = slotQ.map(col => col.map(s => {
       const q = fin(s), [fk, fw] = top(s.from), [lb, lw] = top(s.lab), idP = top(s.id)[1];
       const [fi, fts] = fk ? fk.split('|') : [-1, 0];
-      return Object.assign({ cat: cat(q), known: idP, from: +fi >= 0 && fw > 0.5 ? ids[+fi] : null, spare: +fi < 0 && fw > 0.5, fromTs: +fi >= 0 && fw > 0.5 ? +fts : null, printed: lw > 0.5 ? lb : null }, q);
+      const hk = +fi >= 0 && fw > 0.5 ? 'b' + fi + '|' + fts : null;
+      return Object.assign({ cat: cat(q, hk), hk, known: idP, from: +fi >= 0 && fw > 0.5 ? ids[+fi] : null, spare: +fi < 0 && fw > 0.5, fromTs: +fi >= 0 && fw > 0.5 ? +fts : null, printed: lw > 0.5 ? lb : null }, q);
     }));
     // como mucho 5 aviones y 5 potes entre pista y box (los más seguros); el resto, normales
     const flat = [].concat(...box), every = teams.concat(flat);
     for (const side of ['avion', 'pote']) {
       const key = side === 'avion' ? 'pAvion' : 'pPote';
-      every.filter(t => t.cat === side).sort((a, b) => b[key] - a[key]).slice(o.maxLabel).forEach(t => { t.cat = 'neutro'; });
+      every.filter(t => t.cat === side).sort((a, b) => b[key] + held(was, b.hk, side) - a[key] - held(was, a.hk, side)).slice(o.maxLabel).forEach(t => { t.cat = 'neutro'; });
     }
+    this._was = {}; for (const z of every) { if (z.hk && z.cat !== 'neutro') this._was[z.hk] = z.cat; delete z.hk; }
     // los mismos karts que salen marcados en pantalla: lo que no está claro cuenta como normal
     const count = list => ({ avion: list.filter(q => q.cat === 'avion').length, pote: list.filter(q => q.cat === 'pote').length, total: list.length });
     const nSw = this.events.filter(e => e.type === 'swap').length;

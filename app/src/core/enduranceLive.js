@@ -6,6 +6,7 @@
 // - Carrera: sale el DORSAL. Las paradas se ven en la columna de estado (si = entra en box, so = sale) o,
 //   si no la hay, en el contador de paradas. El nombre alterna entre equipo y piloto: se usan los dos.
 const EventEmitter = require('events');
+const { steadyOrder } = require('./steady');
 const { ApexState } = require('./apexParser');
 const { EventModel } = require('./model');
 const { EnduranceEngine } = require('./endurance');
@@ -313,8 +314,9 @@ class EnduranceController extends EventEmitter {
       const left = Math.max(0, o.stops - E.stopsOf(tm)), longLeft = Math.max(0, (o.longStops || 0) - E.longDone(tm));
       adj.push({ id, v: g + (left + E.unpaid(tm)) * cost + longLeft * Math.max(0, o.longSec - o.pitMin), left, longLeft });
     }
-    adj.sort((x, y) => x.v - y.v);
-    adj.forEach((x, i) => { eqAll[x.id] = { pos: i + 1, gap: x.v - adj[0].v, left: x.left, longLeft: x.longLeft }; });
+    // dos equipos separados por menos de un segundo no se intercambian a cada vuelta: solo cuando la diferencia es clara
+    const eq = steadyOrder(adj, this._eqWas, 1); this._eqWas = eq.map(x => x.id);
+    eq.forEach((x, i) => { eqAll[x.id] = { pos: i + 1, gap: Math.max(0, x.v - eq[0].v), left: x.left, longLeft: x.longLeft }; });
     const mine = this.cfg.myTeams.map(String).filter(id => E.teams[id]);
     const advices = mine.map(id => {
       const ad = Object.assign({ id }, E.advice(id, a, now, remaining) || {});

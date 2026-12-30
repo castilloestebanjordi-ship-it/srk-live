@@ -1,0 +1,22 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "v1": {
+      "s": {
+        ".read": true,
+        ".indexOn": ["at"],
+        "$id": {
+          ".write": "!data.exists() && newData.exists()",
+          ".validate": "$id.matches(/^[0-9a-f]{16}$/) && newData.hasChildren(['c', 'a', 'd', 'at'])",
+          "c": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_.-]{2,60}$/)" },
+          "a": { ".validate": "newData.isNumber() && newData.val() > now - 5184000000 && newData.val() < now + 86400000" },
+          "d": { ".validate": "newData.isString() && newData.val().length > 60 && newData.val().length < 9000" },
+          "at": { ".validate": "newData.val() === now" },
+          "$otro": { ".validate": false }
+        }
+      },
+      "x": { ".read": true }
+    }
+  }
+}

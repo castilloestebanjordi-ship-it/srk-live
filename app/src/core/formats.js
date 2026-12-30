@@ -1,23 +1,25 @@
 'use strict';
+const { t } = require('./i18n');
 // Formatos de carrera. Solo "Open Sprint Osona" está implementado; el resto se muestra como (No disponible).
 const OSONA_POINTS = [40, 36, 33, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
 
+// Cada formato es de un modo. Desde el modo sprint solo se eligen formatos sprint, y desde resistencia, los suyos.
+// Los de resistencia se distinguen por cómo se reparte el kart en cada parada (end: lo que cambia en el cálculo).
 const FORMATS = [
-  {
-    id: 'osona_sprint', name: 'Open Sprint Osona (normativa 2026)', available: true,
-    desc: 'Entrenos cronometrados (8 min) → Prefinal → Final 1 → Final 2. Con 2 grupos: tras la Prefinal, Gold = mitad de arriba de cada grupo, Silver = el resto (nuevo sorteo de karts). Entrenos y Prefinal con el mismo kart. Puntos 40-36-33-31-30… en Prefinal, Final 1 y Final 2; desempate por la Final 2.',
-    stages: ['Q', 'PF', 'F1', 'F2'],
-    points: OSONA_POINTS,
-    raceLaps: { PF: 12, F1: 12, F2: 12 },
-  },
-  { id: 'skc', name: 'SKC (2 qualys puntuables, 2 carreras con parrilla invertida y final por puntos)', available: false },
-  { id: 'sprint_clasico', name: 'Sprint convencional (qualy + carrera con parrilla de qualy + 1 o 2 finales)', available: false },
-  { id: 'sprint_qualys_mixtas', name: 'Sprint con qualys que puntúan y qualys que no', available: false },
-  {
-    id: 'resistencia', name: 'Resistencia por equipos', available: true, endurance: true,
-    desc: 'Entrenos libres (sale el número pintado del kart), clasificación y carrera (sale el dorsal del equipo). En cada parada se cambia de kart: se sortea columna y sales con el primero de esa columna. La app sigue qué kart lleva cada equipo y qué hay en el box, y te dice cuándo conviene parar.',
-  },
+  { id: 'osona_sprint', mode: 'sprint', name: 'Open Sprint Osona (normativa 2026)', available: true, stages: ['Q', 'PF', 'F1', 'F2'], points: OSONA_POINTS, raceLaps: { PF: 12, F1: 12, F2: 12 } },
+  { id: 'skc', mode: 'sprint', name: 'SKC (2 qualys puntuables, 2 carreras con parrilla invertida y final por puntos)', available: false },
+  { id: 'sprint_clasico', mode: 'sprint', name: 'Sprint convencional (qualy + carrera con parrilla de qualy + 1 o 2 finales)', available: false },
+  { id: 'sprint_qualys_mixtas', mode: 'sprint', name: 'Sprint con qualys que puntúan y qualys que no', available: false },
+  { id: 'resistencia', mode: 'endurance', name: 'Resistencia por equipos', available: true, end: { assign: 'draw' } },
+  { id: 'resistencia_fila', mode: 'endurance', name: 'Resistencia, fila única', available: true, end: { assign: 'draw', cols: 1 } },
+  { id: 'resistencia_turno', mode: 'endurance', name: 'Resistencia, columnas por turno', available: true, end: { assign: 'turn' } },
+  { id: 'resistencia_bombo', mode: 'endurance', name: 'Resistencia, bombo único', available: true, end: { assign: 'pool' } },
 ];
+const modeOf = id => (FORMATS.find(f => f.id === id) || FORMATS[0]).mode;
+const formatsOf = mode => FORMATS.filter(f => f.mode === mode);
+// qué formato de resistencia es una configuración, y al revés
+const endFormat = e => e && e.assign === 'turn' ? 'resistencia_turno' : e && e.assign === 'pool' ? 'resistencia_bombo' : e && e.cols === 1 ? 'resistencia_fila' : 'resistencia';
+const fmtName = id => t('fm_' + id);
 
 // Clasifica una sesión por el título del live timing
 function classifySession(titles, mode) {
@@ -43,7 +45,6 @@ function classifySession(titles, mode) {
   return { type, group, tier, cat };
 }
 
-const { t } = require('./i18n');
 const STAGE_KEYS = { Q: 'st_q', PF: 'st_pf', F1: 'st_f1', F2: 'st_f2', R: 'st_r' };
 const STAGE_NAMES = { Q: 'Entrenos', PF: 'Prefinal', F1: 'Final 1', F2: 'Final 2', R: 'Carrera' };
 
@@ -75,4 +76,4 @@ function interleaveGrid(groupResults) { // groupResults: [[{key, best}], [...]] 
   return out;
 }
 
-module.exports = { FORMATS, OSONA_POINTS, classifySession, sessionLabel, stageName, goldCount, pointsFor, interleaveGrid, STAGE_NAMES };
+module.exports = { FORMATS, modeOf, formatsOf, endFormat, fmtName, OSONA_POINTS, classifySession, sessionLabel, stageName, goldCount, pointsFor, interleaveGrid, STAGE_NAMES };

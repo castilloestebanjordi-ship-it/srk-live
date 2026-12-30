@@ -147,12 +147,16 @@ function counts(S) {
 }
 // Últimas entradas a box: aquí se apunta de qué columna sale cada uno
 function stopLog(S, edit, n) {
-  const need = S.assign === 'draw' && S.cols > 1, L = S.log.slice(0, n || 8);
-  if (!L.length) return `<div class="empty small">${t('end_log_none')}</div>`;
-  return `<div class="log">` + L.map(l => {
+  // Cada parada tiene su casilla y no se mueve de ella: la nueva ocupa la de la más vieja. Así, al ir a tocar una
+  // columna, la fila no se escapa del dedo porque entre otro equipo.
+  const need = S.assign === 'draw' && S.cols > 1, N = n || 8, L = []; S.log.slice(0, N).forEach(l => { L[l.n % N] = l; });
+  const newest = S.log[0]; for (let i = 0; i < Math.min(N, S.log.length); i++) if (!L[i]) L[i] = null;
+  if (!S.log.length) return `<div class="empty small">${t('end_log_none')}</div>`;
+  return `<div class="log">` + L.map((l, i) => {
+    if (!l) return `<div class="lg void"></div>`;
     const ago = S.now ? (S.now - l.ts) / 1000 : null, k = `${esc(l.team)}|${l.stopNo}`;
     const btns = need ? `<div class="cb">${Array.from({ length: S.cols }, (_, j) => `<button class="colb ${l.col === j ? 'on' : ''}" ${edit ? '' : 'disabled'} data-col="${j}" data-k="${k}" aria-pressed="${l.col === j}">${esc(colName(j, S.names))}</button>`).join('')}</div>` : S.cols > 1 && l.col != null ? `<div class="cb"><span class="q">${esc(colName(l.col, S.names))}</span></div>` : '';
-    return `<div class="lg ${need && l.col == null ? 'todo' : ''}" data-key="l${k}"><div class="lg-t"><b>${esc(l.team)}</b><span>${esc(l.name)}</span></div><div class="lg-s">${ago == null ? '' : (ago < 3600 ? t('end_ago', { t: mmss(ago) }) : clock(l.ts))}<span class="stn"> · ${t('end_log_stop', { n: l.stopNo })}</span>${l.missed ? ` · ${t('end_log_missed')}` : ''}${l.inPit ? ` · <em>${t('end_in_pit')}</em>` : ''}</div>${btns}<button class="kno ${l.printed ? 'on' : ''}" ${edit ? '' : 'disabled'} data-kart="${k}" title="${esc(t('end_printed_now'))}">${l.printed ? '#' + esc(l.printed) : '#'}</button></div>`;
+    return `<div class="lg ${need && l.col == null ? 'todo' : ''} ${l === newest ? 'last' : ''}"><div class="lg-t"><b>${esc(l.team)}</b><span>${esc(l.name)}</span></div><div class="lg-s">${ago == null ? '' : (ago < 3600 ? t('end_ago', { t: mmss(ago) }) : clock(l.ts))}<span class="stn"> · ${t('end_log_stop', { n: l.stopNo })}</span>${l.missed ? ` · ${t('end_log_missed')}` : ''}${l.inPit ? ` · <em>${t('end_in_pit')}</em>` : ''}</div>${btns}<button class="kno ${l.printed ? 'on' : ''}" ${edit ? '' : 'disabled'} data-kart="${k}" title="${esc(t('end_printed_now'))}">${l.printed ? '#' + esc(l.printed) : '#'}</button></div>`;
   }).join('') + '</div>';
 }
 // Gráfico: qué kart te tocaría según cuándo pares, comparado con el tuyo
@@ -211,10 +215,10 @@ function standings(S, o) {
   if (o.only) rows = rows.filter(r => r.tag);
   if (eq) rows.sort((a, b) => (a.eqPos || 999) - (b.eqPos || 999));
   if (!rows.length) return `<div class="empty small">${t('end_no_live')}</div>`;
-  const th = (k, f, c) => `<th class="${c || ''}" title="${esc(t(f || k))}">${t(k)}</th>`;
-  return `<table class="tb ${o.compact ? 'compact' : ''}"><thead><tr>${th('end_th_pos_s', 'end_th_pos')}${th(st ? 'end_th_team' : 'end_th_driver', null, 'l')}${o.compact ? '' : th('end_th_last') + th('end_th_best', null, 'bst')}${th('end_th_gap')}${st ? th('end_th_stops') + th('end_th_kart') + th('end_th_stint') : th('end_th_laps')}${o.edit && st ? '<th></th>' : ''}</tr></thead><tbody>` + rows.map((r, i) => {
+  const cls = { end_th_pos_s: 'w-p', end_th_last: 'w-t', end_th_gap: 'w-g', end_th_stops: 'w-n', end_th_kart: 'w-k', end_th_stint: 'w-s', end_th_laps: 'w-n' }, th = (k, f, c) => `<th class="${c || ''} ${cls[k] || ''}" title="${esc(t(f || k))}">${t(k)}</th>`;
+  return `<table class="tb ${o.compact ? 'compact' : ''}"><thead><tr>${th('end_th_pos_s', 'end_th_pos')}${th(st ? 'end_th_team' : 'end_th_driver', null, 'l')}${o.compact ? '' : th('end_th_last') + th('end_th_best', null, 'bst w-t')}${th('end_th_gap')}${st ? th('end_th_stops') + th('end_th_kart') + th('end_th_stint') : th('end_th_laps')}${o.edit && st ? '<th class="w-a"></th>' : ''}</tr></thead><tbody>` + rows.map((r, i) => {
     const gap = eq ? (r.eqPos === 1 ? '—' : '+' + gapStr(r.eqGap)) : esc(r.gap);
-    return `<tr class="${r.tag} ${r.inPit ? 'inpit' : ''}" data-key="t${esc(r.id || i)}"><td class="p">${esc(eq ? r.eqPos || '' : r.pos)}</td><td class="l"><b class="no">${esc(r.id)}</b><span class="nm">${esc(st ? r.name : person(r.name))}${st && r.driver ? `<small>${esc(person(r.driver))}</small>` : ''}</span></td>${o.compact ? '' : `<td>${esc(r.last)}</td><td class="bst">${esc(r.best)}</td>`}<td class="${eq ? 'eq' : ''}">${gap}</td>` +
+    return `<tr class="${r.tag} ${r.inPit ? 'inpit' : ''}"><td class="p">${esc(eq ? r.eqPos || '' : r.pos)}</td><td class="l"><b class="no">${esc(r.id)}</b><span class="nm">${esc(st ? r.name : person(r.name))}${st && r.driver ? `<small>${esc(person(r.driver))}</small>` : ''}</span></td>${o.compact ? '' : `<td>${esc(r.last)}</td><td class="bst">${esc(r.best)}</td>`}<td class="${eq ? 'eq' : ''}">${gap}</td>` +
       (st ? `<td>${r.stops == null ? '' : r.stops}${r.left != null ? `<small>/${r.stops + r.left}</small>` : ''}</td><td>${r.cat ? `<span class="q ${r.cat}">${sgn(r.eff, 2)}</span>` : ''}</td><td>${r.inPit ? `<span class="q pit">${t('end_in_pit')} ${mmss(r.pitSec)}</span>` : r.stintSec ? mmss(r.stintSec) : ''}</td>` : `<td>${esc(r.laps)}</td>`) +
       (o.edit && st ? `<td class="act"><button class="ib ${r.tag === 'mine' ? 'on mine' : ''}" data-mark="mine" data-t="${esc(r.id)}" title="${esc(t('end_mark_mine'))}">${t('end_mine_short')}</button><button class="ib ${r.tag === 'rival' ? 'on rival' : ''}" data-mark="rival" data-t="${esc(r.id)}" title="${esc(t('end_mark_rival'))}">${t('end_rival_short')}</button></td>` : '') + '</tr>';
   }).join('') + '</tbody></table>';

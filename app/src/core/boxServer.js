@@ -30,7 +30,7 @@ function addresses(ifs) {
 // La página del móvil: los mismos módulos que usa el ordenador, juntos en un fichero
 function bundle(coreDir, boxDir) {
   const rd = f => fs.readFileSync(f, 'utf8');
-  const mods = ['i18n', 'parse', 'names', 'endView'].map(n => `mods[${JSON.stringify(n)}]=function(module,exports,require){\n${rd(path.join(coreDir, n + '.js'))}\n};`).join('\n');
+  const mods = ['i18n', 'parse', 'names', 'themes', 'endView'].map(n => `mods[${JSON.stringify(n)}]=function(module,exports,require){\n${rd(path.join(coreDir, n + '.js'))}\n};`).join('\n');
   return `(function(){const mods={},cache={};function req(n){const k=String(n).replace(/^\\.\\//,'').replace(/\\.js$/,'');if(cache[k])return cache[k].exports;const m={exports:{}};cache[k]=m;mods[k](m,m.exports,req);return m.exports;}\n${mods}\nwindow.SRKBOX=req;})();\n${rd(path.join(boxDir, 'box.js'))}`;
 }
 
@@ -98,9 +98,12 @@ class BoxServer extends EventEmitter {
       let r = null; try { r = this.o.onAction(a, 'm' + c.id); } catch (e) { r = null; }
       this._send(c, { t: 'ack', id, ok: !!r, type: a.type, v: r && r.v, prev: r && r.prev });
     });
-    this._send(c, { t: 'hi', role, lang: this.o.lang(), look: this.o.look ? this.o.look() : 'dark' });
+    this._send(c, this._hi(role));
     if (this.last) this._send(c, this.last);
   }
+  _hi(role) { return { t: 'hi', role, lang: this.o.lang(), look: this.o.look ? this.o.look() : 'dark', cvd: this.o.cvd ? this.o.cvd() : false }; }
+  // el idioma o el tema han cambiado en el ordenador
+  hello() { for (const c of this.clients) this._send(c, this._hi(c.role)); }
   _send(c, o) { try { if (c.ws.readyState === 1 && c.ws.bufferedAmount < 1e6) c.ws.send(typeof o === 'string' ? o : JSON.stringify(o)); } catch (e) {} }
   // Manda la foto de los datos a todos (la pantalla llama a esto cada segundo, como mucho)
   push(snap) {

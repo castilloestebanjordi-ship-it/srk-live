@@ -69,7 +69,7 @@ class Ranking {
     for (let i = 0; i < n; i++) A[i * n + i] += 1e-9;
     const x = cholSolve(cholesky(A, n), n, b);
     P.forEach((p, i) => { p.lvl = x[nE + i]; p.carreras = E.filter(e => p[e] != null).length; });
-    P.sort((a, b) => a.lvl - b.lvl);
+    P.sort((a, b) => a.lvl - b.lvl || (a.key < b.key ? -1 : 1));
     const best = P.length ? P[0].lvl : 0;
     P.forEach((p, i) => { p.puesto = i + 1; p.gap_pct = +(p.lvl - best).toFixed(3); });
     this._index();
@@ -77,15 +77,4 @@ class Ranking {
   toJSON() { return this.data; }
 }
 
-// Qué clasificación usar al arrancar: la local (con los eventos cerrados en este ordenador) o la oficial que
-// llega con cada versión (data/ranking_base.json). La oficial manda en cuanto es más nueva que la que sirvió
-// de base a la local: así todos los ordenadores acaban con los mismos números y no se separan.
-// La local guarda en baseGenerated de qué oficial salió; las copias antiguas no lo tienen y se comparan por generated.
-function pickRankingData(local, base) {
-  if (!base) return local || null;
-  if (!local) return base;
-  const from = local.baseGenerated || local.generated || '';
-  return String(base.generated || '') > String(from) ? base : local;
-}
-
-module.exports = { Ranking, pickRankingData };
+module.exports = { Ranking };

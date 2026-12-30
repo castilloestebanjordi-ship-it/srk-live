@@ -3,6 +3,7 @@
 // y en el iPhone.
 const { t } = require('./i18n');
 const V = require('./endView');
+const { formatsOf, endFormat, fmtName, FORMATS } = require('./formats');
 const { parseRegulation, toConfig } = require('./regulation');
 
 const DEFAULTS = { cols: 3, rows: 1, assign: 'draw', noRepeat: false, pitMin: 90, stintMinMin: 15, stintMaxMin: 45, stops: 5, raceMin: 0, longStops: 0, longSec: 300, pitClosed: null, colNames: null, myTeams: [], rivals: [] };
@@ -14,8 +15,10 @@ const groupOf = type => Object.keys(GROUPS).find(g => GROUPS[g].includes(type));
 const winStr = w => !w || !w.length ? '' : (Array.isArray(w[0]) ? w : [w]).map(x => x.join('-')).join(', ');
 const mm = s => s % 60 ? V.mmss(s) : s >= 60 ? V.mmss(s) : String(s);
 function enduranceForm(end, esc) {
-  const v = (k, d) => end[k] != null ? end[k] : d != null ? d : DEFAULTS[k], opt = (a, b, k) => `<option value="${a}" ${b === a ? 'selected' : ''}>${t(k)}</option>`;
-  return `<div class="sec">${t('end_f_sec_race')}</div>
+  const v = (k, d) => end[k] != null ? end[k] : d != null ? d : DEFAULTS[k], fm = endFormat(end), one = fm === 'resistencia_fila';
+  return `<label>${t('format')}</label><select id="eF">${formatsOf('endurance').map(f => `<option value="${f.id}" ${f.id === fm ? 'selected' : ''}>${fmtName(f.id)}</option>`).join('')}</select>
+    <label></label><div class="help">${t('fmd_' + fm)}</div>
+    <div class="sec">${t('end_f_sec_race')}</div>
     <label>${t('end_f_stops')}</label><input id="eN" type="number" min="0" value="${esc(v('stops'))}">
     <label>${t('end_f_pit')}</label><input id="eP" value="${esc(mm(v('pitMin')))}">
     <label>${t('end_stint')}</label><div class="two"><span>${t('end_min', { m: '' })}</span><input id="eS1" type="number" value="${esc(v('stintMinMin'))}"><span>${t('end_max', { m: '' })}</span><input id="eS2" type="number" value="${esc(v('stintMaxMin'))}"><span>min</span></div>
@@ -24,8 +27,7 @@ function enduranceForm(end, esc) {
     <label>${t('end_f_len')}</label><input id="eD" type="number" min="0" value="${esc(end.raceMin || '')}" placeholder="${t('end_f_len_ph')}">
     <div class="sec">${t('end_f_sec_box')}</div>
     <label>${t('end_f_karts')}</label><input id="eK" type="number" min="2" value="${esc(end.nKarts || '')}" placeholder="${t('end_f_karts_ph')}">
-    <label>${t('end_f_assign')}</label><select id="eA">${opt('draw', v('assign'), 'end_f_as_draw')}${opt('turn', v('assign'), 'end_f_as_turn')}${opt('pool', v('assign'), 'end_f_as_pool')}</select>
-    <label>${t('end_f_cols')}</label><div class="two"><input id="eC" type="number" min="1" max="8" value="${esc(v('cols'))}"><span>${t('end_f_rows')}</span><input id="eR" type="number" min="1" max="12" value="${esc(v('rows'))}"></div>
+    <label>${t(one ? 'end_f_rows' : 'end_f_cols')}</label><div class="two"><input id="eC" type="${one ? 'hidden' : 'number'}" min="1" max="8" value="${esc(v('cols'))}">${one ? '' : `<span>${t('end_f_rows')}</span>`}<input id="eR" type="number" min="1" max="12" value="${esc(v('rows'))}"></div>
     <label>${t('end_f_names')}</label><input id="eNm" value="${esc((end.colNames || []).join(', '))}" placeholder="${t('end_f_names_ph')}">
     <label></label><label class="switch"><input type="checkbox" id="eRp" ${end.noRepeat ? 'checked' : ''}> ${t('end_f_norep')}</label>
     <div class="sec">${t('end_f_sec_teams')}</div>
@@ -38,10 +40,11 @@ function readEnduranceForm(b) {
   const val = id => String(b.querySelector(id).value), num = (id, d) => { const x = parseFloat(val(id).replace(',', '.')); return isNaN(x) ? d : x; };
   const list = id => val(id).split(/[\s,;]+/).map(s => s.trim()).filter(Boolean);
   const w = [...val('#eX').matchAll(/(\d+(?:\.\d+)?)\s*[-–a]\s*(\d+(?:\.\d+)?)/g)].map(m => [+m[1], +m[2]]).filter(([x, y]) => y > x), names = val('#eNm').split(/[,;]/).map(s => s.trim().slice(0, 14)).filter(Boolean);
-  const lo = Math.max(0, num('#eS1', 15));
+  const lo = Math.max(0, num('#eS1', 15)), F = Object.assign({ assign: 'draw' }, (FORMATS.find(f => f.id === val('#eF')) || {}).end);
+  const cols = F.cols || Math.min(8, Math.max(val('#eF') === 'resistencia' ? 2 : 1, Math.round(num('#eC', 3))));
   return {
     stops: Math.max(0, Math.round(num('#eN', 5))), pitMin: Math.max(10, secs(val('#eP'), 90)), stintMinMin: lo, stintMaxMin: Math.max(lo + 1, num('#eS2', 45)), pitClosed: w.length ? w : null, longStops: Math.max(0, Math.round(num('#eL', 0))), longSec: secs(val('#eLs'), 300), raceMin: Math.max(0, num('#eD', 0)),
-    nKarts: Math.max(0, Math.round(num('#eK', 0))), assign: val('#eA'), cols: Math.min(8, Math.max(1, Math.round(num('#eC', 3)))), rows: Math.max(1, Math.round(num('#eR', 1))), colNames: names.length ? names : null, noRepeat: b.querySelector('#eRp').checked,
+    nKarts: Math.max(0, Math.round(num('#eK', 0))), assign: F.assign, cols, rows: Math.max(1, Math.round(num('#eR', 1))), colNames: names.length ? names : null, noRepeat: b.querySelector('#eRp').checked,
     myTeams: list('#eM'), rivals: list('#eV'),
   };
 }
@@ -58,6 +61,7 @@ function toolsHtml(presets, esc) {
 }
 // b: la ventana. api: {presets(), savePresets(list), end(), reopen(end nuevo)}
 function wireTools(b, api, esc) {
+  b.querySelector('#eF').onchange = () => { const e = readEnduranceForm(b); if (b.querySelector('#eF').value !== 'resistencia_fila' && e.cols < 2) e.cols = 3; api.reopen(e); };
   b.querySelector('#rgGo').onclick = () => {
     const r = parseRegulation(b.querySelector('#rgT').value), ks = Object.keys(r), out = b.querySelector('#rgOut');
     if (!ks.length) { out.innerHTML = `<p class="help">${t('end_rg_none')}</p>`; return; }

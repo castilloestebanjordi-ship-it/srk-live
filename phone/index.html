@@ -12,6 +12,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 </head>
 <body>
+<div id="modes" role="group"><button data-mode="sprint" id="mSprint"></button><button data-mode="endurance" id="mEnd"></button></div>
 <div id="app">
   <header id="top">
     <div class="sess">
@@ -38,7 +39,8 @@
         </div>
       </div>
       <div class="card">
-        <div class="lbl"><span id="kartLbl">Karts rápidos y lentos</span> <span class="sub" id="kartSub"></span></div>
+        <div class="lbl"><span id="kartLbl">Karts rápidos y lentos</span></div>
+        <div class="krhead"><span class="sub" id="kartSub"></span><div class="segs mini" id="kartSort"><button data-ks="num"></button><button data-ks="pace"></button></div></div>
         <div id="kartRows"></div>
         <div class="advice" id="kartAdvice"></div>
       </div>
@@ -55,8 +57,7 @@
             <div id="youNote" class="s">—</div>
           </div>
         </div>
-        <div class="gaps" id="youGaps"></div>
-        <div class="dist" id="youDist"></div>
+        <div class="youslot"><div class="gaps" id="youGaps"></div><div class="dist" id="youDist"></div></div>
       </div>
       <div class="card" id="chaseCard">
         <div class="lbl"><span id="chaseLbl">A quién cazas</span> <span class="sub" id="chaseSub"></span></div>
@@ -96,6 +97,20 @@
         <label class="row-sw"><span id="lblAwake">Pantalla siempre encendida</span><input type="checkbox" id="swAwake" checked></label>
         <label class="row-sw"><span id="lblNotify">Avisos</span><input type="checkbox" id="swNotify" checked></label>
         <label class="row-sw"><span id="lblHaptic">Vibración</span><input type="checkbox" id="swHaptic" checked></label>
+      </div>
+      <div class="card">
+        <div class="lbl" id="lblLook">ASPECTO</div>
+        <div class="ths" id="themeSegs"></div>
+        <label class="row-sw"><span id="lblCvd"></span><input type="checkbox" id="swCvd"></label>
+      </div>
+      <div class="card">
+        <div class="lbl" id="lblRank">CLASIFICACIÓN</div>
+        <div class="v" id="rkMe">—</div>
+        <div class="s" id="rkNext"></div>
+        <div class="s dim" id="cloudTxt"></div>
+        <label class="row-sw"><span id="lblShare"></span><input type="checkbox" id="swShare" checked></label>
+        <div class="s dim" id="shareHelp"></div>
+        <div class="btns"><button class="btn" id="btnRank"></button><button class="btn" id="btnCloud"></button></div>
       </div>
       <div class="card">
         <div class="lbl" id="lblLang">IDIOMA</div>

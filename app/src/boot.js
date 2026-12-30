@@ -92,7 +92,9 @@ module.exports = function boot(ctx) {
       { role: 'editMenu', label: 'Edición' },
       { label: 'Ver', submenu: [
         { label: 'Pantalla completa', accelerator: 'Cmd+Ctrl+F', click: () => win && win.setFullScreen(!win.isFullScreen()) },
-        { label: 'Modo sol (más contraste)', click: () => send('menu', 'sun') },
+        { label: 'Modo sprint', click: () => send('menu', 'sprint') },
+        { label: 'Modo resistencia', click: () => send('menu', 'endurance') },
+        { label: 'Tema sol (más contraste)', click: () => send('menu', 'sun') },
         { type: 'separator' },
         { role: 'reload', label: 'Recargar' }, { role: 'toggleDevTools', label: 'Herramientas de desarrollo' },
       ] },

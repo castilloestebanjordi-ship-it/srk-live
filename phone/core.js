@@ -69,17 +69,29 @@ module.exports = { clean, parseTime, parseGap, parseKart, fmtLap };
 };
 mods["names"] = function (module, exports, require) {
 'use strict';
+// Nombres de piloto: quién es quién.
+// Un mismo piloto sale escrito de muchas formas («CASTILLO ESTEBAN, JORDI», «Jordi Castillo», una errata) y dos
+// pilotos distintos pueden parecerse mucho («Jordi García Sandoval» y «Jordi García López»). Confundirlos estropea la
+// clasificación, así que ante la duda NO se juntan.
 function norm(s) {
   return String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
     .replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 const ALIAS = { 'ERIC GARCIA': 'ERIC GARCIA SANCHEZ', 'NOE TORELLO': 'NOE TORELLO MOREL', 'IAN REVERTE': 'IAN REVERTE BARCELO', 'LLAN SZEKELY': 'ILAN SZEKELY' };
+// segundos nombres de pila: «Juan Carlos Rodríguez» no es «Juan Carlos» a secas
+const SECOND = new Set('LUIS CARLOS MIGUEL ANGEL MANUEL ANTONIO JOSE JUAN JOAN MARIA PAU MARC DAVID ALEJANDRO VICENTE FELIPE JAVIER RAMON IGNACIO PABLO FRANCISCO ENRIQUE ALBERTO EDUARD JOSEP JORDI JUNIOR JESUS ANDRES DANIEL FERNANDO RAFAEL PEDRO SANTIAGO LLUIS CARLES MIQUEL XAVIER'.split(' '));
+const PART = new Set(['DE', 'DEL', 'LA', 'LAS', 'LOS', 'DA', 'DI', 'DOS', 'VAN', 'VON', 'EL', 'I', 'Y']);
+const strip = toks => toks.filter(t => !PART.has(t));
 // clave de piloto: nombre + primer apellido, sin acentos
 function driverKey(name) {
   let n = norm(name);
   n = ALIAS[n] || n;
   const t = n.split(' ');
-  return t.length >= 2 ? t[0] + ' ' + t[1] : n;
+  if (t.length < 2) return n;
+  let k = 2;
+  if (t.length >= 3 && SECOND.has(t[1])) k = 3;
+  while (k < t.length && PART.has(t[k - 1])) k++;
+  return t.slice(0, k).join(' ');
 }
 // nombres genéricos de alquiler ("KART 12", "PILOTO 3") no identifican a nadie
 function isGeneric(name) {
@@ -88,28 +100,80 @@ function isGeneric(name) {
 function titleCase(s) {
   return String(s || '').toLowerCase().replace(/(^|[\s\-'])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
 }
+// ¿se diferencian en una sola letra (una de más, de menos, cambiada o dos cruzadas)?
+function oneOff(a, b) {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  let x = a.length - 1, y = b.length - 1; while (x >= i && y >= i && a[x] === b[y]) { x--; y--; }
+  if (x - i <= 0 && y - i <= 0) return true;                                                   // cambiada, sobra o falta
+  return a.length === b.length && x - i === 1 && y - i === 1 && a[i] === b[y] && a[x] === b[i];   // cruzadas
+}
+const letters = s => s.split('').sort().join('');
+// nombres de pila habituales: para saber si «GARCIA RAUL» va al revés
+const GIVEN = new Set(('AARON ADAM ADRIA ADRIAN AGUSTI AIMAR AITOR ALAN ALBA ALBERT ALBERTO ALEIX ALEJANDRO ALEX ALFONSO ALFRED ALICIA ALVARO AMADOR ANDREA ANDRES ANDREU ANGEL ANGELO ANNA ANTONI ANTONIO ARNAU ARON ARTUR AXEL BERNARDO BERNAT BIEL BLAI BORJA BRU BRUNO CARLES CARLOS CARLA CESAR CHRISTIAN CLAUDIA CRISTIAN CRISTINA CRISTOBAL DANI DANIEL DAVI DAVID DELFIN DENIS DENNIS DIDAC DIEGO EDGAR EDU EDUARD EDUARDO ELOI EMILIO ENRIC ENRICO ENRIQUE ERIC ERIK ESTEVE EVA EZEQUIEL FELIPE FELIX FERNANDO FERRAN FRAN FRANCESC FRANCISCO GABRIEL GAEL GERARD GERMAN GONZALO GORKA GUERAU GUILLEM GUILLERMO GUSTAVO HECTOR HUC HUGO IAN IGNACIO IGNASI IKER ILAN ILAI IMAD ISAAC ISMAEL IU IVAN IZAN JAIME JAN JAUME JAVI JAVIER JEREMY JESUS JOAN JOAQUIN JOEL JOHN JONATHAN JORDI JORGE JOSE JOSEP JUAN JUANPE JUDIT JULI JULIA JULIAN JULIO KEVIN KILIAN LAIA LAURA LEO LEONEL LLUC LLUIS LOLO LUCAS LUIS MAGI MANEL MANU MANUEL MARC MARCAL MARCEL MARCO MARCOS MARIA MARINA MARIO MARK MARTA MATEU MAX MAXI MIGUEL MIQUEL MIREIA NACHO NEIL NICO NICOLAS NIL NOA NOAH NOE NURIA OCTAVI ORGES ORIOL OSCAR OT PABLO PACO PAOLA PAU PAUL PAULA PEDRO PEP PERE PETER PLACIDO POL QUIM RAFA RAFAEL RAMON RAUL RICARD RICARDO ROBERT ROBERTO ROC ROGER RUBEN SALVADOR SAMUEL SANTI SANTIAGO SARA SEBAS SEBASTIAN SERGI SERGIO SILVIA SONIA TONI TXEMA UNAI VALERIO VICENTE VICTOR VICTORIA XAVI XAVIER YAEL YERAY').split(' '));
+// apellidos corrientes: si los dos lo son, una letra de diferencia no es una errata (González y Gonzálvez)
+const COMMON = new Set(('ALONSO ALVAREZ ARAGON BLANCO BOSCH CABALLERO CANO CASTILLO CASTRO COMAS CORTES CRUZ DELGADO DIAZ DIEZ DOMINGO DOMINGUEZ ESTEBAN ESTEVE FERNANDEZ FERRER FERRE FLORES FONT GALLEGO GALLEGOS GARCIA GARRIDO GIMENEZ GOMEZ GONZALEZ GONZALVEZ GUERRERO GUTIERREZ HERNANDEZ HERNANDO HERRERA HERRERO IBANEZ IBARRA IGLESIAS JIMENEZ LEON LOPEZ LORENTE LLORENTE LOZANO MARIN MARTI MARTIN MARTINEZ MARTINES MEDINA MENDEZ MENDOZA MOLINA MOLINER MONTERO MORALES MORAN MORENO MUNOZ NAVARRO NUNEZ ORTEGA ORTIZ PARRA PASCUAL PASTOR PENA PEREZ PEREIRA PERERA PRIETO PUIG RAMIREZ RAMOS RAMON REYES RIBAS RIVAS RIBERA RIVERA RODRIGUEZ ROCA ROMERO ROSELL ROSSELL RUBIO RUIZ RUEDA SALAS SALA SANCHEZ SANCHIS SANTANA SANTIAGO SANTOS SANZ SERRANO SERRANO SERRA SOLER SOLE SUAREZ TOMAS TORRES TORRE VALLS VARGAS VAZQUEZ VEGA VELASCO VIDAL VILA VILLA').split(' '));
+// las dos formas de leer un nombre: «Jordi Castillo Esteban» y «Castillo Esteban Jordi»
+function orders(t) {
+  const out = [t], L = t[t.length - 1];
+  if (GIVEN.has(L) && !(GIVEN.has(t[0]) && !SECOND.has(L) && t.length === 2)) {
+    out.push([L].concat(t.slice(0, -1)));
+    if (t.length >= 3 && SECOND.has(L) && GIVEN.has(t[t.length - 2])) out.push(t.slice(-2).concat(t.slice(0, -2)));
+  }
+  return out;
+}
+const starts = (s, l) => s.every((x, i) => l[i] === x);
+// Cuánto se parecen dos nombres: 3 = los mismos, 2 = uno es el otro sin el segundo apellido, 1 = errata clara, 0 = otra persona
+function sameName(A, B) {
+  const a = strip(A), b = strip(B);
+  if (a.length < 2 || b.length < 2) return 0;
+  const sa = new Set(a), sb = new Set(b);
+  if (a.length === b.length && a.every(t => sb.has(t)) && b.every(t => sa.has(t))) return 3;
+  const [s, l] = a.length <= b.length ? [a, b] : [b, a], os = orders(s), ol = orders(l);
+  // «Raúl García» no es «Raúl Asensio García»: tiene que llevar el PRIMER apellido
+  if (s.length < l.length) for (const x of os) for (const y of ol) if (starts(x, y)) return 2;
+  let best = 0;
+  for (const x of os) for (const y of ol) {
+    const bad = []; for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) bad.push(i);
+    if (bad.length !== 1) continue;
+    const i = bad[0], m = x[i], t = y[i];
+    if (i > 0 && (m.length === 1 || t.length === 1)) { if (m[0] === t[0]) best = 1; continue; }        // «Ignat K»
+    const near = oneOff(m, t) || (m.length >= 6 && m.length === t.length && letters(m) === letters(t));
+    if (!near) continue;
+    // en un apellido basta que coincida todo lo demás; en el nombre de pila hacen falta los dos apellidos iguales
+    // y que no sean dos nombres de verdad (Sergi y Sergio, Eric y Erik son personas distintas)
+    if (i === 0 ? x.length >= 3 && m.length >= 4 && !(GIVEN.has(m) && GIVEN.has(t)) : Math.min(m.length, t.length) >= 6 && !(COMMON.has(m) && COMMON.has(t))) best = 1;
+  }
+  return best;
+}
+// Busca a un piloto en una lista [{key, toks}]. Devuelve {key} o {ambiguous:true} o null.
+// clash(key): true si no puede ser él (p. ej. ya ha corrido esa misma sesión con otro nombre)
+function findPerson(name, idx, clash) {
+  const toks = norm(name).split(' ').filter(Boolean); let best = 0, hits = [];
+  for (const e of idx) {
+    const v = sameName(toks, e.toks); if (!v || (clash && clash(e.key))) continue;
+    if (v > best) { best = v; hits = [e]; } else if (v === best) hits.push(e);
+  }
+  const keys = [...new Set(hits.map(h => h.key))];
+  return keys.length === 1 ? { key: keys[0], level: best } : keys.length ? { ambiguous: true, level: best } : null;
+}
 // Resolver de claves: reconoce "CASTILLO ESTEBAN, JORDI" o "Jordi Castillo" como el mismo piloto de la clasificación
 function makeKeyResolver(ranking) {
   const idx = [];
-  if (ranking) for (const p of ranking.data.pilots) idx.push({ key: p.key, toks: p.key.split(' ') });
+  if (ranking) for (const p of ranking.data.pilots) for (const n of [p.piloto || p.key].concat(p.alias || [])) idx.push({ key: p.key, toks: norm(n).split(' ') });
   const cache = {};
   return function keyOf(name) {
     if (isGeneric(name)) return null;
     const n = norm(name); if (cache[n]) return cache[n];
-    let k = driverKey(n);
-    if (!ranking || !ranking.byKey[k]) {
-      const toks = new Set(n.split(' '));
-      const hits = idx.filter(e => e.toks.every(t => toks.has(t)));
-      if (hits.length === 1) k = hits[0].key;
-      else if (toks.size >= 2) { // orden apellido(s) + nombre
-        const arr = n.split(' '); const alt = driverKey(arr[arr.length - 1] + ' ' + arr[0]);
-        if (ranking && ranking.byKey[alt]) k = alt;
-      }
-    }
+    const f = findPerson(ALIAS[n] || n, idx);
+    let k = f && f.key;
+    // no está: su clave es la suya, sin pisar la de otro que se llame casi igual
+    if (!k) { k = driverKey(n); if (ranking && ranking.byKey[k]) k = n; }
     cache[n] = k; return k;
   };
 }
-module.exports = { norm, driverKey, isGeneric, titleCase, makeKeyResolver };
+module.exports = { norm, driverKey, isGeneric, titleCase, makeKeyResolver, sameName, findPerson, oneOff };
 
 };
 mods["linalg"] = function (module, exports, require) {
@@ -218,7 +282,7 @@ class Ranking {
     for (let i = 0; i < n; i++) A[i * n + i] += 1e-9;
     const x = cholSolve(cholesky(A, n), n, b);
     P.forEach((p, i) => { p.lvl = x[nE + i]; p.carreras = E.filter(e => p[e] != null).length; });
-    P.sort((a, b) => a.lvl - b.lvl);
+    P.sort((a, b) => a.lvl - b.lvl || (a.key < b.key ? -1 : 1));
     const best = P.length ? P[0].lvl : 0;
     P.forEach((p, i) => { p.puesto = i + 1; p.gap_pct = +(p.lvl - best).toFixed(3); });
     this._index();
@@ -226,41 +290,32 @@ class Ranking {
   toJSON() { return this.data; }
 }
 
-// Qué clasificación usar al arrancar: la local (con los eventos cerrados en este ordenador) o la oficial que
-// llega con cada versión (data/ranking_base.json). La oficial manda en cuanto es más nueva que la que sirvió
-// de base a la local: así todos los ordenadores acaban con los mismos números y no se separan.
-// La local guarda en baseGenerated de qué oficial salió; las copias antiguas no lo tienen y se comparan por generated.
-function pickRankingData(local, base) {
-  if (!base) return local || null;
-  if (!local) return base;
-  const from = local.baseGenerated || local.generated || '';
-  return String(base.generated || '') > String(from) ? base : local;
-}
-
-module.exports = { Ranking, pickRankingData };
+module.exports = { Ranking };
 
 };
 mods["formats"] = function (module, exports, require) {
 'use strict';
+const { t } = require('./i18n');
 // Formatos de carrera. Solo "Open Sprint Osona" está implementado; el resto se muestra como (No disponible).
 const OSONA_POINTS = [40, 36, 33, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
 
+// Cada formato es de un modo. Desde el modo sprint solo se eligen formatos sprint, y desde resistencia, los suyos.
+// Los de resistencia se distinguen por cómo se reparte el kart en cada parada (end: lo que cambia en el cálculo).
 const FORMATS = [
-  {
-    id: 'osona_sprint', name: 'Open Sprint Osona (normativa 2026)', available: true,
-    desc: 'Entrenos cronometrados (8 min) → Prefinal → Final 1 → Final 2. Con 2 grupos: tras la Prefinal, Gold = mitad de arriba de cada grupo, Silver = el resto (nuevo sorteo de karts). Entrenos y Prefinal con el mismo kart. Puntos 40-36-33-31-30… en Prefinal, Final 1 y Final 2; desempate por la Final 2.',
-    stages: ['Q', 'PF', 'F1', 'F2'],
-    points: OSONA_POINTS,
-    raceLaps: { PF: 12, F1: 12, F2: 12 },
-  },
-  { id: 'skc', name: 'SKC (2 qualys puntuables, 2 carreras con parrilla invertida y final por puntos)', available: false },
-  { id: 'sprint_clasico', name: 'Sprint convencional (qualy + carrera con parrilla de qualy + 1 o 2 finales)', available: false },
-  { id: 'sprint_qualys_mixtas', name: 'Sprint con qualys que puntúan y qualys que no', available: false },
-  {
-    id: 'resistencia', name: 'Resistencia por equipos', available: true, endurance: true,
-    desc: 'Entrenos libres (sale el número pintado del kart), clasificación y carrera (sale el dorsal del equipo). En cada parada se cambia de kart: se sortea columna y sales con el primero de esa columna. La app sigue qué kart lleva cada equipo y qué hay en el box, y te dice cuándo conviene parar.',
-  },
+  { id: 'osona_sprint', mode: 'sprint', name: 'Open Sprint Osona (normativa 2026)', available: true, stages: ['Q', 'PF', 'F1', 'F2'], points: OSONA_POINTS, raceLaps: { PF: 12, F1: 12, F2: 12 } },
+  { id: 'skc', mode: 'sprint', name: 'SKC (2 qualys puntuables, 2 carreras con parrilla invertida y final por puntos)', available: false },
+  { id: 'sprint_clasico', mode: 'sprint', name: 'Sprint convencional (qualy + carrera con parrilla de qualy + 1 o 2 finales)', available: false },
+  { id: 'sprint_qualys_mixtas', mode: 'sprint', name: 'Sprint con qualys que puntúan y qualys que no', available: false },
+  { id: 'resistencia', mode: 'endurance', name: 'Resistencia por equipos', available: true, end: { assign: 'draw' } },
+  { id: 'resistencia_fila', mode: 'endurance', name: 'Resistencia, fila única', available: true, end: { assign: 'draw', cols: 1 } },
+  { id: 'resistencia_turno', mode: 'endurance', name: 'Resistencia, columnas por turno', available: true, end: { assign: 'turn' } },
+  { id: 'resistencia_bombo', mode: 'endurance', name: 'Resistencia, bombo único', available: true, end: { assign: 'pool' } },
 ];
+const modeOf = id => (FORMATS.find(f => f.id === id) || FORMATS[0]).mode;
+const formatsOf = mode => FORMATS.filter(f => f.mode === mode);
+// qué formato de resistencia es una configuración, y al revés
+const endFormat = e => e && e.assign === 'turn' ? 'resistencia_turno' : e && e.assign === 'pool' ? 'resistencia_bombo' : e && e.cols === 1 ? 'resistencia_fila' : 'resistencia';
+const fmtName = id => t('fm_' + id);
 
 // Clasifica una sesión por el título del live timing
 function classifySession(titles, mode) {
@@ -286,7 +341,6 @@ function classifySession(titles, mode) {
   return { type, group, tier, cat };
 }
 
-const { t } = require('./i18n');
 const STAGE_KEYS = { Q: 'st_q', PF: 'st_pf', F1: 'st_f1', F2: 'st_f2', R: 'st_r' };
 const STAGE_NAMES = { Q: 'Entrenos', PF: 'Prefinal', F1: 'Final 1', F2: 'Final 2', R: 'Carrera' };
 
@@ -318,7 +372,7 @@ function interleaveGrid(groupResults) { // groupResults: [[{key, best}], [...]] 
   return out;
 }
 
-module.exports = { FORMATS, OSONA_POINTS, classifySession, sessionLabel, stageName, goldCount, pointsFor, interleaveGrid, STAGE_NAMES };
+module.exports = { FORMATS, modeOf, formatsOf, endFormat, fmtName, OSONA_POINTS, classifySession, sessionLabel, stageName, goldCount, pointsFor, interleaveGrid, STAGE_NAMES };
 
 };
 mods["i18n"] = function (module, exports, require) {
@@ -451,7 +505,6 @@ const S = {
   event_kept: ['Evento de hoy recuperado: {n} sesiones', 'Esdeveniment d\'avui recuperat: {n} sessions', 'Today\'s event restored: {n} sessions'],
   ph_new_event: ['Empezar evento nuevo', 'Començar esdeveniment nou', 'Start a new event'],
   ph_event_info: ['Evento guardado: {n} sesiones', 'Esdeveniment desat: {n} sessions', 'Saved event: {n} sessions'],
-  fmt_end: ['Resistencia', 'Resistència', 'Endurance'],
   ph_end_cfg: ['Carrera, box y avisos', 'Cursa, box i avisos', 'Race, pit and alerts'],
   ph_add_circuit: ['Añadir circuito', 'Afegir circuit', 'Add circuit'],
   ph_circuit_name: ['Nombre del circuito', 'Nom del circuit', 'Circuit name'],
@@ -509,9 +562,7 @@ const S = {
   // ajustes
   settings: ['Ajustes', 'Ajustos', 'Settings'],
   language: ['Idioma', 'Idioma', 'Language'],
-  look: ['Aspecto', 'Aspecte', 'Look'],
-  look_dark: ['Oscuro (por defecto)', 'Fosc (per defecte)', 'Dark (default)'],
-  look_sun: ['Modo sol (más contraste)', 'Mode sol (més contrast)', 'Sun mode (high contrast)'],
+  look: ['Tema', 'Tema', 'Theme'],
   autoconnect: ['Conectar al abrir', 'Connectar en obrir', 'Connect on start'],
   notifications: ['Avisos del sistema', 'Avisos del sistema', 'System notifications'],
   keep_awake: ['No dejar que se apague la pantalla en directo', 'No deixar que s\'apagui la pantalla en directe', 'Keep the screen awake when live'],
@@ -562,13 +613,9 @@ const S = {
   optional: ['opcional', 'opcional', 'optional'],
   if_known: ['si lo sabes antes (opcional)', 'si ho saps abans (opcional)', 'if you know it in advance (optional)'],
   after_event: ['Al terminar el evento', 'En acabar l\'esdeveniment', 'When the event is over'],
-  close_event_help: ['Añade el ritmo de cada piloto de este evento a la clasificación de Cataluña (se recalcula entera, con más peso a lo reciente). Los karts NO se guardan: en cada evento empiezan de cero.', 'Afegeix el ritme de cada pilot d\'aquest esdeveniment a la classificació de Catalunya (es recalcula sencera, amb més pes al que és recent). Els karts NO es guarden: cada esdeveniment comencen de zero.', 'Adds every driver\'s pace from this event to the Catalonia ranking (recomputed in full, recent events count more). Karts are NOT stored: every event starts them from zero.'],
-  event_name: ['Nombre del evento', 'Nom de l\'esdeveniment', 'Event name'],
-  close_event: ['Cerrar evento y actualizar clasificación', 'Tancar l\'esdeveniment i actualitzar la classificació', 'Close the event and update the ranking'],
   export_csv: ['Exportar resultados (CSV)', 'Exportar resultats (CSV)', 'Export results (CSV)'],
   export_report: ['Informe del evento (HTML)', 'Informe de l\'esdeveniment (HTML)', 'Event report (HTML)'],
   ranking_title: ['Clasificación de ritmo · Cataluña', 'Classificació de ritme · Catalunya', 'Pace ranking · Catalonia'],
-  ranking_help: ['{n} pilotos. Ritmo puro (corregido por kart y sesión) en % de vuelta respecto al más rápido. Eventos: {evs}.', '{n} pilots. Ritme pur (corregit per kart i sessió) en % de volta respecte al més ràpid. Esdeveniments: {evs}.', '{n} drivers. Pure pace (corrected for kart and session) as % of a lap behind the fastest. Events: {evs}.'],
   search_driver: ['Buscar piloto…', 'Cerca pilot…', 'Search driver…'],
   th_gap: ['Gap', 'Gap', 'Gap'],
   th_races: ['Carreras', 'Curses', 'Events'],
@@ -603,15 +650,59 @@ const S = {
     '<h4>En resistencia</h4><ol><li>En <b>Evento</b>, pega el reglamento o rellena paradas, stint y box, y pon tu dorsal.</li><li>Arriba tienes si toca parar, qué kart te tocaría y cómo va tu stint.</li><li>En cada parada, toca la <b>columna</b> de la que sale el kart. Es lo que más ayuda a saber qué hay en el box. Si te equivocas, toca otra.</li><li><b>Box en el móvil</b>: quien esté en el box escanea el código y lo apunta desde su teléfono. Los dos en la misma wifi; si Windows pregunta, permite el acceso.</li><li>En la tabla, <b>Igualar paradas</b> ordena como si todos hubieran parado lo mismo.</li></ol><p>Si el live timing no dice quién conduce, un buen piloto parece un buen kart: por eso se marcan menos.</p>',
     '<h4>En resistència</h4><ol><li>A <b>Esdeveniment</b>, enganxa el reglament o omple parades, stint i box, i posa-hi el teu dorsal.</li><li>A dalt tens si toca parar, quin kart et tocaria i com va el teu stint.</li><li>A cada parada, toca la <b>columna</b> d\'on surt el kart. És el que més ajuda a saber què hi ha al box. Si t\'equivoques, toca\'n una altra.</li><li><b>Box al mòbil</b>: qui sigui al box escaneja el codi i ho apunta des del telèfon. Tots dos a la mateixa wifi; si Windows pregunta, permet l\'accés.</li><li>A la taula, <b>Igualar parades</b> ordena com si tothom hagués parat el mateix.</li></ol><p>Si el live timing no diu qui condueix, un bon pilot sembla un bon kart: per això se\'n marquen menys.</p>',
     '<h4>In endurance</h4><ol><li>In <b>Event</b>, paste the regulations or fill in stops, stint and pit, and enter your number.</li><li>The top row shows whether to stop, which kart you would get and how your stint is going.</li><li>At each stop, tap the <b>column</b> the kart leaves from. Nothing helps more to know what is in the pit. If you get it wrong, tap another.</li><li><b>Pit on phones</b>: whoever is in the pit scans the code and logs it from their phone. Both on the same Wi-Fi; if Windows asks, allow access.</li><li>In the table, <b>Equal stops</b> ranks everyone as if they had stopped the same number of times.</li></ol><p>If the live timing does not say who is driving, a good driver looks like a good kart, so fewer karts are marked.</p>'],
+  // modos y formatos
+  mode_sprint: ['Sprint', 'Sprint', 'Sprint'],
+  mode_end: ['Resistencia', 'Resistència', 'Endurance'],
+  ev_title_sprint: ['Evento sprint', 'Esdeveniment sprint', 'Sprint event'],
+  ev_title_end: ['Evento de resistencia', 'Esdeveniment de resistència', 'Endurance event'],
+  ev_you: ['Tú', 'Tu', 'You'],
+  fm_osona_sprint: ['Open Sprint Osona', 'Open Sprint Osona', 'Open Sprint Osona'],
+  fm_skc: ['SKC', 'SKC', 'SKC'],
+  fm_sprint_clasico: ['Sprint convencional', 'Sprint convencional', 'Conventional sprint'],
+  fm_sprint_qualys_mixtas: ['Sprint con qualys que puntúan', 'Sprint amb qualys que puntuen', 'Sprint with scoring qualifying'],
+  fm_resistencia: ['Sorteo de columna', 'Sorteig de columna', 'Column draw'],
+  fm_resistencia_fila: ['Fila única', 'Fila única', 'Single row'],
+  fm_resistencia_turno: ['Columnas por turno', 'Columnes per torn', 'Columns in turn'],
+  fm_resistencia_bombo: ['Bombo único', 'Bombo únic', 'Single pool'],
+  fmd_osona_sprint: ['Entrenos cronometrados (8 min), Prefinal, Final 1 y Final 2. Con 2 grupos, tras la Prefinal la mitad de arriba de cada grupo va a Gold y el resto a Silver, con nuevo sorteo de karts.', 'Entrenaments cronometrats (8 min), Prefinal, Final 1 i Final 2. Amb 2 grups, després de la Prefinal la meitat de dalt de cada grup va a Gold i la resta a Silver, amb nou sorteig de karts.', 'Timed practice (8 min), Prefinal, Final 1 and Final 2. With 2 groups, the top half of each goes to Gold after the Prefinal and the rest to Silver, with a new kart draw.'],
+  fmd_resistencia: ['En cada parada se sortea la columna y sales con el primer kart de esa columna.', 'A cada parada se sorteja la columna i surts amb el primer kart d\'aquella columna.', 'At each stop a column is drawn and you leave with the first kart in it.'],
+  fmd_resistencia_fila: ['Una sola fila en el box: siempre sales con el primero.', 'Una sola fila al box: sempre surts amb el primer.', 'A single row in the pit: you always leave with the first kart.'],
+  fmd_resistencia_turno: ['Las columnas van por orden: a cada equipo le toca la siguiente.', 'Les columnes van per ordre: a cada equip li toca la següent.', 'Columns go in order: each team gets the next one.'],
+  fmd_resistencia_bombo: ['Se sortea entre todos los karts que hay en el box.', 'Se sorteja entre tots els karts que hi ha al box.', 'The kart is drawn from everything in the pit.'],
+  // clasificación común
+  cl_now: ['Al día.', 'Al dia.', 'Up to date.'],
+  cl_ago: ['Al día hace {n} min.', 'Al dia fa {n} min.', 'Up to date {n} min ago.'],
+  cl_wait: ['Buscando carreras nuevas…', 'Buscant curses noves…', 'Looking for new races…'],
+  cl_err: ['Sin conexión. Última actualización: {t}.', 'Sense connexió. Última actualització: {t}.', 'Offline. Last update: {t}.'],
+  cl_pending: ['Sesiones por enviar: {n}.', 'Sessions per enviar: {n}.', 'Sessions waiting to be sent: {n}.'],
+  cl_off: ['La clasificación en la nube aún no está activada en esta versión.', 'La classificació al núvol encara no està activada en aquesta versió.', 'The cloud ranking is not switched on in this version yet.'],
+  cl_off_n: ['La nube aún no está activada. Sesiones guardadas para enviar: {n}.', 'El núvol encara no està activat. Sessions desades per enviar: {n}.', 'The cloud is not switched on yet. Sessions saved to send: {n}.'],
+  cl_go: ['Actualizar ahora', 'Actualitza ara', 'Update now'],
+  cl_auto: ['No tienes que hacer nada: cada sesión entra sola en la clasificación común al terminar. Si varias personas graban la misma carrera, cuenta una vez.', 'No has de fer res: cada sessió entra sola a la classificació comuna quan acaba. Si diverses persones graven la mateixa cursa, compta un cop.', 'Nothing to do: each session joins the shared ranking on its own when it ends. If several people record the same race, it counts once.'],
+  cl_set: ['Clasificación común', 'Classificació comuna', 'Shared ranking'],
+  cl_share: ['Enviar las carreras que siga esta copia', 'Envia les curses que segueixi aquesta còpia', 'Send the races this copy follows'],
+  cl_share_help: ['Se envían el circuito, la sesión y, de cada piloto, su nombre, su kart y su ritmo, tal como salen en el live timing. Lo ve cualquiera que tenga la app. Nada tuyo ni de tu ordenador.', 'S\'envien el circuit, la sessió i, de cada pilot, el nom, el kart i el ritme, tal com surten al live timing. Ho veu qualsevol que tingui l\'app. Res teu ni del teu ordinador.', 'It sends the circuit, the session and each driver\'s name, kart and pace, as shown in the live timing. Anyone with the app can see it. Nothing about you or your computer.'],
+  ranking_help2: ['{n} pilotos, {e} eventos. Ritmo sin contar el kart ni la pista, en % de vuelta respecto al más rápido. Lo reciente pesa más.', '{n} pilots, {e} esdeveniments. Ritme sense comptar el kart ni la pista, en % de volta respecte al més ràpid. El més recent pesa més.', '{n} drivers, {e} events. Pace with kart and track removed, as % of a lap from the fastest. Recent races count more.'],
+  ks_num: ['Por número', 'Per número', 'By number'],
+  ks_pace: ['Por ritmo', 'Per ritme', 'By pace'],
+  karts_sub2: ['{n} karts · lectura <b>{s} %</b> sólida', '{n} karts · lectura <b>{s} %</b> sòlida', '{n} karts · reading <b>{s} %</b> solid'],
+  fmt_no: ['No disponible', 'No disponible', 'Not available'],
+  rk_see: ['Ver clasificación', 'Veure classificació', 'See ranking'],
+  rk_out: ['Aún no estás en la clasificación', 'Encara no ets a la classificació', 'You are not in the ranking yet'],
+  fmt_only_sprint: ['Formatos de sprint. Para elegir uno de resistencia, cambia de modo arriba.', 'Formats d\'esprint. Per triar-ne un de resistència, canvia de mode a dalt.', 'Sprint formats. To pick an endurance one, switch mode at the top.'],
+  fmt_only_end: ['Formatos de resistencia. Para elegir uno de sprint, cambia de modo arriba.', 'Formats de resistència. Per triar-ne un d\'esprint, canvia de mode a dalt.', 'Endurance formats. To pick a sprint one, switch mode at the top.'],
+  // temas
+  th_dark: ['Oscuro', 'Fosc', 'Dark'],
+  th_night: ['Azul noche', 'Blau nit', 'Midnight blue'],
+  th_light: ['Claro', 'Clar', 'Light'],
+  th_paper: ['Papel', 'Paper', 'Paper'],
+  th_sun: ['Sol (máximo contraste)', 'Sol (màxim contrast)', 'Sun (highest contrast)'],
+  th_cvd: ['Azul y naranja en vez de verde y rojo (daltonismo)', 'Blau i taronja en lloc de verd i vermell (daltonisme)', 'Blue and orange instead of green and red (colour blindness)'],
   // toasts
   recovered: ['Recuperadas {n} actualizaciones de hoy', 'Recuperades {n} actualitzacions d\'avui', 'Recovered {n} updates from today'],
   fallback_web: ['Conexión directa fallida: leyendo la web oficial del live timing en segundo plano', 'Connexió directa fallida: llegint la web oficial del live timing en segon pla', 'Direct connection failed: reading the official live timing site in the background'],
   exported: ['Exportado: {f}', 'Exportat: {f}', 'Exported: {f}'],
   no_event_data: ['No hay datos de este evento', 'No hi ha dades d\'aquest esdeveniment', 'No data for this event'],
-  too_few: ['Muy pocos pilotos para actualizar la clasificación', 'Massa pocs pilots per actualitzar la classificació', 'Too few drivers to update the ranking'],
-  rk_updated: ['Clasificación actualizada con {n} pilotos.{extra}', 'Classificació actualitzada amb {n} pilots.{extra}', 'Ranking updated with {n} drivers.{extra}'],
-  now_top: [' Ahora eres el top {n}{before}', ' Ara ets el top {n}{before}', ' You are now top {n}{before}'],
-  before_top: [' (antes {n})', ' (abans {n})', ' (was {n})'],
   one_circuit: ['Tiene que quedar al menos un circuito', 'Hi ha d\'haver almenys un circuit', 'At least one circuit must stay'],
   update_ready_toast: ['Hay una versión nueva ({v}). Ábrela en Ajustes.', 'Hi ha una versió nova ({v}). Obre-la als Ajustos.', 'A new version is out ({v}). Open Settings to get it.'],
   cat_avion: ['Avión', 'Avió', 'Fast'],
@@ -896,6 +987,77 @@ function t(key, vars) {
 module.exports = { t, setLang, lang, LANGS, KEYS: Object.keys(S), S };
 
 };
+mods["themes"] = function (module, exports, require) {
+'use strict';
+// Temas de color. Aquí solo está la lista: los colores de cada uno están en ui/theme.css (los mismos en el
+// ordenador, el box por QR y el iPhone). El verde y el rojo significan rápido y lento en todos; quien no los
+// distinga puede cambiarlos por azul y naranja sin cambiar de tema.
+const { t } = require('./i18n');
+const THEMES = ['dark', 'night', 'light', 'paper', 'sun'];
+const isLight = id => id === 'light' || id === 'paper';
+const themeOf = id => THEMES.includes(id) ? id : 'dark';
+const options = (cur, esc) => THEMES.map(k => `<option value="${k}" ${themeOf(cur) === k ? 'selected' : ''}>${esc(t('th_' + k))}</option>`).join('');
+function applyTheme(body, id, cvd) {
+  id = themeOf(id); body.dataset.theme = id; body.classList.toggle('light', isLight(id)); body.classList.toggle('cvd', !!cvd);
+  const m = body.ownerDocument && body.ownerDocument.querySelector('meta[name=theme-color]'); if (m) m.content = BG[id];
+  return id;
+}
+const BG = { dark: '#0b0d10', night: '#0a1020', light: '#eef0f3', paper: '#f1ece2', sun: '#000000' };
+module.exports = { THEMES, themeOf, isLight, options, applyTheme, BG };
+
+};
+mods["steady"] = function (module, exports, require) {
+'use strict';
+// Lo que hace falta para que la pantalla no baile: sitios fijos y un orden que no cambia solo.
+// Lo usan el ordenador y el iPhone.
+
+// Avisos en casillas: uno nuevo ocupa un hueco libre o el del más viejo; los demás no se mueven.
+// mem: array con tantas casillas como avisos caben. list: avisos con id, el más nuevo primero.
+function slots(mem, list) {
+  const L = list.slice(0, mem.length), on = id => L.some(a => a.id === id);
+  mem.forEach((a, i) => { if (a && !on(a.id)) mem[i] = null; });
+  for (const a of L.slice().reverse()) {
+    const j = mem.findIndex(x => x && x.id === a.id); if (j >= 0) { mem[j] = a; continue; }
+    const i = mem.findIndex(x => !x); mem[i < 0 ? 0 : i] = a;
+  }
+  return mem;
+}
+
+// Lista de karts. Por número no se mueve nunca. Por ritmo solo se reordena cuando empieza o acaba una sesión
+// (stamp), no a cada vuelta: así se puede leer mientras se corre.
+const byNum = (a, b) => (+a.kart || 0) - (+b.kart || 0) || String(a.kart).localeCompare(String(b.kart));
+class KartOrder {
+  constructor() { this.k = null; this.at = {}; }
+  reset() { this.k = null; }
+  sort(karts, by, stamp) {
+    const L = karts.slice(); if (by !== 'pace') return L.sort(byNum);
+    if (this.k !== stamp || !Object.keys(this.at).length) { this.k = stamp; this.at = {}; L.slice().sort((a, b) => (a.nSes ? 0 : 1) - (b.nSes ? 0 : 1) || a.eff - b.eff).forEach((x, i) => { this.at[x.kart] = i; }); }
+    const p = x => this.at[x.kart] == null ? 1e6 : this.at[x.kart];
+    return L.sort((a, b) => p(a) - p(b) || byNum(a, b));
+  }
+}
+const stampOf = v => v.sessions.map(s => s.key + (s.finished ? '!' : '')).join() + '|' + (v.current || '');
+
+// Orden de una tabla por una cifra que cambia a cada vuelta: dos filas solo se cruzan si la diferencia pasa del margen.
+// list: [{id, v}] · prev: ids en el orden anterior. Devuelve la lista ordenada.
+function steadyOrder(list, prev, margin) {
+  const at = {}; (prev || []).forEach((id, i) => { at[id] = i; });
+  const L = list.slice().sort((a, b) => a.v - b.v);
+  if (!prev || !prev.length) return L;
+  for (let pass = 0; pass < L.length; pass++) {
+    let sw = false;
+    for (let i = 0; i + 1 < L.length; i++) { const a = L[i], b = L[i + 1]; if (at[a.id] != null && at[b.id] != null && at[b.id] < at[a.id] && b.v - a.v < margin) { L[i] = b; L[i + 1] = a; sw = true; } }
+    if (!sw) break;
+  }
+  return L;
+}
+
+// Etiquetas avión/pote: para ganarla hay que pasar el umbral; para perderla, bajar claramente de él.
+const HOLD = 0.1;
+const held = (was, k, side) => was && was[k] === side ? HOLD : 0;
+module.exports = { slots, KartOrder, stampOf, steadyOrder, HOLD, held };
+
+};
 mods["model"] = function (module, exports, require) {
 'use strict';
 // Modelo del evento: ritmo(piloto, sesión) = pista(sesión) + piloto + kart + ruido
@@ -904,6 +1066,7 @@ mods["model"] = function (module, exports, require) {
 // - Todo se re-estima con cada vuelta: cuantas más sesiones, más sólida la lectura.
 const { cholesky, cholSolve, invDiag } = require('./linalg');
 const { driverKey, isGeneric, makeKeyResolver } = require('./names');
+const { held } = require('./steady');
 
 const DEF = {
   kartPriorSd: 0.30,      // s/vuelta (a 60 s de vuelta)
@@ -970,31 +1133,23 @@ class EventModel {
     this.dirty = true;
   }
   // vueltas válidas y ritmo por (piloto, sesión)
+  // Observaciones ya hechas (la clasificación común las recibe así, sin las vueltas una a una)
+  setObs(obs, best) { this._fixed = obs; this._wet(best); for (const o of obs) o.wet = !!this.sessions[o.s].wet; this.dirty = true; }
   observations() {
+    if (this._fixed) return this._fixed;
     const obs = [];
     // sesiones en mojado: mediana de vuelta >10 % más lenta que la mediana del evento
     // Mojado: se compara cada sesión con las demás DESCONTANDO quién corre en ella (un grupo Silver es más
     // lento por pilotos, no por la pista). Mejor vuelta de cada piloto, piloto y sesión por mínimos cuadrados.
-    const meds = {}, bestOf = [];
+    const bestOf = [];
     for (const sk of this.order) {
       const s = this.sessions[sk]; if (s.laps.length < 3 || s.excluded) continue;
       const by = {};
       for (const l of s.laps) by[l.key] = Math.min(by[l.key] || 1e9, l.t);
       const m = quantile(Object.values(by), 0.5);
       for (const [key, t] of Object.entries(by)) if (t < m * 1.15) bestOf.push({ sk, key, t });
-      meds[sk] = m;
     }
-    const sEff = {}, dEff = {};
-    for (const sk of Object.keys(meds)) sEff[sk] = meds[sk];
-    for (let it = 0; it < 12; it++) {
-      const dd = {}, ss = {};
-      for (const b of bestOf) (dd[b.key] = dd[b.key] || []).push(b.t - sEff[b.sk]);
-      for (const [k, a] of Object.entries(dd)) dEff[k] = quantile(a, 0.5);
-      for (const b of bestOf) (ss[b.sk] = ss[b.sk] || []).push(b.t - dEff[b.key]);
-      for (const [k, a] of Object.entries(ss)) sEff[k] = quantile(a, 0.5);
-    }
-    const ref = Math.min(...Object.values(sEff));
-    for (const sk of this.order) { const s = this.sessions[sk]; s.wet = s.wetManual != null ? !!s.wetManual : !!(sEff[sk] != null && isFinite(ref) && sEff[sk] > ref * this.o.wetPct); }
+    this._wet(bestOf);
     for (const sk of this.order) {
       const s = this.sessions[sk]; if (s.excluded || s.laps.length < 3) continue;
       const times = s.laps.map(l => l.t);
@@ -1019,6 +1174,21 @@ class EventModel {
       }
     }
     return obs;
+  }
+  // Qué sesiones fueron en mojado, descontando quién corría en cada una
+  _wet(bestOf) {
+    const by = {}, sEff = {}, dEff = {};
+    for (const b of bestOf) (by[b.sk] = by[b.sk] || []).push(b.t);
+    for (const sk of Object.keys(by)) sEff[sk] = quantile(by[sk], 0.5);
+    for (let it = 0; it < 12; it++) {
+      const dd = {}, ss = {};
+      for (const b of bestOf) (dd[b.key] = dd[b.key] || []).push(b.t - sEff[b.sk]);
+      for (const [k, a] of Object.entries(dd)) dEff[k] = quantile(a, 0.5);
+      for (const b of bestOf) (ss[b.sk] = ss[b.sk] || []).push(b.t - dEff[b.key]);
+      for (const [k, a] of Object.entries(ss)) sEff[k] = quantile(a, 0.5);
+    }
+    const ref = Math.min(...Object.values(sEff));
+    for (const sk of this.order) { const s = this.sessions[sk]; s.wet = s.wetManual != null ? !!s.wetManual : !!(sEff[sk] != null && isFinite(ref) && sEff[sk] > ref * this.o.wetPct); }
   }
   // Con los parciales se ve si una vuelta se perdió en un solo sector (te encontraste tráfico ahí)
   // en vez de ser una vuelta lenta de verdad. Esas vueltas no dicen nada del ritmo: fuera.
@@ -1145,9 +1315,12 @@ class EventModel {
       };
     });
     // etiquetas: solo los que están claramente lejos de la media, y como mucho 5 por lado
-    const av = karts.filter(k => k.pAvion >= o.confThr).sort((a, b) => b.pAvion - a.pAvion || a.eff - b.eff).slice(0, o.maxLabel);
-    const po = karts.filter(k => k.pPote >= o.confThr).sort((a, b) => b.pPote - a.pPote || b.eff - a.eff).slice(0, o.maxLabel);
+    // (quien ya la tiene la conserva hasta que deja de estar claro: si no, parpadea al pasar rozando el umbral)
+    const pA = k => k.pAvion + held(this._was, k.kart, 'avion'), pP = k => k.pPote + held(this._was, k.kart, 'pote');
+    const av = karts.filter(k => pA(k) >= o.confThr).sort((a, b) => pA(b) - pA(a) || a.eff - b.eff).slice(0, o.maxLabel);
+    const po = karts.filter(k => pP(k) >= o.confThr).sort((a, b) => pP(b) - pP(a) || b.eff - a.eff).slice(0, o.maxLabel);
     av.forEach(k => k.label = 'avion'); po.forEach(k => k.label = 'pote');
+    this._was = {}; for (const k of karts) if (k.label) this._was[k.kart] = k.label;
     karts = karts.sort((a, b) => a.eff - b.eff);
     // karts que han salido a pista pero aún no tienen vueltas válidas: también se enseñan (sin datos)
     const seenK = new Set(K);
@@ -1213,6 +1386,283 @@ class EventModel {
 }
 
 module.exports = { EventModel, normCdf, quantile };
+
+};
+mods["standings"] = function (module, exports, require) {
+'use strict';
+// La clasificación común: de las carreras que mandan las apps a una sola clasificación.
+// Es una cuenta pura: con los mismos datos sale SIEMPRE lo mismo, en cualquier dispositivo y en cualquier orden.
+//   sesión grabada → «entrada» (contribution) → se juntan las repetidas (mergeSessions) → eventos → niveles → puestos
+const { norm, isGeneric, driverKey, findPerson, titleCase } = require('./names');
+const { EventModel } = require('./model');
+const { Ranking } = require('./ranking');
+
+const DAY = 864e5, V = 1;
+const O = {
+  minRows: 5,        // pilotos con nombre para que una sesión sirva
+  minKnown: 3,       // de ellos, cuántos tienen que estar ya en la clasificación (si no, no hay con qué compararla)
+  minEvent: 8,       // pilotos distintos en el evento
+  maxMin: 60,        // una sesión sprint no dura más de una hora
+  maxAgeDays: 800,   // lo de hace más de dos años ya no pesa
+};
+// circuitos de fuera: lo que se corre allí cuenta para los de aquí, pero no mete a gente nueva en la lista
+const AWAY = new Set(['karting-rivas', 'circuito-dr7', 'henakart', 'kartcenter-campillos', 'karting-cabanillas', 'karting-lossantos', 'karting-pinto', 'karting-sevilla', 'kartodromo-lucas-guerrero', 'karting-ariza', 'karting-zuera']);
+
+// ---------- identificador: depende solo del contenido ----------
+function hash(s) {
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0');
+}
+const idOf = e => hash(JSON.stringify(e));
+const person = n => { const t = norm(n).split(' '); return !isGeneric(n) && t.length >= 2 && t.join('').length >= 5; };
+
+// ---------- 1) una sesión terminada → una entrada ----------
+// rows: [nombre, kart, ritmo ms, vueltas del ritmo, vueltas válidas, mejor ms]
+function contribution(model, sk, slug) {
+  const s = model.sessions[sk]; if (!s || s.excluded || !s.laps.length) return null;
+  const by = {}; for (const l of s.laps) by[l.key + '|' + l.kart] = Math.min(by[l.key + '|' + l.kart] || 1e9, l.t);
+  const rows = model.observations().filter(o => o.s === sk && person(model.names[o.key] || o.key))
+    .map(o => [String(model.names[o.key] || o.key).trim().slice(0, 48), o.kart, Math.round(o.pace * 1000), o.k, o.n, Math.round((by[o.key + '|' + o.kart] || o.pace) * 1000)])
+    .sort((a, b) => a[2] - b[2] || (a[0] < b[0] ? -1 : 1));
+  const ts = s.laps.map(l => l.ts < 1e11 ? Math.round(l.ts * 1000) : l.ts).filter(Boolean); if (!ts.length || rows.length < O.minRows) return null;
+  if (Math.max(...ts) - Math.min(...ts) > O.maxMin * 6e4) return null;          // una resistencia: aquí no pinta nada
+  const T = s.titles || {};
+  return { v: V, c: slug, t: [T.title1 || '', T.title2 || ''].map(x => String(x).slice(0, 80)), k: s.cls.type, g: s.cls.group || '', r: s.cls.tier || '', m: s.mode || '', a: Math.min(...ts), b: Math.max(...ts), w: s.wetManual != null ? (s.wetManual ? 1 : 0) : -1, rows };
+}
+// ¿Vale la pena mandarla? Con menos de 3 conocidos es una tanda cualquiera de alquiler, no una carrera nuestra
+function worth(e, ranking) {
+  if (!e) return false;
+  const idx = people(ranking.data.pilots); let n = 0;
+  for (const r of e.rows) { const f = findPerson(r[0], idx); if (f && f.key) n++; }
+  return n >= O.minKnown;
+}
+// Lo que llega de fuera no se da por bueno: se comprueba campo a campo
+function valid(e, now) {
+  const num = (x, a, b) => typeof x === 'number' && isFinite(x) && x >= a && x <= b;
+  if (!e || e.v !== V || typeof e.c !== 'string' || !/^[a-z0-9_.-]{2,60}$/.test(e.c)) return false;
+  if (!Array.isArray(e.t) || e.t.length !== 2 || !Array.isArray(e.rows) || e.rows.length < O.minRows || e.rows.length > 120) return false;
+  if (!num(e.a, 1.5e12, 4e12) || !num(e.b, e.a, e.a + O.maxMin * 6e4)) return false;
+  if (now && (e.a > now + DAY || e.a < now - O.maxAgeDays * DAY)) return false;
+  if (e.k === 'PROMO') return false;
+  for (const r of e.rows) if (!Array.isArray(r) || r.length !== 6 || typeof r[0] !== 'string' || !person(r[0]) || !num(r[2], 15e3, 3e5) || !num(r[3], 1, 3) || !num(r[4], 1, 2000) || !num(r[5], 15e3, 3e5) || r[5] > r[2] + 1) return false;
+  return true;
+}
+
+// ---------- 2) la misma sesión grabada por varios → una sola ----------
+function same(x, y) {
+  if (x.c !== y.c || Math.abs(x.a - y.a) > 1.5 * DAY) return false;
+  // en un circuito solo hay una sesión a la vez: si se pisan en el tiempo, es la misma
+  const ov = Math.min(x.b, y.b) - Math.max(x.a, y.a), sh = Math.max(1, Math.min(x.b - x.a, y.b - y.a));
+  const bx = {}; for (const r of x.rows) bx[norm(r[0])] = r[5];
+  let both = 0, eq = 0; for (const r of y.rows) { const b = bx[norm(r[0])]; if (b != null) { both++; if (Math.abs(b - r[5]) <= 1) eq++; } }
+  if (ov / sh >= 0.5 && both >= Math.min(x.rows.length, y.rows.length) * 0.4) return true;
+  // y si un reloj va mal, los tiempos la delatan: las mejores vueltas son idénticas a la milésima
+  return both >= 4 && eq >= both * 0.6;
+}
+function mergeSessions(list) {
+  const E = list.slice().sort((p, q) => p.e.c < q.e.c ? -1 : p.e.c > q.e.c ? 1 : p.e.a - q.e.a || (p.id < q.id ? -1 : 1));
+  const up = E.map((_, i) => i), find = i => up[i] === i ? i : (up[i] = find(up[i]));
+  for (let i = 0; i < E.length; i++) for (let j = i + 1; j < E.length && E[j].e.c === E[i].e.c && E[j].e.a - E[i].e.a <= 1.5 * DAY; j++) if (find(i) !== find(j) && same(E[i].e, E[j].e)) up[find(j)] = find(i);
+  const G = {}; E.forEach((x, i) => { const r = find(i); (G[r] = G[r] || []).push(x); });
+  const laps = e => e.rows.reduce((a, r) => a + r[4], 0);
+  return Object.values(G).map(g => {
+    // manda la grabación más completa; las otras solo rellenan lo que le falte
+    g.sort((p, q) => laps(q.e) - laps(p.e) || (p.id < q.id ? -1 : 1));
+    const seen = {}, twice = new Set();
+    for (const x of g) { const own = {}; for (const r of x.e.rows) { const n = norm(r[0]); if (own[n]) twice.add(n); own[n] = 1; if (!seen[n] || r[4] > seen[n][4]) seen[n] = r; } }
+    const rows = Object.entries(seen).filter(([n]) => !twice.has(n)).map(([, r]) => r).sort((p, q) => p[2] - q[2] || (norm(p[0]) < norm(q[0]) ? -1 : 1));
+    // la hora: la mediana, para que un reloj mal puesto no cambie el día
+    const mid = f => { const a = g.map(f).sort((p, q) => p - q); return a[(a.length - 1) >> 1]; };
+    return Object.assign({}, g[0].e, { rows, a: mid(x => x.e.a), b: mid(x => x.e.b), ids: g.map(x => x.id).sort(), n: g.length });
+  }).sort((p, q) => p.a - q.a || (p.ids[0] < q.ids[0] ? -1 : 1));
+}
+
+// ---------- 3) personas ----------
+function people(pilots) { const idx = []; for (const p of pilots) for (const n of [p.piloto || p.key].concat(p.alias || [])) idx.push({ key: p.key, toks: norm(n).split(' ') }); return idx; }
+function newPerson(D, idx, name) {
+  let key = driverKey(name); if (D.byKey[key]) key = norm(name); if (D.byKey[key]) return null;
+  const p = { key, piloto: titleCase(name), lvl: 0, carreras: 0 }; D.pilots.push(p); D.byKey[key] = p; idx.push({ key, toks: norm(name).split(' ') });
+  return p;
+}
+function addName(p, idx, name) {
+  const n = norm(name); if (n === norm(p.piloto) || (p.alias || []).includes(n)) return;
+  (p.alias = p.alias || []).push(n); idx.push({ key: p.key, toks: n.split(' ') });
+}
+// La oficial de partida: claves al día y las erratas juntas (media según las sesiones de cada una)
+function cleanBase(base) {
+  const E = Object.keys(base.events || {}), D = { pilots: [], byKey: {} }, idx = [];
+  const w = p => E.reduce((a, e) => a + (p[e] != null ? (p['n_' + e] || 3) : 0), 0);
+  for (const q of (base.pilots || []).slice().sort((a, b) => norm(b.piloto).split(' ').length - norm(a.piloto).split(' ').length || w(b) - w(a) || (a.piloto < b.piloto ? -1 : 1))) {
+    const f = findPerson(q.piloto, idx); let p = f && f.key ? D.byKey[f.key] : null;
+    if (p) addName(p, idx, q.piloto); else { p = newPerson(D, idx, q.piloto); if (!p) continue; p.piloto = q.piloto; }
+    for (const e of E) if (q[e] != null) {
+      const n = q['n_' + e] != null ? q['n_' + e] : 3, n0 = p['n_' + e] || 0;
+      p[e] = p[e] != null ? +((p[e] * n0 + q[e] * n) / Math.max(1, n0 + n)).toFixed(3) : q[e]; p['n_' + e] = n0 + n;
+    }
+  }
+  return { D, idx, events: Object.assign({}, base.events), meta: JSON.parse(JSON.stringify(base.eventMeta || {})) };
+}
+
+// ---------- 4) nivel de cada piloto en un evento (sin el kart ni la pista) ----------
+function eventLevels(sessions, keyOf) {
+  const m = new EventModel(null), obs = [], best = [];
+  sessions.forEach((s, i) => {
+    const sk = 's' + i; m.addSession({ key: sk, titles: {}, title: '', mode: s.m, ts: s.a, cls: { type: s.k }, wetManual: s.w >= 0 ? !!s.w : null });
+    for (const r of s.rows) { const key = keyOf(r[0]); if (!key) continue; m.names[key] = r[0]; obs.push({ s: sk, key, kart: r[1], pace: r[2] / 1000, k: r[3], n: r[4], wet: false }); best.push({ sk, key, t: r[5] / 1000 }); }
+  });
+  m.setObs(obs, best);
+  return m.eventOnlyLevels();
+}
+// ¿Se parece a lo que ya sabemos de esos pilotos? Un evento al revés es un error (o una broma), no una carrera
+function rankCorr(a, b) {
+  const rk = v => { const o = v.map((x, i) => [x, i]).sort((p, q) => p[0] - q[0]), r = []; o.forEach(([, i], j) => r[i] = j); return r; };
+  const x = rk(a), y = rk(b), n = x.length, m = (n - 1) / 2; let s = 0, d = 0; for (let i = 0; i < n; i++) { s += (x[i] - m) * (y[i] - m); d += (x[i] - m) ** 2; }
+  return d ? s / d : 0;
+}
+
+// ---------- 5) todo junto ----------
+// entries: [{id, e}]. opts.void: ids anulados. opts.exclude: evento que no se cuenta (el que se está corriendo).
+function compute(base, entries, opts) {
+  opts = opts || {};
+  const B = cleanBase(base || { events: {}, pilots: [] }), { D, idx } = B, bad = new Set(opts.void || []), issues = [];
+  const uniq = {}; for (const x of entries || []) if (x && valid(x.e, opts.now) && idOf(x.e) === x.id) uniq[x.id] = x;
+  const ses = mergeSessions(Object.values(uniq)).filter(s => !s.ids.some(i => bad.has(i)));
+  const evs = {}; for (const s of ses) { const d = new Date(s.a + 36e5).toISOString().slice(0, 10), id = 'ev_' + d + '_' + s.c; (evs[id] = evs[id] || { id, d, c: s.c, s: [] }).s.push(s); }
+  const list = Object.values(evs).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : a.c < b.c ? -1 : 1);
+  let gen = String((base && base.generated) || ''); const R = new Ranking({ events: B.events, eventMeta: B.meta, pilots: D.pilots });
+  const today = () => { const last = Object.values(B.events).sort().pop() || gen; return gen > last ? gen : last; };
+  R.recompute(today());
+  for (const ev of list) {
+    if (opts.exclude && ev.id === opts.exclude) continue;
+    const cnt = {}; for (const s of ev.s) for (const r of s.rows) { const n = norm(r[0]); (cnt[n] = cnt[n] || { name: r[0], ses: new Set(), laps: 0 }).ses.add(s); cnt[n].laps += r[4]; }
+    const names = Object.entries(cnt).sort((p, q) => q[0].split(' ').length - p[0].split(' ').length || q[1].laps - p[1].laps || (p[0] < q[0] ? -1 : 1));
+    // quién es cada uno: dos nombres de una misma sesión son siempre dos personas
+    const map = {}, taken = {}, fresh = []; let known = 0; const idx2 = idx.slice();
+    const place = (n, x, key) => { map[n] = key; (taken[key] = taken[key] || []).push(x); };
+    for (const [n, x] of names) {
+      const clash = k => (taken[k] || []).some(o => [...o.ses].some(s => x.ses.has(s)));
+      const f = findPerson(n, idx2, clash);
+      if (f && f.ambiguous) { issues.push({ ev: ev.id, name: x.name, why: 'ambiguous' }); continue; }
+      if (f) { place(n, x, f.key); if (D.byKey[f.key] && Object.keys(B.events).some(e => D.byKey[f.key][e] != null)) known++; }
+      else { const key = '+' + n; idx2.push({ key, toks: n.split(' ') }); fresh.push([key, x.name]); place(n, x, key); }
+    }
+    const total = new Set(Object.values(map)).size, meta = { name: titleCase(ev.s.map(s => s.t[0]).filter(Boolean)[0] || ev.c), c: ev.c, pilots: total, sessions: ev.s.length, by: Math.max(...ev.s.map(s => s.n)) };
+    if (known < O.minKnown || total < O.minEvent) { issues.push({ ev: ev.id, why: 'few', known, total }); continue; }
+    const lv = eventLevels(ev.s, n => map[norm(n)]).filter(r => r.n >= 1 && isFinite(r.pct));
+    const anc = lv.filter(r => D.byKey[r.key] && D.byKey[r.key].lvl != null && D.byKey[r.key].carreras > 0);
+    if (anc.length >= 6 && rankCorr(anc.map(r => D.byKey[r.key].lvl), anc.map(r => r.pct)) < (anc.length >= 10 ? 0.1 : -0.2)) { issues.push({ ev: ev.id, why: 'odd' }); continue; }
+    const real = {}; for (const [key, name] of fresh) { if (AWAY.has(ev.c)) continue; const p = newPerson(D, idx, name); if (p) real[key] = p.key; else issues.push({ ev: ev.id, name, why: 'ambiguous' }); }
+    for (const [n, k] of Object.entries(map)) { const p = D.byKey[real[k] || k]; if (p) addName(p, idx, cnt[n].name); }
+    for (const r of lv) { const p = D.byKey[real[r.key] || r.key]; if (!p) continue; p[ev.id] = +r.pct.toFixed(3); p['n_' + ev.id] = r.n; }
+    B.events[ev.id] = ev.d; B.meta[ev.id] = meta; R.data.pilots = D.pilots; R._index(); R.recompute(today());
+  }
+  return Object.assign(R.toJSON(), { generated: today(), base: gen, issues, nEntries: Object.keys(uniq).length });
+}
+
+module.exports = { contribution, worth, valid, idOf, mergeSessions, compute, cleanBase, person, OPTS: O, V };
+
+};
+mods["cloud"] = function (module, exports, require) {
+'use strict';
+// La clasificación en la nube: manda cada carrera terminada y se baja lo que hayan mandado los demás.
+// No calcula ni decide nada (eso es standings.js). Aquí solo está el ir y venir, pensado para una red mala:
+//  - lo que hay que mandar se guarda en el dispositivo y se reintenta hasta que la nube confirma que lo tiene;
+//  - mandar dos veces lo mismo no hace nada (el identificador sale del contenido);
+//  - sin conexión se usa lo último descargado, y lo tuyo ya cuenta aunque aún no haya salido.
+const EventEmitter = require('events');
+const { compute, valid, idOf, worth, contribution } = require('./standings');
+const { Ranking } = require('./ranking');
+
+class CloudRanking extends EventEmitter {
+  // o: { url, base, load(), save(estado), fetch, now, share }
+  constructor(o) {
+    super();
+    this.o = Object.assign({ url: '', share: true, now: () => Date.now(), timeout: 15000 }, o);
+    this.url = String(this.o.url || '').replace(/\/+$/, '');
+    this.st = { entries: {}, out: {}, voids: [], cursor: 0, last: 0, done: {} };
+    this.busy = null; this.error = null; this._cache = {};
+  }
+  restore(s) { if (s && typeof s === 'object') for (const k of Object.keys(this.st)) if (s[k] != null && typeof s[k] === typeof this.st[k]) this.st[k] = s[k]; this._touch(); return this; }
+  async init() { return this.restore(await this.o.load()); }
+  _touch() { this._cache = {}; this.ver = (this.ver || 0) + 1; }
+  _save() { return Promise.resolve(this.o.save(this.st)).catch(() => {}); }
+  // ---------- la clasificación, con todo lo que se sabe ahora ----------
+  data(exclude) {
+    const k = exclude || '';
+    if (!this._cache[k]) { const m = Object.assign({}, this.st.entries, this.st.out); this._cache[k] = compute(this.o.base, Object.entries(m).map(([id, x]) => ({ id, e: x.e })), { void: this.st.voids, now: this.o.now(), exclude }); }
+    return this._cache[k];
+  }
+  ranking(exclude) { return new Ranking(JSON.parse(JSON.stringify(this.data(exclude)))); }
+  pending() { return Object.keys(this.st.out).length; }
+  status() { return { on: !!this.url, last: this.st.last, pending: this.pending(), error: this.error, busy: !!this.busy, events: Object.keys(this.data().events).length, share: this.o.share }; }
+  // ---------- mandar ----------
+  // Apunta una sesión terminada. Devuelve true si es nueva.
+  add(e) {
+    if (!valid(e, this.o.now())) return false;
+    const id = idOf(e); if (this.st.entries[id] || this.st.out[id]) return false;
+    // una versión más completa de la misma sesión desde este mismo dispositivo sustituye a la que aún no ha salido
+    for (const [k, x] of Object.entries(this.st.out)) if (x.e.c === e.c && x.e.a === e.a && x.e.t.join() === e.t.join()) delete this.st.out[k];
+    this.st.out[id] = { e, tries: 0 }; this._touch(); this._save(); this.emit('change'); return true;
+  }
+  // Todas las sesiones terminadas de un evento que merezcan la pena (skip: la que aún se está corriendo)
+  addEvent(model, slug, skip) {
+    if (!slug) return 0; let n = 0; const rk = { data: this.data() };
+    for (const sk of model.order.slice()) { if (sk === skip) continue; const e = contribution(model, sk, slug); if (worth(e, rk) && this.add(e)) n++; }
+    return n;
+  }
+  async _req(path, opt) {
+    const ac = typeof AbortController !== 'undefined' ? new AbortController() : null, tm = ac && setTimeout(() => ac.abort(), this.o.timeout);
+    try { const r = await this.o.fetch(this.url + path, Object.assign({ cache: 'no-store' }, opt, ac ? { signal: ac.signal } : {})); let j = null; try { j = await r.json(); } catch (e) {} return { ok: r.ok, status: r.status, j }; }
+    finally { if (tm) clearTimeout(tm); }
+  }
+  async _push() {
+    if (!this.o.share) return;
+    for (const [id, x] of Object.entries(this.st.out)) {
+      const doc = { c: x.e.c, a: x.e.a, d: JSON.stringify(x.e), at: { '.sv': 'timestamp' } };
+      let r = await this._req('/s/' + id + '.json', { method: 'PUT', body: JSON.stringify(doc) });
+      // la nube no deja tocar lo que ya tiene: si dice que no, se mira si es que ya estaba
+      if (!r.ok) { const q = await this._req('/s/' + id + '/at.json'); if (q.ok && typeof q.j === 'number') r = q; }
+      if (r.ok) { this.st.entries[id] = { e: x.e }; delete this.st.out[id]; this._touch(); }
+      else { x.tries++; if (r.status >= 500 || r.status === 429) throw new Error('HTTP ' + r.status); if (r.status === 400 || x.tries > 40) delete this.st.out[id]; }
+    }
+  }
+  async _pull() {
+    // se repite un minuto por si dos envíos llegaron a la vez; los repetidos no molestan
+    const from = Math.max(0, this.st.cursor - 60000);
+    const r = await this._req('/s.json?orderBy=' + encodeURIComponent('"at"') + '&startAt=' + from);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    let n = 0;
+    for (const [id, doc] of Object.entries(r.j || {})) {
+      if (!doc || typeof doc.at !== 'number') continue;
+      this.st.cursor = Math.max(this.st.cursor, doc.at);
+      if (this.st.entries[id]) continue;
+      let e = null; try { e = JSON.parse(doc.d); } catch (x) {}
+      if (!e || idOf(e) !== id || !valid(e, this.o.now())) continue;
+      this.st.entries[id] = { e }; delete this.st.out[id]; n++;
+    }
+    const v = await this._req('/x.json');
+    if (v.ok) { const l = Object.keys(v.j || {}).sort(); if (l.join() !== this.st.voids.join()) { this.st.voids = l; n++; } }
+    if (n) this._touch();
+    return n;
+  }
+  // Se puede llamar cuando se quiera: si ya hay una en marcha, se espera a esa
+  sync() {
+    if (this.busy) return this.busy;
+    if (!this.url) return Promise.resolve({ off: true });
+    this.busy = (async () => {
+      const v0 = this.ver; let n = 0;
+      try { n = await this._pull(); await this._push(); this.st.last = this.o.now(); this.error = null; }
+      catch (e) { this.error = e && e.name === 'AbortError' ? 'timeout' : String((e && e.message) || e); }
+      await this._save(); this.busy = null; if (this.ver !== v0) this.emit('change'); this.emit('sync');
+      return { n, error: this.error };
+    })();
+    return this.busy;
+  }
+}
+module.exports = { CloudRanking };
 
 };
 mods["predictor"] = function (module, exports, require) {
@@ -1697,7 +2147,7 @@ const { classifySession, sessionLabel, goldCount, pointsFor, interleaveGrid, FOR
 const { simulate, probTop, window5 } = require('./predictor');
 const { simulateRace, chaseList } = require('./projection');
 const { calibrate } = require('./calibrate');
-const { driverKey, isGeneric } = require('./names');
+const { driverKey, isGeneric, titleCase } = require('./names');
 const { t } = require('./i18n');
 const { parseTime: parseLapStr, parseGap } = require('./parse');
 
@@ -1816,7 +2266,7 @@ class EventController extends EventEmitter {
     const myKartsSeen = mySessions.map(s => ({ session: s.label, kart: meIn(s).kart, key: s.key }));
     const known = Object.entries(this.cfg.myKarts || {}).filter(([, k]) => k).map(([st, k]) => ({ session: st, kart: +k }));
     const focus = this.focus(sessions, fit);
-    const rk = this.ranking ? this.ranking.position(this.meKey) : null;
+    const now = this.rkNow || this.ranking, rk = now ? now.position(this.meKey) : null;
     const out = {
       fit, sessions, current: this.current, focus, rk, myKartsSeen, myKartsKnown: known,
       meKey: this.meKey, apex: this.apex, calib: this._calib,
@@ -1968,8 +2418,8 @@ class EventController extends EventEmitter {
     if (gs.final && gs.final.tier) this._alert('tier:' + gs.final.tier, gs.final.tier === 'gold' ? 'good' : 'info', gs.final.tier === 'gold' ? t('al_tier_gold') : t('al_tier_silver'));
     // a quién cazas / quién te caza
     if (f.chase) {
-      for (const c of f.chase.catching.slice(0, 2)) if (c.laps <= (f.target.laps || 1)) this._alert('chase:' + this.current + ':' + c.key, 'good', t('al_chase', { name: c.name, n: c.laps.toFixed(1) }));
-      for (const c of f.chase.threat.slice(0, 2)) if (c.laps <= (f.target.laps || 1)) this._alert('threat:' + this.current + ':' + c.key, 'bad', t('al_threat', { name: c.name, n: c.laps.toFixed(1) }));
+      for (const c of f.chase.catching.slice(0, 2)) if (c.laps <= (f.target.laps || 1)) this._alert('chase:' + this.current + ':' + c.key, 'good', t('al_chase', { name: titleCase(c.name || ''), n: c.laps.toFixed(1) }));
+      for (const c of f.chase.threat.slice(0, 2)) if (c.laps <= (f.target.laps || 1)) this._alert('threat:' + this.current + ':' + c.key, 'bad', t('al_threat', { name: titleCase(c.name || ''), n: c.laps.toFixed(1) }));
     }
     // tu mejor vuelta del evento
     const cur = this.model.sessions[this.current];
@@ -2171,6 +2621,7 @@ mods["endurance"] = function (module, exports, require) {
 // 4) Previsión: se simula cómo va a cambiar el box con las paradas que vienen, y sale el mejor momento
 //    para parar dentro de lo que deja el reglamento.
 const { cholesky, cholSolve, invDiag } = require('./linalg');
+const { held } = require('./steady');
 const { normCdf, quantile } = require('./model');
 
 const DEF = {
@@ -2410,12 +2861,12 @@ class EnduranceEngine {
   clearManual() { this.manual = { kart: [], column: [], printedEff: this.manual.printedEff, wet: [] }; this._rebuild(); }
   // Las últimas entradas a box, con lo que se ha apuntado de cada una
   stopLog(n) {
-    const out = [];
+    const out = []; let seq = this.events.reduce((a, e) => a + (e.type === 'swap' ? 1 : 0), 0);   // número de orden de cada parada
     for (let i = this.events.length - 1; i >= 0 && out.length < (n || 12); i--) {
-      const e = this.events[i]; if (e.type !== 'swap') continue;
+      const e = this.events[i]; if (e.type !== 'swap') continue; seq--;
       const c = this.manual.column.find(m => m.team === e.team && m.stopNo === e.stopNo), k = this.manual.kart.find(m => m.team === e.team && m.stopNo === e.stopNo);
       const tm = this.teams[e.team];
-      out.push({ team: e.team, name: tm && tm.name, stopNo: e.stopNo, ts: e.ts, col: c ? c.col : null, printed: k ? k.printed : null, missed: !!e.missed, inPit: !!(tm && tm.inPit && tm.stops === e.stopNo) });
+      out.push({ n: seq, team: e.team, name: tm && tm.name, stopNo: e.stopNo, ts: e.ts, col: c ? c.col : null, printed: k ? k.printed : null, missed: !!e.missed, inPit: !!(tm && tm.inPit && tm.stops === e.stopNo) });
     }
     return out;
   }
@@ -2746,7 +3197,7 @@ class EnduranceEngine {
     }
     const top = m => { let b = null, bw = 0; for (const [k, w] of Object.entries(m || {})) if (w > bw) { b = k; bw = w; } return [b, bw]; };
     const fin = a => ({ eff: a.w ? a.m / a.w / fit.scale : 0, pAvion: a.w ? a.pA / a.w : 0, pPote: a.w ? a.pP / a.w : 0 });
-    const cat = q => q.pAvion >= o.confThr ? 'avion' : q.pPote >= o.confThr ? 'pote' : 'neutro';
+    const was = this._was || {}, cat = (q, k) => q.pAvion + held(was, k, 'avion') >= o.confThr ? 'avion' : q.pPote + held(was, k, 'pote') >= o.confThr ? 'pote' : 'neutro';
     const teams = Object.values(this.teams).map(tm => {
       const q = fin(teamQ[tm.id] || acc()), st = this.stints[tm.stint], s0 = this._stintStart(st), lb = top(labels[tm.id]);
       const lastL = st && st.laps.length ? st.laps[st.laps.length - 1] : null;
@@ -2755,7 +3206,7 @@ class EnduranceEngine {
       const cl = (fit.clean[tm.stint] || []).slice(-6), dr = this._drv(fit, tm.id, driver, tm.stint);
       const dEff = dr ? (dr.eff + (wet ? dr.wet : 0)) / fit.scale : 0;
       return Object.assign({ id: tm.id, name: tm.name, inPit: tm.inPit, driver, prevDriver: prevD ? prevD.laps[prevD.laps.length - 1].driver : null, laps: tm.laps, stops: this.stopsOf(tm), s0, pitInTs: tm.pitInTs,
-        cat: cat(q), printed: lb[1] > 0.5 ? lb[0] : null, stintLaps: st ? st.laps.length : 0,
+        cat: cat(q, 's' + tm.stint), hk: 's' + tm.stint, printed: lb[1] > 0.5 ? lb[0] : null, stintLaps: st ? st.laps.length : 0,
         driverEff: dEff, driverSd: dr ? dr.sd / fit.scale : o.driverSd,
         // vuelta que debería hacer este piloto con este kart en la pista de ahora, y cómo va en sus últimas vueltas
         target: fit.base != null ? fit.base + (dEff + q.eff) * fit.scale : null,
@@ -2764,14 +3215,16 @@ class EnduranceEngine {
     const box = slotQ.map(col => col.map(s => {
       const q = fin(s), [fk, fw] = top(s.from), [lb, lw] = top(s.lab), idP = top(s.id)[1];
       const [fi, fts] = fk ? fk.split('|') : [-1, 0];
-      return Object.assign({ cat: cat(q), known: idP, from: +fi >= 0 && fw > 0.5 ? ids[+fi] : null, spare: +fi < 0 && fw > 0.5, fromTs: +fi >= 0 && fw > 0.5 ? +fts : null, printed: lw > 0.5 ? lb : null }, q);
+      const hk = +fi >= 0 && fw > 0.5 ? 'b' + fi + '|' + fts : null;
+      return Object.assign({ cat: cat(q, hk), hk, known: idP, from: +fi >= 0 && fw > 0.5 ? ids[+fi] : null, spare: +fi < 0 && fw > 0.5, fromTs: +fi >= 0 && fw > 0.5 ? +fts : null, printed: lw > 0.5 ? lb : null }, q);
     }));
     // como mucho 5 aviones y 5 potes entre pista y box (los más seguros); el resto, normales
     const flat = [].concat(...box), every = teams.concat(flat);
     for (const side of ['avion', 'pote']) {
       const key = side === 'avion' ? 'pAvion' : 'pPote';
-      every.filter(t => t.cat === side).sort((a, b) => b[key] - a[key]).slice(o.maxLabel).forEach(t => { t.cat = 'neutro'; });
+      every.filter(t => t.cat === side).sort((a, b) => b[key] + held(was, b.hk, side) - a[key] - held(was, a.hk, side)).slice(o.maxLabel).forEach(t => { t.cat = 'neutro'; });
     }
+    this._was = {}; for (const z of every) { if (z.hk && z.cat !== 'neutro') this._was[z.hk] = z.cat; delete z.hk; }
     // los mismos karts que salen marcados en pantalla: lo que no está claro cuenta como normal
     const count = list => ({ avion: list.filter(q => q.cat === 'avion').length, pote: list.filter(q => q.cat === 'pote').length, total: list.length });
     const nSw = this.events.filter(e => e.type === 'swap').length;
@@ -3057,6 +3510,7 @@ mods["enduranceLive"] = function (module, exports, require) {
 // - Carrera: sale el DORSAL. Las paradas se ven en la columna de estado (si = entra en box, so = sale) o,
 //   si no la hay, en el contador de paradas. El nombre alterna entre equipo y piloto: se usan los dos.
 const EventEmitter = require('events');
+const { steadyOrder } = require('./steady');
 const { ApexState } = require('./apexParser');
 const { EventModel } = require('./model');
 const { EnduranceEngine } = require('./endurance');
@@ -3364,8 +3818,9 @@ class EnduranceController extends EventEmitter {
       const left = Math.max(0, o.stops - E.stopsOf(tm)), longLeft = Math.max(0, (o.longStops || 0) - E.longDone(tm));
       adj.push({ id, v: g + (left + E.unpaid(tm)) * cost + longLeft * Math.max(0, o.longSec - o.pitMin), left, longLeft });
     }
-    adj.sort((x, y) => x.v - y.v);
-    adj.forEach((x, i) => { eqAll[x.id] = { pos: i + 1, gap: x.v - adj[0].v, left: x.left, longLeft: x.longLeft }; });
+    // dos equipos separados por menos de un segundo no se intercambian a cada vuelta: solo cuando la diferencia es clara
+    const eq = steadyOrder(adj, this._eqWas, 1); this._eqWas = eq.map(x => x.id);
+    eq.forEach((x, i) => { eqAll[x.id] = { pos: i + 1, gap: Math.max(0, x.v - eq[0].v), left: x.left, longLeft: x.longLeft }; });
     const mine = this.cfg.myTeams.map(String).filter(id => E.teams[id]);
     const advices = mine.map(id => {
       const ad = Object.assign({ id }, E.advice(id, a, now, remaining) || {});
@@ -3873,12 +4328,16 @@ function counts(S) {
 }
 // Últimas entradas a box: aquí se apunta de qué columna sale cada uno
 function stopLog(S, edit, n) {
-  const need = S.assign === 'draw' && S.cols > 1, L = S.log.slice(0, n || 8);
-  if (!L.length) return `<div class="empty small">${t('end_log_none')}</div>`;
-  return `<div class="log">` + L.map(l => {
+  // Cada parada tiene su casilla y no se mueve de ella: la nueva ocupa la de la más vieja. Así, al ir a tocar una
+  // columna, la fila no se escapa del dedo porque entre otro equipo.
+  const need = S.assign === 'draw' && S.cols > 1, N = n || 8, L = []; S.log.slice(0, N).forEach(l => { L[l.n % N] = l; });
+  const newest = S.log[0]; for (let i = 0; i < Math.min(N, S.log.length); i++) if (!L[i]) L[i] = null;
+  if (!S.log.length) return `<div class="empty small">${t('end_log_none')}</div>`;
+  return `<div class="log">` + L.map((l, i) => {
+    if (!l) return `<div class="lg void"></div>`;
     const ago = S.now ? (S.now - l.ts) / 1000 : null, k = `${esc(l.team)}|${l.stopNo}`;
     const btns = need ? `<div class="cb">${Array.from({ length: S.cols }, (_, j) => `<button class="colb ${l.col === j ? 'on' : ''}" ${edit ? '' : 'disabled'} data-col="${j}" data-k="${k}" aria-pressed="${l.col === j}">${esc(colName(j, S.names))}</button>`).join('')}</div>` : S.cols > 1 && l.col != null ? `<div class="cb"><span class="q">${esc(colName(l.col, S.names))}</span></div>` : '';
-    return `<div class="lg ${need && l.col == null ? 'todo' : ''}" data-key="l${k}"><div class="lg-t"><b>${esc(l.team)}</b><span>${esc(l.name)}</span></div><div class="lg-s">${ago == null ? '' : (ago < 3600 ? t('end_ago', { t: mmss(ago) }) : clock(l.ts))}<span class="stn"> · ${t('end_log_stop', { n: l.stopNo })}</span>${l.missed ? ` · ${t('end_log_missed')}` : ''}${l.inPit ? ` · <em>${t('end_in_pit')}</em>` : ''}</div>${btns}<button class="kno ${l.printed ? 'on' : ''}" ${edit ? '' : 'disabled'} data-kart="${k}" title="${esc(t('end_printed_now'))}">${l.printed ? '#' + esc(l.printed) : '#'}</button></div>`;
+    return `<div class="lg ${need && l.col == null ? 'todo' : ''} ${l === newest ? 'last' : ''}"><div class="lg-t"><b>${esc(l.team)}</b><span>${esc(l.name)}</span></div><div class="lg-s">${ago == null ? '' : (ago < 3600 ? t('end_ago', { t: mmss(ago) }) : clock(l.ts))}<span class="stn"> · ${t('end_log_stop', { n: l.stopNo })}</span>${l.missed ? ` · ${t('end_log_missed')}` : ''}${l.inPit ? ` · <em>${t('end_in_pit')}</em>` : ''}</div>${btns}<button class="kno ${l.printed ? 'on' : ''}" ${edit ? '' : 'disabled'} data-kart="${k}" title="${esc(t('end_printed_now'))}">${l.printed ? '#' + esc(l.printed) : '#'}</button></div>`;
   }).join('') + '</div>';
 }
 // Gráfico: qué kart te tocaría según cuándo pares, comparado con el tuyo
@@ -3937,10 +4396,10 @@ function standings(S, o) {
   if (o.only) rows = rows.filter(r => r.tag);
   if (eq) rows.sort((a, b) => (a.eqPos || 999) - (b.eqPos || 999));
   if (!rows.length) return `<div class="empty small">${t('end_no_live')}</div>`;
-  const th = (k, f, c) => `<th class="${c || ''}" title="${esc(t(f || k))}">${t(k)}</th>`;
-  return `<table class="tb ${o.compact ? 'compact' : ''}"><thead><tr>${th('end_th_pos_s', 'end_th_pos')}${th(st ? 'end_th_team' : 'end_th_driver', null, 'l')}${o.compact ? '' : th('end_th_last') + th('end_th_best', null, 'bst')}${th('end_th_gap')}${st ? th('end_th_stops') + th('end_th_kart') + th('end_th_stint') : th('end_th_laps')}${o.edit && st ? '<th></th>' : ''}</tr></thead><tbody>` + rows.map((r, i) => {
+  const cls = { end_th_pos_s: 'w-p', end_th_last: 'w-t', end_th_gap: 'w-g', end_th_stops: 'w-n', end_th_kart: 'w-k', end_th_stint: 'w-s', end_th_laps: 'w-n' }, th = (k, f, c) => `<th class="${c || ''} ${cls[k] || ''}" title="${esc(t(f || k))}">${t(k)}</th>`;
+  return `<table class="tb ${o.compact ? 'compact' : ''}"><thead><tr>${th('end_th_pos_s', 'end_th_pos')}${th(st ? 'end_th_team' : 'end_th_driver', null, 'l')}${o.compact ? '' : th('end_th_last') + th('end_th_best', null, 'bst w-t')}${th('end_th_gap')}${st ? th('end_th_stops') + th('end_th_kart') + th('end_th_stint') : th('end_th_laps')}${o.edit && st ? '<th class="w-a"></th>' : ''}</tr></thead><tbody>` + rows.map((r, i) => {
     const gap = eq ? (r.eqPos === 1 ? '—' : '+' + gapStr(r.eqGap)) : esc(r.gap);
-    return `<tr class="${r.tag} ${r.inPit ? 'inpit' : ''}" data-key="t${esc(r.id || i)}"><td class="p">${esc(eq ? r.eqPos || '' : r.pos)}</td><td class="l"><b class="no">${esc(r.id)}</b><span class="nm">${esc(st ? r.name : person(r.name))}${st && r.driver ? `<small>${esc(person(r.driver))}</small>` : ''}</span></td>${o.compact ? '' : `<td>${esc(r.last)}</td><td class="bst">${esc(r.best)}</td>`}<td class="${eq ? 'eq' : ''}">${gap}</td>` +
+    return `<tr class="${r.tag} ${r.inPit ? 'inpit' : ''}"><td class="p">${esc(eq ? r.eqPos || '' : r.pos)}</td><td class="l"><b class="no">${esc(r.id)}</b><span class="nm">${esc(st ? r.name : person(r.name))}${st && r.driver ? `<small>${esc(person(r.driver))}</small>` : ''}</span></td>${o.compact ? '' : `<td>${esc(r.last)}</td><td class="bst">${esc(r.best)}</td>`}<td class="${eq ? 'eq' : ''}">${gap}</td>` +
       (st ? `<td>${r.stops == null ? '' : r.stops}${r.left != null ? `<small>/${r.stops + r.left}</small>` : ''}</td><td>${r.cat ? `<span class="q ${r.cat}">${sgn(r.eff, 2)}</span>` : ''}</td><td>${r.inPit ? `<span class="q pit">${t('end_in_pit')} ${mmss(r.pitSec)}</span>` : r.stintSec ? mmss(r.stintSec) : ''}</td>` : `<td>${esc(r.laps)}</td>`) +
       (o.edit && st ? `<td class="act"><button class="ib ${r.tag === 'mine' ? 'on mine' : ''}" data-mark="mine" data-t="${esc(r.id)}" title="${esc(t('end_mark_mine'))}">${t('end_mine_short')}</button><button class="ib ${r.tag === 'rival' ? 'on rival' : ''}" data-mark="rival" data-t="${esc(r.id)}" title="${esc(t('end_mark_rival'))}">${t('end_rival_short')}</button></td>` : '') + '</tr>';
   }).join('') + '</tbody></table>';
@@ -4005,6 +4464,7 @@ mods["endForm"] = function (module, exports, require) {
 // y en el iPhone.
 const { t } = require('./i18n');
 const V = require('./endView');
+const { formatsOf, endFormat, fmtName, FORMATS } = require('./formats');
 const { parseRegulation, toConfig } = require('./regulation');
 
 const DEFAULTS = { cols: 3, rows: 1, assign: 'draw', noRepeat: false, pitMin: 90, stintMinMin: 15, stintMaxMin: 45, stops: 5, raceMin: 0, longStops: 0, longSec: 300, pitClosed: null, colNames: null, myTeams: [], rivals: [] };
@@ -4016,8 +4476,10 @@ const groupOf = type => Object.keys(GROUPS).find(g => GROUPS[g].includes(type));
 const winStr = w => !w || !w.length ? '' : (Array.isArray(w[0]) ? w : [w]).map(x => x.join('-')).join(', ');
 const mm = s => s % 60 ? V.mmss(s) : s >= 60 ? V.mmss(s) : String(s);
 function enduranceForm(end, esc) {
-  const v = (k, d) => end[k] != null ? end[k] : d != null ? d : DEFAULTS[k], opt = (a, b, k) => `<option value="${a}" ${b === a ? 'selected' : ''}>${t(k)}</option>`;
-  return `<div class="sec">${t('end_f_sec_race')}</div>
+  const v = (k, d) => end[k] != null ? end[k] : d != null ? d : DEFAULTS[k], fm = endFormat(end), one = fm === 'resistencia_fila';
+  return `<label>${t('format')}</label><select id="eF">${formatsOf('endurance').map(f => `<option value="${f.id}" ${f.id === fm ? 'selected' : ''}>${fmtName(f.id)}</option>`).join('')}</select>
+    <label></label><div class="help">${t('fmd_' + fm)}</div>
+    <div class="sec">${t('end_f_sec_race')}</div>
     <label>${t('end_f_stops')}</label><input id="eN" type="number" min="0" value="${esc(v('stops'))}">
     <label>${t('end_f_pit')}</label><input id="eP" value="${esc(mm(v('pitMin')))}">
     <label>${t('end_stint')}</label><div class="two"><span>${t('end_min', { m: '' })}</span><input id="eS1" type="number" value="${esc(v('stintMinMin'))}"><span>${t('end_max', { m: '' })}</span><input id="eS2" type="number" value="${esc(v('stintMaxMin'))}"><span>min</span></div>
@@ -4026,8 +4488,7 @@ function enduranceForm(end, esc) {
     <label>${t('end_f_len')}</label><input id="eD" type="number" min="0" value="${esc(end.raceMin || '')}" placeholder="${t('end_f_len_ph')}">
     <div class="sec">${t('end_f_sec_box')}</div>
     <label>${t('end_f_karts')}</label><input id="eK" type="number" min="2" value="${esc(end.nKarts || '')}" placeholder="${t('end_f_karts_ph')}">
-    <label>${t('end_f_assign')}</label><select id="eA">${opt('draw', v('assign'), 'end_f_as_draw')}${opt('turn', v('assign'), 'end_f_as_turn')}${opt('pool', v('assign'), 'end_f_as_pool')}</select>
-    <label>${t('end_f_cols')}</label><div class="two"><input id="eC" type="number" min="1" max="8" value="${esc(v('cols'))}"><span>${t('end_f_rows')}</span><input id="eR" type="number" min="1" max="12" value="${esc(v('rows'))}"></div>
+    <label>${t(one ? 'end_f_rows' : 'end_f_cols')}</label><div class="two"><input id="eC" type="${one ? 'hidden' : 'number'}" min="1" max="8" value="${esc(v('cols'))}">${one ? '' : `<span>${t('end_f_rows')}</span>`}<input id="eR" type="number" min="1" max="12" value="${esc(v('rows'))}"></div>
     <label>${t('end_f_names')}</label><input id="eNm" value="${esc((end.colNames || []).join(', '))}" placeholder="${t('end_f_names_ph')}">
     <label></label><label class="switch"><input type="checkbox" id="eRp" ${end.noRepeat ? 'checked' : ''}> ${t('end_f_norep')}</label>
     <div class="sec">${t('end_f_sec_teams')}</div>
@@ -4040,10 +4501,11 @@ function readEnduranceForm(b) {
   const val = id => String(b.querySelector(id).value), num = (id, d) => { const x = parseFloat(val(id).replace(',', '.')); return isNaN(x) ? d : x; };
   const list = id => val(id).split(/[\s,;]+/).map(s => s.trim()).filter(Boolean);
   const w = [...val('#eX').matchAll(/(\d+(?:\.\d+)?)\s*[-–a]\s*(\d+(?:\.\d+)?)/g)].map(m => [+m[1], +m[2]]).filter(([x, y]) => y > x), names = val('#eNm').split(/[,;]/).map(s => s.trim().slice(0, 14)).filter(Boolean);
-  const lo = Math.max(0, num('#eS1', 15));
+  const lo = Math.max(0, num('#eS1', 15)), F = Object.assign({ assign: 'draw' }, (FORMATS.find(f => f.id === val('#eF')) || {}).end);
+  const cols = F.cols || Math.min(8, Math.max(val('#eF') === 'resistencia' ? 2 : 1, Math.round(num('#eC', 3))));
   return {
     stops: Math.max(0, Math.round(num('#eN', 5))), pitMin: Math.max(10, secs(val('#eP'), 90)), stintMinMin: lo, stintMaxMin: Math.max(lo + 1, num('#eS2', 45)), pitClosed: w.length ? w : null, longStops: Math.max(0, Math.round(num('#eL', 0))), longSec: secs(val('#eLs'), 300), raceMin: Math.max(0, num('#eD', 0)),
-    nKarts: Math.max(0, Math.round(num('#eK', 0))), assign: val('#eA'), cols: Math.min(8, Math.max(1, Math.round(num('#eC', 3)))), rows: Math.max(1, Math.round(num('#eR', 1))), colNames: names.length ? names : null, noRepeat: b.querySelector('#eRp').checked,
+    nKarts: Math.max(0, Math.round(num('#eK', 0))), assign: F.assign, cols, rows: Math.max(1, Math.round(num('#eR', 1))), colNames: names.length ? names : null, noRepeat: b.querySelector('#eRp').checked,
     myTeams: list('#eM'), rivals: list('#eV'),
   };
 }
@@ -4060,6 +4522,7 @@ function toolsHtml(presets, esc) {
 }
 // b: la ventana. api: {presets(), savePresets(list), end(), reopen(end nuevo)}
 function wireTools(b, api, esc) {
+  b.querySelector('#eF').onchange = () => { const e = readEnduranceForm(b); if (b.querySelector('#eF').value !== 'resistencia_fila' && e.cols < 2) e.cols = 3; api.reopen(e); };
   b.querySelector('#rgGo').onclick = () => {
     const r = parseRegulation(b.querySelector('#rgT').value), ks = Object.keys(r), out = b.querySelector('#rgOut');
     if (!ks.length) { out.innerHTML = `<p class="help">${t('end_rg_none')}</p>`; return; }
@@ -4081,7 +4544,7 @@ module.exports = { enduranceForm, readEnduranceForm, engineOpts, toolsHtml, wire
 
 };
 const api = { require: req };
-for (const n of ["parse","names","linalg","ranking","formats","i18n","model","predictor","projection","calibrate","apexParser","apexurl","event","sim","endurance","enduranceLive","endsim","endmsgs","regulation","endView","endForm"]) Object.assign(api, {}, { [n]: req(n) });
+for (const n of ["parse","names","linalg","ranking","formats","i18n","themes","steady","model","standings","cloud","predictor","projection","calibrate","apexParser","apexurl","event","sim","endurance","enduranceLive","endsim","endmsgs","regulation","endView","endForm"]) Object.assign(api, {}, { [n]: req(n) });
 Object.assign(api, req('event'), req('formats'), req('i18n'));
 if (typeof window !== 'undefined') window.SRK = api;
 if (typeof module !== 'undefined') module.exports = api;

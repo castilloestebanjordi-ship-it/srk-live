@@ -63,7 +63,7 @@ ok(cl('X', 'PREFINAL GRUP 2').type === 'PF' && cl('X', 'PREFINAL GRUP 2').group 
 ok(cl('X', 'FINAL 2 SILVER').type === 'F2' && cl('X', 'FINAL 2 SILVER').tier === 'silver', 'Final 2 Silver');
 ok(F.goldCount(14) === 7 && F.goldCount(15) === 8, 'corte de Gold (mitad de arriba)');
 ok(F.pointsFor(1) === 40 && F.pointsFor(34) === 1 && F.pointsFor(35) === 0, 'tabla de puntos');
-ok(F.FORMATS.filter(f => f.available).map(f => f.id).join(',') === 'osona_sprint,resistencia', 'implementados: Osona y resistencia');
+ok(F.FORMATS.filter(f => f.available).map(f => f.id).join(',') === 'osona_sprint,resistencia,resistencia_fila,resistencia_turno,resistencia_bombo', 'implementados: Osona y las cuatro resistencias');
 
 {
   const { parseLiveUrl, liveBase } = require('../src/core/apexurl');
@@ -79,16 +79,6 @@ group('Modelo de karts y pilotos');
 const { Ranking } = require('../src/core/ranking');
 const { EventController } = require('../src/core/event');
 const base = JSON.parse(fs.readFileSync(path.join(R, 'data', 'ranking_base.json'), 'utf8'));
-{
-  const { pickRankingData } = require('../src/core/ranking');
-  const off1 = { generated: '2026-12-01', pilots: [] }, off2 = { generated: '2026-12-21', pilots: [] };
-  const local = { generated: '2026-12-01', baseGenerated: '2026-12-01', pilots: [], local: true };
-  ok(pickRankingData(local, off1) === local, 'clasificación: se queda la local si sale de la misma oficial');
-  ok(pickRankingData(local, off2) === off2, 'clasificación: una oficial más nueva sustituye a la local');
-  ok(pickRankingData({ generated: '2026-12-01', pilots: [] }, off2) === off2, 'clasificación: copias locales antiguas también se sustituyen');
-  ok(pickRankingData(null, off1) === off1 && pickRankingData(local, null) === local, 'clasificación: sin una de las dos, la otra');
-  ok(/^\d{4}-\d{2}-\d{2}/.test(base.generated || ''), 'la clasificación oficial lleva su fecha (generated)');
-}
 function runEvent(seed, upto) {
   const rk = new Ranking(JSON.parse(JSON.stringify(base)));
   const ps = rk.data.pilots, j = ps.findIndex(p => p.key === 'JORDI CASTILLO');
@@ -250,7 +240,7 @@ group('Idiomas');
 const i18n = require('../src/core/i18n');
 ok(i18n.KEYS.every(k => i18n.S[k].length === 3 && i18n.S[k].every(x => x && x.length)), 'los ' + i18n.KEYS.length + ' textos están en los tres idiomas');
 const ren = fs.readFileSync(path.join(R, 'src', 'renderer', 'app.js'), 'utf8');
-const FAM = ['al_g_', 'end_al_', 'end_w_', 'wet_'];         // familias de textos que se piden con el final variable
+const FAM = ['al_g_', 'end_al_', 'end_w_', 'wet_', 'fmd_', 'th_', 'fm_'];         // familias de textos que se piden con el final variable
 const texts = src => [...src.matchAll(/\bt\('([a-z0-9_]+)'/g)].map(m => m[1]).filter(k => !FAM.includes(k));
 const used = texts(ren);
 for (const f of ['core/endView.js', 'core/endForm.js', 'box/box.js', 'core/boxServer.js', 'renderer/endurance-ui.js']) used.push(...texts(fs.readFileSync(path.join(R, 'src', f), 'utf8')));
@@ -348,7 +338,7 @@ ok(pkg.version === fs.readFileSync(path.join(R, 'VERSION'), 'utf8').trim(), 'pac
 const html = fs.readFileSync(path.join(R, 'src', 'renderer', 'index.html'), 'utf8');
 const ids = [...html.matchAll(/id="([a-zA-Z0-9]+)"/g)].map(m => m[1]);
 const needed = [...new Set([...ren.matchAll(/\$\('#([a-zA-Z0-9]+)'\)/g)].map(m => m[1]))];
-const noId = needed.filter(i => !ids.includes(i) && !['barGo', 'barX', 'barR', 'updBox', 'updTxt', 'updGo', 'updRestart', 'updSources', 'qrStat'].includes(i));
+const noId = needed.filter(i => !ids.includes(i) && !['barGo', 'barX', 'barR', 'updBox', 'updTxt', 'updGo', 'updRestart', 'updSources', 'qrStat', 'cloudTxt', 'cloudGo'].includes(i));
 ok(!noId.length, 'la pantalla no busca ningún elemento que no exista', noId.join(', '));
 
 
@@ -378,7 +368,7 @@ const phKeys = [...new Set([
 const phMissing = phKeys.filter(k => !i18n.S[k]);
 ok(!phMissing.length, 'el movil no pide ningun texto que falte', phMissing.join(', '));
 const bundle = fs.readFileSync(path.join(PH, 'core.js'), 'utf8');
-for (const m of ['event', 'model', 'projection', 'calibrate', 'apexParser', 'i18n', 'sim', 'endurance', 'enduranceLive', 'endView', 'endForm', 'regulation']) {
+for (const m of ['event', 'model', 'projection', 'calibrate', 'apexParser', 'i18n', 'sim', 'endurance', 'enduranceLive', 'endView', 'endForm', 'regulation', 'names', 'standings', 'cloud', 'themes', 'steady']) {
   const src = fs.readFileSync(path.join(R, 'src', 'core', m + '.js'), 'utf8');
   ok(bundle.includes(src.trim().slice(0, 400)), 'phone/core.js lleva ' + m + '.js tal cual');
 }
@@ -387,7 +377,7 @@ ok(fs.readFileSync(path.join(PH, 'VERSION'), 'utf8').trim() === fs.readFileSync(
 
 ok(fs.readFileSync(path.join(PH, 'box.js'), 'utf8') === fs.readFileSync(path.join(R, 'src', 'box', 'box.js'), 'utf8'), 'el iPhone y el box por QR usan la misma pantalla');
 
-require('./endurance.test')(ok, group).catch(e => ok(false, 'pruebas de resistencia', e.stack)).then(() => {
+require('./ranking.test')(ok, group).catch(e => ok(false, 'pruebas de la clasificación', e.stack)).then(() => require('./endurance.test')(ok, group)).catch(e => ok(false, 'pruebas de resistencia', e.stack)).then(() => {
   console.log(`\n${n - fail} de ${n} pruebas bien.` + (fail ? ' ' + fail + ' FALLAN.' : ' Todo correcto.'));
   process.exit(fail ? 1 : 0);
 });

@@ -13,6 +13,7 @@
   <header id="top">
     <div class="brand">
       <img src="../../assets/srk_logo_dark.png" class="logo" alt="Soul Racing Kart">
+      <div class="modes" id="modes" role="group"><button data-mode="sprint" id="mSprint"></button><button data-mode="endurance" id="mEnd"></button></div>
       <div class="me">
         <img src="../../assets/casco_512.png" class="helmet" alt="">
         <div>
@@ -45,7 +46,7 @@
   <!-- franja de avisos: altura fija, para que los paneles no cambien de tamaño -->
   <div id="notices" class="notices">
     <div id="stale" class="stale hidden"></div>
-    <div id="alerts" class="alerts hidden"></div>
+    <div id="alerts" class="alerts"></div>
     <div id="updBar" class="updbar hidden"></div>
   </div>
 
@@ -54,11 +55,12 @@
     <section class="card" id="cardKarts">
       <div class="card-h">
         <h2 id="kartsTitle"></h2>
-        <div class="sub" id="kartsSub"></div>
+        <div class="seg" id="kartSort"><button data-ks="num"></button><button data-ks="pace"></button></div>
       </div>
-      <div id="kartSummary" class="ksum hidden"></div>
+      <div id="kartSummary" class="ksum"></div>
+      <div class="sub l ksub" id="kartsSub"></div>
       <div id="kartList" class="kart-list"></div>
-      <div class="advice hidden" id="kartAdvice"></div>
+      <div class="advice" id="kartAdvice"></div>
     </section>
 
     <!-- EL PILOTO -->
@@ -88,7 +90,7 @@
       <div id="chase" class="chase"></div>
       <div class="card-h"><h2 id="liveTitle"></h2><div class="sub" id="liveSub"></div></div>
       <div class="live-table-wrap"><table id="liveTable"><thead><tr><th id="thPos"></th><th id="thKart"></th><th id="thDriver"></th><th id="thLast"></th><th id="thBest"></th><th id="thLaps"></th></tr></thead><tbody></tbody></table></div>
-      <div id="sectors" class="sectors hidden"></div>
+      <div id="sectors" class="sectors"></div>
       <div class="card-h"><h2 id="sessionsTitle"></h2><div class="sub" id="sessionsSub"></div></div>
       <div id="sessList" class="sess-list"></div>
     </section>

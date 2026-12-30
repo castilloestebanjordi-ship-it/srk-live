@@ -7,7 +7,9 @@ const path = require('path');
 // en la carpeta del programa instalado y hay que saber dónde está.
 const P = ipcRenderer.sendSync('paths');
 if (P.bundledDir) process.env.SRK_BUNDLED = P.bundledDir;
-const { Ranking, pickRankingData } = require('../core/ranking');
+const { CloudRanking } = require('../core/cloud');
+const ST = require('../core/steady');
+const { parseLiveUrl } = require('../core/apexurl');
 const { EventController } = require('../core/event');
 const { EnduranceController } = require('../core/enduranceLive');
 const EUI = require('./endurance-ui');
@@ -15,7 +17,8 @@ const V = require('../core/endView');
 const { BoxServer, addresses } = require('../core/boxServer');
 const qrcode = require('../core/qrcode');
 const { ApexClient } = require('../core/apexClient');
-const { FORMATS, sessionLabel } = require('../core/formats');
+const { FORMATS, sessionLabel, formatsOf, fmtName } = require('../core/formats');
+const TH = require('../core/themes');
 const { buildEvent } = require('../core/sim');
 const { driverKey, titleCase } = require('../core/names');
 const { t, setLang, lang, LANGS } = require('../core/i18n');
@@ -32,12 +35,12 @@ if (P.platform === 'darwin') document.body.classList.add('mac');
 // ---------- ajustes guardados ----------
 function readJSON(f, def) { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return def; } }
 function writeJSON(f, v) { try { fs.writeFileSync(f + '.tmp', JSON.stringify(v, null, 1)); fs.renameSync(f + '.tmp', f); } catch (e) { console.error('no se pudo guardar', f, e.message); } }
-const CFG_F = path.join(DATA, 'config.json'), RK_F = path.join(DATA, 'ranking.json');
+const CFG_F = path.join(DATA, 'config.json');
 const DEFAULT_CIRCUITS = [
   { id: 'osona', name: "Circuit d'Osona", url: 'https://live.apex-timing.com/circuitosona/', image: '@osona_track.png', format: 'osona_sprint' },
   { id: 'vendrell', name: 'Karting Vendrell', url: 'https://live.apex-timing.com/karting-vendrell/', image: '', format: 'osona_sprint' },
 ];
-let saveCfgLater = false;
+let saveCfgLater = false, boxSrv = null;
 let cfg = Object.assign({
   circuits: DEFAULT_CIRCUITS, circuitId: 'osona', myName: 'Jordi Castillo Esteban', format: 'osona_sprint',
   myKarts: { Q: '', F1: '', F2: '' }, autoConnect: true,
@@ -52,19 +55,24 @@ if (!cfg.lang) {
 }
 if (!Array.isArray(cfg.circuits) || !cfg.circuits.length) cfg.circuits = DEFAULT_CIRCUITS;
 const saveCfg = () => writeJSON(CFG_F, cfg);
-// Clasificación: la oficial que trae esta versión, salvo que la de este ordenador salga de esa misma oficial
-// (y tenga encima eventos cerrados aquí). Cuando llega una oficial más nueva, sustituye a la local.
+function applyLook() { const id = TH.applyTheme(document.body, cfg.look, cfg.cvd); document.querySelector('.logo').src = asset(TH.isLight(id) ? 'srk_logo.png' : 'srk_logo_dark.png').replace(/^/, 'file:///').replace(/\\/g, '/').replace(/^file:\/{4,}/, 'file:///'); if (boxSrv) boxSrv.hello(); }
+// Clasificación común: la que trae la app más todas las carreras que han mandado las demás copias (core/cloud.js).
 const RK_BASE = readJSON(path.join(P.appDir, 'data', 'ranking_base.json')) || readJSON(path.join(P.bundledDir, 'data', 'ranking_base.json'));
-let ranking = new Ranking(JSON.parse(JSON.stringify(pickRankingData(readJSON(RK_F, null), RK_BASE) || { events: {}, pilots: [] })));
-const saveRanking = () => { const d = ranking.toJSON(); if (RK_BASE && RK_BASE.generated && !d.baseGenerated) d.baseGenerated = RK_BASE.generated; writeJSON(RK_F, d); };
+const CLOUD_F = path.join(DATA, 'clasificacion.json');
+const cloudCfg = readJSON(path.join(P.appDir, 'data', 'cloud.json'), {}) || {};
+const cloud = new CloudRanking({ url: process.env.SRK_CLOUD || cloudCfg.url, base: RK_BASE || { events: {}, pilots: [] }, share: cfg.share !== false, fetch: (u, o) => fetch(u, o), load: () => readJSON(CLOUD_F, null), save: st => writeJSON(CLOUD_F, st) });
+cloud.restore(readJSON(CLOUD_F, null));
+let ranking = cloud.ranking();
+cloud.on('change', () => { ranking = cloud.ranking(); if (ctl && !ctl.endurance) ctl.rkNow = ranking; dirty = true; paintCloud(); });
+cloud.on('sync', () => { dirty = true; paintCloud(); });
 setLang(cfg.lang);
 if (saveCfgLater) saveCfg();
-document.body.classList.toggle('sun', cfg.look === 'sun');
+applyLook();
 document.documentElement.lang = lang();
 
 // ---------- estado ----------
-let ctl = null, client = null, mode = 'idle', status = 'idle', recFile = null, playTimer = null, dirty = true, lastMsgAt = 0;
-let replayManual = [], simNow = 0, boxSrv = null, audio = null, demoEnd = null;
+let eventNow = null, ctl = null, client = null, mode = 'idle', status = 'idle', recFile = null, playTimer = null, dirty = true, lastMsgAt = 0;
+let replayManual = [], simNow = 0, audio = null, demoEnd = null;
 let recStream = null, dismissed = new Set(), notified = new Set(), upd = null, updBusy = false;
 const circuit = () => cfg.circuits.find(c => c.id === cfg.circuitId) || cfg.circuits[0];
 const today = () => new Date().toISOString().slice(0, 10);
@@ -84,8 +92,10 @@ function newController() {
     dirty = true;
     return;
   }
-  ctl = new EventController(ranking, { myName: cfg.myName, format: cfg.format, myKarts: cfg.myKarts });
-  ctl.on('session', () => { dirty = true; });
+  // el evento de hoy no se usa para juzgarse a sí mismo: el cálculo parte de la clasificación de antes de empezar
+  ctl = new EventController(cloud.ranking(eventNow), { myName: cfg.myName, format: cfg.format, myKarts: cfg.myKarts });
+  ctl.rkNow = ranking;
+  ctl.on('session', () => { dirty = true; setTimeout(shareNow, 1500); });
   ctl.on('alert', () => { dirty = true; });
   dirty = true;
 }
@@ -111,8 +121,7 @@ function stopAll() {
   ipcRenderer.invoke('keep-awake', false);
 }
 function connectLive() {
-  stopAll(); mode = 'live'; demoEnd = null; newController();
-  const c = circuit();
+  stopAll(); mode = 'live'; demoEnd = null; const c = circuit(); eventNow = eventId(today(), c); newController();
   recFile = path.join(dirs.rec, `${today()}_${c.id}.jsonl`);
   if (fs.existsSync(recFile)) {   // la app se cerró a mitad de evento: se recupera lo de hoy
     const lines = fs.readFileSync(recFile, 'utf8').split('\n').filter(Boolean);
@@ -152,12 +161,66 @@ function connectLive() {
 function sessionOn() { return !!ctl && ctl.apex.mode !== 'n' && ctl.apex.light === 'lg' && !(ctl.endurance && ctl._raceOver(Date.now())); }
 const staleSec = () => mode === 'live' && lastMsgAt && sessionOn() ? (Date.now() - lastMsgAt) / 1000 : 0;
 
+// ---------- la clasificación común ----------
+const slugOf = c => { const p = parseLiveUrl(c.url); return p ? p.slug : ''; };
+const eventId = (d, c) => 'ev_' + d + '_' + slugOf(c);
+// Al acabar cada sesión se apunta y se manda sola. La que aún corre se salta; con la bandera a cuadros y un minuto
+// sin vueltas ya está cerrada.
+function shareNow() {
+  if (mode !== 'live' || !ctl || ctl.endurance) return;
+  const cur = ctl.model.sessions[ctl.current], over = cur && cur.finished && Date.now() - lastMsgAt > 0 && Date.now() - Math.max(0, ...cur.laps.slice(-5).map(l => l.ts || 0)) > 60e3;
+  if (cloud.addEvent(ctl.model, slugOf(circuit()), over ? null : ctl.current)) cloud.sync();
+}
+// Carreras grabadas en este ordenador que no llegaron a salir (se cerró la app, no había red…): se repasan al abrir
+async function shareRecordings() {
+  let fsn = []; try { fsn = fs.readdirSync(dirs.rec).filter(f => /^\d{4}-\d\d-\d\d_.+\.jsonl$/.test(f)).sort().reverse(); } catch (e) {}
+  const from = new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10); let n = 0;
+  for (const f of fsn) {
+    if (f.slice(0, 10) < from || (recFile && path.basename(recFile) === f)) continue;
+    const p = path.join(dirs.rec, f), c = cfg.circuits.find(x => x.id === f.slice(11, -6)); let size = 0; try { size = fs.statSync(p).size; } catch (e) {}
+    if (!c || !size || cloud.st.done[f] === size) continue;
+    await new Promise(r => setTimeout(r, 400));
+    try {
+      const x = new EventController(cloud.ranking(eventId(f.slice(0, 10), c)), { myName: cfg.myName, format: 'osona_sprint' });
+      for (const l of fs.readFileSync(p, 'utf8').split('\n')) { if (!l) continue; try { const [ts, m] = JSON.parse(l); x.feed(m, ts); } catch (e) {} }
+      for (const [k, q] of Object.entries((cfg.overrides || {})[f] || {})) x.setSessionOverride(k, q);
+      n += cloud.addEvent(x.model, slugOf(c), null);
+    } catch (e) { console.error('grabación', f, e.message); }
+    cloud.st.done[f] = size;
+  }
+  if (fsn.length) cloud._save();
+  if (n) cloud.sync();
+}
+function cloudText() {
+  const s = cloud.status(), ago = s.last ? Math.round((Date.now() - s.last) / 60000) : null;
+  if (!s.on) return s.pending ? t('cl_off_n', { n: s.pending }) : t('cl_off');
+  if (s.error) return t('cl_err', { t: s.last ? new Date(s.last).toLocaleString(lang(), { dateStyle: 'short', timeStyle: 'short' }) : '—' }) + (s.pending ? ' ' + t('cl_pending', { n: s.pending }) : '');
+  if (ago == null) return t('cl_wait');
+  return (ago < 1 ? t('cl_now') : t('cl_ago', { n: ago })) + (s.pending ? ' ' + t('cl_pending', { n: s.pending }) : '');
+}
+function paintCloud() { const el = $('#cloudTxt'); if (el) el.textContent = cloudText(); }
+
+// ---------- cambiar de modo desde la cabecera ----------
+let lastDemo = null, replayFile = null;
+function setMode(m) {
+  if ((m === 'endurance') === isEndurance()) return;
+  cfg.fmtOf = cfg.fmtOf || {}; cfg.fmtOf[isEndurance() ? 'endurance' : 'sprint'] = cfg.format;
+  cfg.format = cfg.fmtOf[m] || (m === 'endurance' ? 'resistencia' : 'osona_sprint'); saveCfg(); closeModal();
+  if (mode === 'live') connectLive();
+  else if (mode === 'demo' && lastDemo) startDemo(lastDemo[0]);
+  else if (mode === 'replay' && replayFile) startReplay(replayFile[0], 0);
+  else { stopAll(); mode = 'idle'; demoEnd = null; newController(); }
+  paintMode(); render();
+}
+function paintMode() { const E = isEndurance(); $('#mSprint').classList.toggle('on', !E); $('#mEnd').classList.toggle('on', E); $('#mSprint').setAttribute('aria-pressed', !E); $('#mEnd').setAttribute('aria-pressed', E); }
+$('#modes').onclick = e => { const b = e.target.closest('[data-mode]'); if (b) setMode(b.dataset.mode); };
+
 // ---------- demo y repeticiones ----------
 // en una repetición manda el circuito que se grabó, no el elegido ahora
 const circuitName = () => { const k = mode === 'replay' && ctl && ctl.apex && String(ctl.apex.track || '').replace(/\s*\(.*?\)\s*$/, '').trim(); return k ? titleCase(k) : circuit().name; };
 // base: lo que hay que sumar a la hora de los mensajes (las grabaciones ya la llevan de verdad)
 function playMessages(msgs, speed, label, upto, base) {
-  stopAll(); mode = label === 'demo' ? 'demo' : 'replay'; if (mode !== 'demo') demoEnd = null; newController(); status = label || 'demo';
+  stopAll(); mode = label === 'demo' ? 'demo' : 'replay'; if (mode !== 'demo') { demoEnd = null; lastDemo = null; } else { eventNow = null; replayFile = null; } newController(); status = label || 'demo';
   base = base == null ? 1e12 : base;
   const at = k => base + msgs[k][0] * 1000;
   let i = 0;
@@ -177,7 +240,6 @@ function startEndDemo(speed, upto) {
   const { buildEndurance } = require('../core/endmsgs');
   const d = buildEndurance({ seed: 1 + Math.floor(Math.random() * 500) }), c = d.cfg;
   demoEnd = Object.assign({}, EUI.DEFAULTS, { nKarts: c.nKarts, cols: c.cols, rows: c.rows, pitMin: c.pitMin, stintMinMin: c.stintMin, stintMaxMin: c.stintMax, stops: c.stops, myTeams: [d.teams[0].id], rivals: [d.teams[2].id, d.teams[4].id], eqOn: true, tab: 'table' });
-  cfg.format = 'resistencia';
   playMessages(d.msgs.map(([ts, m]) => [ts / 1000, m]), speed, 'demo', upto == null ? 0.62 : upto, Date.now() - d.t0 - 2.4 * 3600e3);
   const n = {}, id = {}; d.teams.forEach(x => { id[x.simId] = x.id; });
   const known = d.sim.ev.filter(e => e.type === 'pitIn').map(e => ({ team: id[e.team], stopNo: n[e.team] = (n[e.team] || 0) + 1, col: e.col }));
@@ -186,6 +248,7 @@ function startEndDemo(speed, upto) {
   dirty = true;
 }
 function startDemo(speed, upto) {
+  lastDemo = [speed];
   if (isEndurance()) return startEndDemo(speed, upto);
   const ps = ranking.data.pilots, me = driverKey(cfg.myName);
   const j = Math.max(0, ps.findIndex(p => p.key === me));
@@ -197,6 +260,8 @@ function startReplay(file, speed) {
   const msgs = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean)
     .map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean)
     .map(([ts, m]) => [ts / 1000, m]);
+  const m = path.basename(file).match(/^(\d{4}-\d\d-\d\d)_(.+)\.jsonl$/), cc = m && cfg.circuits.find(c => c.id === m[2]); eventNow = m && cc ? eventId(m[1], cc) : null;
+  replayFile = [file, speed];
   if (msgs.length) playMessages(msgs, speed, 'replay', 0, 0);
   if (ctl && ctl.endurance) replayManual = ((cfg.endManual || {})[path.basename(file)] || []).slice();
 }
@@ -212,6 +277,8 @@ function toast(x, ms) { const el = $('#toast'); el.textContent = x; el.classList
 function applyStatic() {
   const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
   set('#navCircuit', t('nav_circuit')); set('#navEvent', t('nav_event')); set('#navRanking', t('nav_ranking'));
+  set('#mSprint', t('mode_sprint')); set('#mEnd', t('mode_end')); paintMode();
+  const kb = document.querySelectorAll('#kartSort button'); kb[0].textContent = t('ks_num'); kb[1].textContent = t('ks_pace');
   set('#navDemo', t('nav_demo')); $('#btnWeb').title = t('nav_web'); set('#navBox', t('qr_nav'));
   $('#navSettings').title = t('nav_settings'); $('#navHelp').title = t('nav_help'); $('#btnFull').title = t('nav_full');
   set('#kartsTitle', t('karts_title')); $('#kartsTitle').title = t('karts_legend').replace(/<[^>]*>/g, '');
@@ -223,12 +290,24 @@ function applyStatic() {
 }
 
 // ---------- pintar ----------
-function render() {
+// Dos ritmos: lo que es un dato (tiempos, reloj, avisos) sale al momento; lo que es un cálculo (karts, posición
+// esperada, previsión) se repinta cada 4 segundos, para poder leerlo sin que baile. Lo que tocas tú, al instante.
+let slowAt = 0, slowKey = '';
+function render(auto) {
   if (!ctl) return;
   paintStale();
-  if (ctl.endurance) return renderEnd();
+  const k = ctl.endurance ? 'e' + (ctl.cur ? ctl.cur.key || ctl.cur.kind : '') : 's' + ctl.current + ctl.model.order.length, slow = auto !== true || k !== slowKey || Date.now() - slowAt >= 4000;
+  if (slow) { slowAt = Date.now(); slowKey = k; }
+  if (ctl.endurance) return renderEnd(slow);
   const v = ctl.view();
-  renderHeader(v); renderAlerts(v); renderKarts(v); renderFocus(v); renderChase(v); renderLive(v); renderSectors(v); renderSessions(v);
+  renderHeader(v); renderAlerts(v); renderLive(v);
+  if (slow) { renderKarts(v); renderFocus(v); renderChase(v); renderSectors(v); renderSessions(v); } else dirty = true;
+}
+// Casillas fijas para los avisos: uno nuevo ocupa un hueco libre o el del más viejo; los demás no se mueven
+const slotMem = [null, null, null, null, null];
+function slotAlerts(list) {
+  ST.slots(slotMem, list);
+  V.patch($('#alerts'), slotMem.map(a => a ? `<div class="alert k-${esc(a.kind)}" data-id="${esc(a.id)}" title="${esc(a.text)}"><span class="tx">${esc(a.text)}</span><span class="x">✕</span></div>` : '<div class="alert void"></div>').join(''));
 }
 function paintStale() {
   const x = staleSec(), el = $('#stale');
@@ -241,7 +320,7 @@ function endSnap() {
   return V.snapshot(v, { now: now || 0, myTeams: e.myTeams, rivals: e.rivals, colNames: e.colNames, eqOn: e.eqOn, wetMode: wetMode(), status, circuit: mode === 'demo' ? t('demo_endur') : circuitName(),
     title: v.cur ? [ctl.apex.titles.title1, v.cur.label || t({ practice: 'end_kind_practice', qualy: 'end_kind_qualy', race: 'end_kind_race' }[v.cur.kind])].filter(Boolean).join(' · ') : '' });
 }
-function renderEnd() {
+function renderEnd(slow) {
   while (replayManual.length) { const m = replayManual[0], tm = m.v && m.v.team != null && ctl.engine.teams[m.v.team]; if (m.type !== 'wet' && !(tm && tm.stops >= m.v.stopNo)) break; ctl.applyManual([replayManual.shift()]); }
   const S = endSnap(), e = endNow();
   $('#meName').textContent = prettyName(cfg.myName);
@@ -254,15 +333,14 @@ function renderEnd() {
   $('#calibChip').classList.add('hidden');
   S.alerts = (ctl.alerts || []).filter(alertOn).slice(0, 8).map(a => ({ id: a.id, kind: a.kind, type: a.type, ts: a.ts, text: V.alertText(a, e.colNames) }));
   endAlerts(S);
-  EUI.renderEndurance(S, { $, end: e });
+  EUI.renderEndurance(S, { $, end: e, slow });
   if (boxSrv && boxSrv.running) boxSrv.push(S);
   $('#navBox').classList.toggle('on', !!(boxSrv && boxSrv.count()));
 }
 const alertOn = a => cfg.endAl[EUI.groupOf(a.type)] !== false;
 function endAlerts(S) {
-  const el = $('#alerts'), list = S.alerts.filter(a => !dismissed.has(a.id) && (!S.now || S.now - a.ts < 15 * 60e3)).slice(0, 5);
-  el.classList.toggle('hidden', !list.length);
-  V.patch(el, list.map(a => `<div class="alert k-${esc(a.kind)}" data-id="${esc(a.id)}" data-key="${esc(a.id)}"><span>${esc(a.text)}</span><span class="x">✕</span></div>`).join(''));
+  const list = S.alerts.filter(a => !dismissed.has(a.id) && (!S.now || S.now - a.ts < 15 * 60e3)).slice(0, 5);
+  slotAlerts(list);
   const fresh = S.alerts.filter(a => !notified.has(a.id)); fresh.forEach(a => notified.add(a.id));
   const now = fresh.filter(a => !S.now || S.now - a.ts < 20000 * (mode === 'live' ? 1 : 60));
   if (!now.length) return;
@@ -327,7 +405,7 @@ document.addEventListener('click', ev => {
 function boxServer() {
   if (boxSrv) return boxSrv;
   const dir = path.join(P.appDir, 'src');
-  boxSrv = new BoxServer({ WebSocket: require('../core/apexClient').WebSocket, coreDir: path.join(dir, 'core'), boxDir: path.join(dir, 'box'), uiDir: path.join(dir, 'ui'), fontDir: asset('fonts'), icon: asset('icon.png'), keys: cfg.boxKeys, lang: () => cfg.lang, look: () => cfg.look, t, onAction: m => { const r = endApply(m); if (r) setTimeout(render, 30); return r; } });
+  boxSrv = new BoxServer({ WebSocket: require('../core/apexClient').WebSocket, coreDir: path.join(dir, 'core'), boxDir: path.join(dir, 'box'), uiDir: path.join(dir, 'ui'), fontDir: asset('fonts'), icon: asset('icon.png'), keys: cfg.boxKeys, lang: () => cfg.lang, look: () => cfg.look, cvd: () => !!cfg.cvd, t, onAction: m => { const r = endApply(m); if (r) setTimeout(render, 30); return r; } });
   boxSrv.on('clients', () => { dirty = true; paintBox(); });
   return boxSrv;
 }
@@ -370,11 +448,8 @@ function renderHeader(v) {
   else cp.classList.add('hidden');
 }
 function renderAlerts(v) {
-  const el = $('#alerts');
-  const list = (v.alerts || []).filter(a => !dismissed.has(a.id)).slice(0, 6);
-  if (!list.length) { el.classList.add('hidden'); V.patch(el, ''); return; }
-  el.classList.remove('hidden');
-  V.patch(el, list.map(a => `<div class="alert k-${esc(a.kind)}" data-id="${esc(a.id)}" data-key="${esc(a.id)}"><span>${esc(a.text)}</span><span class="x">✕</span></div>`).join(''));
+  const list = (v.alerts || []).filter(a => !dismissed.has(a.id)).slice(0, slotMem.length);
+  slotAlerts(list);
   if (cfg.notify && mode === 'live') for (const a of list) {
     if (notified.has(a.id) || Date.now() - a.ts > 20000) { notified.add(a.id); continue; }
     notified.add(a.id);
@@ -389,27 +464,27 @@ $('#kartSummary').addEventListener('click', e => {
   row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash');
 });
 $('#alerts').addEventListener('click', e => {
-  const row = e.target.closest('.alert'); if (!row) return;
+  const row = e.target.closest('.alert[data-id]'); if (!row) return;
   dismissed.add(row.dataset.id); dirty = true;
 });
 // un kart que ha cambiado mucho desde la primera vez que se vio (cae o mejora)
 function trendTxt(k) { return k.nSes > 1 && k.trend >= 0.15 ? ` · <span class="pote">${t('kart_trend_down')}</span>` : k.nSes > 1 && k.trend <= -0.15 ? ` · <span class="avion">${t('kart_trend_up')}</span>` : ''; }
+const sumHtml = (fast, slow) => { const none = `<span class="none">${t('sum_none')}</span>`; return `<div class="avion"><div class="lab">${t('sum_fast')}</div><div class="chips">${fast.join('') || none}</div></div><div class="pote"><div class="lab">${t('sum_slow')}</div><div class="chips">${slow.join('') || none}</div></div>`; };
+const kartOrd = new ST.KartOrder();
+$('#kartSort').onclick = e => { const b = e.target.closest('[data-ks]'); if (!b) return; cfg.kartSort = b.dataset.ks; kartOrd.reset(); saveCfg(); render(); };
 function renderKarts(v) {
-  const ks = v.fit.karts, el = $('#kartList');
+  document.querySelectorAll('#kartSort button').forEach(b => b.classList.toggle('on', b.dataset.ks === (cfg.kartSort || 'num')));
+  const ks = kartOrd.sort(v.fit.karts, cfg.kartSort, ST.stampOf(v) + ctl.model.order.length), el = $('#kartList');
   const myK = new Set([...v.myKartsSeen.map(x => String(x.kart)), ...v.myKartsKnown.map(x => String(x.kart))]);
-  if (!ks.length) { V.patch(el, `<div class="empty">${t('karts_empty')}</div>`); $('#kartsSub').textContent = t('karts_none'); $('#kartAdvice').classList.add('hidden'); $('#kartSummary').classList.add('hidden'); return; }
+  if (!ks.length) { V.patch(el, `<div class="empty">${t('karts_empty')}</div>`); $('#kartsSub').textContent = t('karts_none'); $('#kartAdvice').textContent = ''; V.patch($('#kartSummary'), sumHtml([], [])); return; }
   const sc = v.fit.sc || 1, R = 0.8 * sc;
-  const nA = ks.filter(k => k.label === 'avion').length, nP = ks.filter(k => k.label === 'pote').length;
   const solid = ks.reduce((a, k) => a + k.solidez, 0) / ks.length;
-  $('#kartsSub').innerHTML = t('karts_sub', { n: ks.length, a: nA, p: nP, s: Math.round(solid * 100) }) + (v.fit.wetNow ? ' · <b>' + t('karts_wet_now') + '</b>' : '');
+  $('#kartsSub').innerHTML = t('karts_sub2', { n: ks.length, s: Math.round(solid * 100) }) + (v.fit.wetNow ? ' · <b>' + t('karts_wet_now') + '</b>' : '');
   // Resumen arriba: aviones del más rápido al menos rápido, potes del más lento al menos lento
   const chip = (k, cls) => `<button class="kc ${myK.has(String(k.kart)) ? 'mine' : ''}" data-kart="${esc(k.kart)}" title="${esc(t('sum_jump', { k: k.kart }))}">${esc(k.kart)}</button>`;
   const fast = ks.filter(k => k.label === 'avion').sort((a, b) => a.eff - b.eff);
   const slow = ks.filter(k => k.label === 'pote').sort((a, b) => b.eff - a.eff);
-  const none = `<span class="none">${t('sum_none')}</span>`;
-  const sumEl = $('#kartSummary');
-  sumEl.classList.remove('hidden');
-  V.patch(sumEl, `<div class="avion"><div class="lab">${t('sum_fast')}</div><div class="chips">${fast.length ? fast.map(k => chip(k)).join('') : none}</div></div><div class="pote"><div class="lab">${t('sum_slow')}</div><div class="chips">${slow.length ? slow.map(k => chip(k)).join('') : none}</div></div>`);
+  V.patch($('#kartSummary'), sumHtml(fast.map(k => chip(k)), slow.map(k => chip(k))));
   // Lista completa con scroll libre (se conserva la posición entre refrescos)
   V.patch(el, ks.map(k => {
     const x = Math.max(-R, Math.min(R, k.eff)) / R * 50;
@@ -425,9 +500,8 @@ function renderKarts(v) {
   }).join(''));
   const ad = v.advice, adEl = $('#kartAdvice');
   if (ad && ad.best.length) {
-    adEl.classList.remove('hidden');
     adEl.innerHTML = t('advice', { best: ad.best.map(k => k.kart).join(', '), worst: ad.worst.map(k => k.kart).join(', ') });
-  } else adEl.classList.add('hidden');
+  } else adEl.textContent = '';
 }
 function renderFocus(v) {
   const f = v.focus, tg = f.target;
@@ -438,7 +512,7 @@ function renderFocus(v) {
     $('#focusTitle').textContent = t('last_race');
     $('#focusSub').textContent = f.last.label;
     $('#expLabel').textContent = t('result');
-    distWrap.style.display = 'none';
+    distWrap.style.visibility = 'hidden';
     $('#expPos').textContent = 'P' + f.last.pos;
     const kk = v.fit.kartMap[String(f.last.kart)];
     $('#expKart').innerHTML = t('of_n_kart', { n: f.last.of, k: esc(f.last.kart), eff: kk ? '(' + sgn(kk.eff, 2) + ' s)' : '' }) + '<br>' + t('best_lap', { t: lapStr(f.last.best) });
@@ -447,12 +521,12 @@ function renderFocus(v) {
   } else if (!tg || !f.mine) {
     $('#expLabel').textContent = t('exp_pos');
     $('#expPos').innerHTML = '<span class="off">P–</span>';
-    distWrap.style.display = 'none';
+    distWrap.style.visibility = 'hidden';
     $('#expKart').innerHTML = ctl.current ? t('waiting_you', { name: esc(cfg.myName) }) : (mode === 'live' ? t('waiting_start') : t('connect_or_demo'));
     V.patch($('#win5'), ''); V.patch($('#dist'), ''); $('#focusNote').textContent = '';
   } else {
     $('#expLabel').textContent = t('exp_pos');
-    distWrap.style.display = '';
+    distWrap.style.visibility = '';
     $('#expPos').textContent = 'P' + f.expPos;
     const k = f.mine.kart, kk = k != null ? v.fit.kartMap[String(k)] : null;
     const pr = f.mine.probs, top3 = pr.slice(0, 3).reduce((a, b) => a + b, 0);
@@ -465,7 +539,7 @@ function renderFocus(v) {
       return `<div class="wrow ${me ? 'me' : ''}"><div class="wpos">P${w.ord}</div><div class="wname">${esc(prettyName(w.name))}</div><div class="wkart">${w.kart != null ? esc(w.kart) : '?'}</div><div class="wdelta ${cls}">${me ? t('you_word') : sgn(d)}</div></div>`;
     }).join(''));
     const mx = Math.max(...pr);
-    V.patch($('#dist'), pr.map((q, i) => `<div class="b ${i + 1 === f.expPos ? 'exp' : (i < 3 ? 'top' : '')}">${q >= 0.04 ? `<em>${Math.round(q * 100)}%</em>` : ''}<i style="height:${Math.max(1, q / mx * 82)}%"></i><span>${i + 1}</span></div>`).join(''));
+    V.patch($('#dist'), pr.map((q, i) => `<div class="b ${i + 1 === f.expPos ? 'exp' : (i < 3 ? 'top' : '')}"><em>${q >= 0.04 ? Math.round(q * 100) + '%' : ''}</em><i style="--h:${Math.max(1, q / mx * 100).toFixed(1)}%"></i><span>${i + 1}</span></div>`).join(''));
     $('#focusNote').textContent = (tg.note ? tg.note + ' ' : '') + t('gap_note');
   }
   // Gold / Silver
@@ -500,14 +574,10 @@ function mySessionRows(v) {
 function renderChase(v) {
   const f = v.focus, el = $('#chase'), sub = $('#chaseSub');
   const ch = f.chase;
-  if (!ch || (!ch.catching.length && !ch.threat.length)) {
-    sub.textContent = '';
-    el.innerHTML = `<div class="empty2">${t(ch ? 'chase_nobody' : 'chase_none')}</div>`;
-    return;
-  }
   const lapsLeft = (f.target && f.target.laps) || 1;
-  sub.textContent = t('laps_word', { n: Math.round(lapsLeft) });
+  sub.textContent = ch ? t('laps_word', { n: Math.round(lapsLeft) }) : '';
   const row = (c, up) => {
+    if (!c) return `<div class="crow void"><div class="ar"></div><div class="nm">—</div><div class="gp"></div><div class="lp"></div></div>`;
     const late = c.laps > lapsLeft;
     return `<div class="crow ${up ? 'up' : 'down'} ${late ? 'late' : ''}">
       <div class="ar">${up ? '▲' : '▼'}</div>
@@ -515,21 +585,18 @@ function renderChase(v) {
       <div class="gp">${sgn(c.gap, 1)} s</div>
       <div class="lp">${late ? t('not_in_time') : t('in_laps', { n: c.laps.toFixed(1) })}</div></div>`;
   };
-  let html = '';
-  if (ch.catching.length) html += `<div class="sh">${t('you_catch')}</div>` + ch.catching.slice(0, 4).map(c => row(c, true)).join('');
-  if (ch.threat.length) html += `<div class="sh">${t('catches_you')}</div>` + ch.threat.slice(0, 4).map(c => row(c, false)).join('');
-  el.innerHTML = html;
+  // siempre los mismos huecos: dos por delante y dos por detrás
+  V.patch(el, ch ? `<div class="sh">${t('you_catch')}</div>${[0, 1].map(i => row(ch.catching[i], true)).join('')}<div class="sh">${t('catches_you')}</div>${[0, 1].map(i => row(ch.threat[i], false)).join('')}` : `<div class="empty2">${t('chase_none')}</div>`);
 }
 function renderSectors(v) {
   const s = v.sectors, el = $('#sectors');
-  if (!s || !s.rows.length || s.rows.every(r => r.loss <= 0.0005)) { el.classList.add('hidden'); return; }
-  el.classList.remove('hidden');
+  if (!s || !s.rows.length || s.rows.every(r => r.loss <= 0.0005)) { V.patch(el, `<div class="sh">${t('sectors_title')}</div>` + [1, 2, 3].map(n => `<div class="srw"><span>${t('sector_n', { n })}</span><span class="bar"></span><span class="v">—</span></div>`).join('') + '<div class="tot">&nbsp;</div>'); return; }
   const mx = Math.max(0.05, ...s.rows.map(r => r.loss));
-  el.innerHTML = `<div class="sh">${t('sectors_title')} · ${esc(s.session)}</div>` + s.rows.map(r => `
+  V.patch(el, `<div class="sh">${t('sectors_title')} · ${esc(s.session)}</div>` + s.rows.map(r => `
     <div class="srw"><span>${t('sector_n', { n: r.sector })}</span>
       <span class="bar"><i style="width:${Math.max(2, r.loss / mx * 100)}%"></i></span>
       <span class="v">${sgn(r.loss, 3)}</span></div>`).join('') +
-    `<div class="tot">${t('sector_total', { s: n2(s.totalLoss, 3) })}</div>`;
+    `<div class="tot">${t('sector_total', { s: n2(s.totalLoss, 3) })}</div>`);
 }
 function renderLive(v) {
   const cur = ctl.model.sessions[ctl.current], tb = $('#liveTable tbody');
@@ -543,10 +610,13 @@ function renderLive(v) {
   }).join(''));
 }
 function renderSessions(v) {
-  V.patch($('#sessList'), v.sessions.slice().reverse().map(s => {
+  // en orden: la nueva se añade abajo y las de antes no se mueven
+  const sl = $('#sessList'), nS = v.sessions.length;
+  V.patch(sl, v.sessions.map(s => {
     const me = s.results && s.results.find(r => r.key === v.meKey);
     return `<div class="srow ${s.key === v.current ? 'cur' : ''} ${s.excluded ? 'ex' : ''}" data-key="${esc(s.key)}"><span>${esc(s.label)} <span class="muted">${esc(s.title || '')}</span></span><span class="${me ? 'mine' : 'muted'}">${me ? 'P' + (s.results.indexOf(me) + 1) + ' · kart ' + esc(me.kart) : '—'}</span><span class="muted">${s.wet ? t('wet') : ''}${s.excluded ? t('excluded') : ''}${s.laps.length} ${t('karts_laps')}</span></div>`;
   }).join('') || `<div class="empty small">${t('sessions_empty')}</div>`);
+  if (sl.__n !== nS) { sl.__n = nS; sl.scrollTop = 1e6; }
 }
 
 // ---------- ventanas de ajustes ----------
@@ -571,7 +641,7 @@ const MODALS = {
       <div class="btns" style="margin:0"><button class="btn primary" data-use="${esc(c.id)}">${t('connect')}</button><button class="btn" data-edit="${esc(c.id)}">${t('edit')}</button><button class="btn ghost" data-del="${esc(c.id)}">${t('delete')}</button></div></div>`).join('');
     openModal(`<h3>${t('circuits')}</h3><div class="clist">${items}</div><div class="btns"><button class="btn" id="addC">${t('add_circuit')}</button></div>
       <p class="help">${t('circuit_help')}</p>`, b => {
-      b.querySelectorAll('[data-use]').forEach(x => x.onclick = () => { cfg.circuitId = x.dataset.use; const c = circuit(); if (c.format) cfg.format = c.format; saveCfg(); applyTrackImage(); closeModal(); connectLive(); });
+      b.querySelectorAll('[data-use]').forEach(x => x.onclick = () => { cfg.circuitId = x.dataset.use; saveCfg(); applyTrackImage(); closeModal(); connectLive(); });
       b.querySelectorAll('[data-edit]').forEach(x => x.onclick = () => editCircuit(cfg.circuits.find(c => c.id === x.dataset.edit)));
       b.querySelectorAll('[data-del]').forEach(x => x.onclick = () => {
         if (cfg.circuits.length < 2) return toast(t('one_circuit'));
@@ -583,49 +653,41 @@ const MODALS = {
     });
   },
   event(draft) {
-    const fopts = FORMATS.map(f => `<option value="${f.id}" ${f.id === cfg.format ? 'selected' : ''} ${f.available ? '' : 'disabled'}>${esc(f.name)}${f.available ? '' : ' (' + t('format_na') + ')'}</option>`).join('');
-    const f = FORMATS.find(x => x.id === cfg.format) || FORMATS[0], E = isEndurance(), end = Object.assign({}, cfgEnd(), draft && draft.nKarts !== undefined ? draft : {});
-    openModal(`<h3>${t('nav_event')}</h3>
+    const E = isEndurance(), end = Object.assign({}, cfgEnd(), draft && draft.nKarts !== undefined ? draft : {});
+    const f = FORMATS.find(x => x.id === cfg.format) || FORMATS[0];
+    const fopts = formatsOf('sprint').map(x => `<option value="${x.id}" ${x.id === f.id ? 'selected' : ''} ${x.available ? '' : 'disabled'}>${esc(fmtName(x.id))}${x.available ? '' : ' (' + t('fmt_no') + ')'}</option>`).join('');
+    openModal(`<h3>${t(E ? 'ev_title_end' : 'ev_title_sprint')}</h3>
       ${E ? EUI.toolsHtml(cfg.endPresets || [], esc) : ''}
       <div class="form">
-        <label>${t('format')}</label><select id="fFmt">${fopts}</select>
-        ${E ? '' : `<label></label><div class="help">${esc(f.desc || '')}</div>`}
+        ${E ? '' : `<label>${t('format')}</label><select id="fFmt">${fopts}</select><label></label><div class="help">${t('fmd_' + f.id)}</div>`}
+        ${E ? EUI.enduranceForm(end, esc) : ''}
+        ${E ? `<div class="sec">${t('ev_you')}</div>` : ''}
         <label>${t('your_name')}</label><div class="two"><input id="fName" value="${esc(cfg.myName)}">${E ? '' : `<button class="btn" id="pickMe" style="white-space:nowrap">${t('pick_from_grid')}</button>`}</div>
-        ${E ? EUI.enduranceForm(end, esc) : `<label>${t('kart_q')}</label><input id="kQ" placeholder="${t('if_known')}" value="${esc(cfg.myKarts.Q || '')}">
+        ${E ? '' : `<label>${t('kart_q')}</label><input id="kQ" placeholder="${t('if_known')}" value="${esc(cfg.myKarts.Q || '')}">
         <label>${t('stage_f1')}</label><input id="kF1" placeholder="${t('optional')}" value="${esc(cfg.myKarts.F1 || '')}">
         <label>${t('stage_f2')}</label><input id="kF2" placeholder="${t('optional')}" value="${esc(cfg.myKarts.F2 || '')}">`}
       </div>
       <div class="btns"><button class="btn primary" id="saveEv">${t('save')}</button></div>
       <h4>${t('after_event')}</h4>
-      ${E ? '' : `<p class="help">${t('close_event_help')}</p>
-      <div class="form"><label>${t('event_name')}</label><input id="evName" value="${esc(circuit().name + ' ' + today())}"></div>`}
-      <div class="btns">${E ? '' : `<button class="btn primary" id="closeEv">${t('close_event')}</button>`}<button class="btn" id="expRep">${t('export_report')}</button><button class="btn" id="expEv">${t('export_csv')}</button><button class="btn ghost" id="openRec">${t('data_folder')}</button></div>`, b => {
+      ${E ? '' : `<p class="help">${t('cl_auto')}</p>`}
+      <div class="btns"><button class="btn" id="expRep">${t('export_report')}</button><button class="btn" id="expEv">${t('export_csv')}</button><button class="btn ghost" id="openRec">${t('data_folder')}</button></div>`, b => {
       if (E) EUI.wireTools(b, { presets: () => cfg.endPresets || [], savePresets: l => { cfg.endPresets = l; saveCfg(); }, reopen: d => { const y = $('.modal-box').scrollTop; MODALS.event(d); $('.modal-box').scrollTop = y; } }, esc);
-      b.querySelector('#fFmt').onchange = () => {
-        // cambiar entre sprint y resistencia cambia el formulario: se guarda el formato y se vuelve a abrir
-        cfg.format = b.querySelector('#fFmt').value; const c = circuit(); c.format = cfg.format; saveCfg();
-        if (mode === 'live') connectLive(); else { stopAll(); mode = 'idle'; demoEnd = null; newController(); }
-        MODALS.event();
-      };
       b.querySelector('#saveEv').onclick = () => {
-        const was = cfg.format;
-        cfg.format = b.querySelector('#fFmt').value;
         cfg.myName = b.querySelector('#fName').value.trim() || cfg.myName;
-        const c = circuit(); c.format = cfg.format;
         if (E) {
           Object.assign(cfgEnd(), EUI.readEnduranceForm(b)); saveCfg();
-          if (mode !== 'demo') { if (ctl && ctl.endurance && was === cfg.format) { ctl.setTeams(cfg.end.myTeams, cfg.end.rivals); ctl.setConfig(EUI.engineOpts(cfg.end)); } else if (mode === 'live') connectLive(); else newController(); }
+          if (mode !== 'demo') { if (ctl && ctl.endurance) { ctl.setTeams(cfg.end.myTeams, cfg.end.rivals); ctl.setConfig(EUI.engineOpts(cfg.end)); } else if (mode === 'live') connectLive(); else newController(); }
           closeModal(); dirty = true; toast(t('saved')); return;
         }
+        const was = cfg.format; cfg.format = b.querySelector('#fFmt').value;
         cfg.myKarts = { Q: b.querySelector('#kQ').value.trim(), F1: b.querySelector('#kF1').value.trim(), F2: b.querySelector('#kF2').value.trim() };
         saveCfg();
-        if (ctl && !ctl.endurance && was === cfg.format) { ctl.cfg.myKarts = cfg.myKarts; ctl.cfg.format = cfg.format; ctl.setMe(cfg.myName); }
+        if (ctl && !ctl.endurance && was === cfg.format) { ctl.cfg.myKarts = cfg.myKarts; ctl.setMe(cfg.myName); }
         else if (mode === 'live') connectLive(); else newController();
         closeModal(); dirty = true; toast(t('saved'));
       };
       const on = (id, fn) => { const el = b.querySelector(id); if (el) el.onclick = fn; };
       on('#pickMe', () => pickDriver(name => { b.querySelector('#fName').value = name; }));
-      on('#closeEv', () => closeEvent(b.querySelector('#evName').value.trim()));
       on('#expEv', exportCSV); on('#expRep', exportReport); on('#openRec', () => ipcRenderer.invoke('open-path', DATA));
     });
   },
@@ -650,13 +712,16 @@ const MODALS = {
     });
   },
   ranking() {
-    const me = ctl ? ctl.meKey : driverKey(cfg.myName);
-    const evs = Object.keys(ranking.data.events), meta = ranking.data.eventMeta || {};
-    const rows = ranking.data.pilots.map(p => `<tr class="${p.key === me ? 'isme' : ''}" data-q="${esc((p.piloto || '').toLowerCase())}"><td>${p.puesto}</td><td>${esc(p.piloto)}</td><td>+${n2(p.gap_pct, 2)} %</td><td>${p.carreras}</td>${evs.map(e => `<td>${p[e] != null ? n2(p[e], 2) + ' %' : ''}</td>`).join('')}</tr>`).join('');
+    const me = ctl && ctl.meKey ? ctl.meKey : (ranking.get(cfg.myName) || {}).key, D = ranking.data, meta = D.eventMeta || {};
+    const evs = Object.keys(D.events).sort((a, b) => D.events[a] < D.events[b] ? 1 : -1), show = evs.slice(0, 5);
+    const nm = e => (meta[e] && meta[e].name) || e, day = e => String(D.events[e]).split('-').reverse().slice(0, 2).join('/');
+    const rows = D.pilots.map(p => `<tr class="${p.key === me ? 'isme' : ''}" data-q="${esc((p.piloto || '').toLowerCase())}"><td>${p.puesto}</td><td>${esc(p.piloto)}</td><td>+${n2(p.gap_pct, 2)} %</td><td>${p.carreras}</td>${show.map(e => `<td>${p[e] != null ? n2(p[e], 2) + ' %' : ''}</td>`).join('')}</tr>`).join('');
     openModal(`<h3>${t('ranking_title')}</h3>
-      <p class="help">${t('ranking_help', { n: ranking.size(), evs: evs.map(e => esc((meta[e] && meta[e].name) || e) + ' (' + esc(ranking.data.events[e]) + ')').join(', ') })}</p>
+      <div class="cloudbar"><span id="cloudTxt"></span><button class="btn" id="cloudGo">${t('cl_go')}</button></div>
+      <p class="help">${t('ranking_help2', { n: ranking.size(), e: evs.length })}</p>
       <input id="rkq" placeholder="${t('search_driver')}" style="margin-bottom:.6rem">
-      <table class="rk"><thead><tr><th>#</th><th>${t('th_driver')}</th><th>${t('th_gap')}</th><th>${t('th_races')}</th>${evs.map(e => `<th>${esc((meta[e] && meta[e].name) || e)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`, b => {
+      <table class="rk"><thead><tr><th>#</th><th>${t('th_driver')}</th><th>${t('th_gap')}</th><th>${t('th_races')}</th>${show.map(e => `<th title="${esc(nm(e))}">${esc(nm(e).slice(0, 18))}<br><small>${esc(day(e))}</small></th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`, b => {
+      paintCloud(); b.querySelector('#cloudGo').onclick = async () => { $('#cloudTxt').textContent = t('cl_wait'); await cloud.sync(); if ($('#cloudGo')) { const y = $('.modal-box').scrollTop; MODALS.ranking(); $('.modal-box').scrollTop = y; } };
       const q = b.querySelector('#rkq');
       q.oninput = () => { const s = q.value.toLowerCase(); b.querySelectorAll('tbody tr').forEach(tr => tr.style.display = !s || tr.dataset.q.includes(s) ? '' : 'none'); };
       const meRow = b.querySelector('tr.isme'); if (meRow) setTimeout(() => meRow.scrollIntoView({ block: 'center' }), 50);
@@ -681,7 +746,8 @@ const MODALS = {
     openModal(`<h3>${t('settings')}</h3>
       <div class="setrow">
         <label>${t('language')}</label><select id="sLang">${langOpts}</select>
-        <label>${t('look')}</label><select id="sLook"><option value="dark" ${cfg.look === 'dark' ? 'selected' : ''}>${t('look_dark')}</option><option value="sun" ${cfg.look === 'sun' ? 'selected' : ''}>${t('look_sun')}</option></select>
+        <label>${t('look')}</label><select id="sLook">${TH.options(cfg.look, esc)}</select>
+        <label></label><label class="switch"><input type="checkbox" id="sCvd" ${cfg.cvd ? 'checked' : ''}> ${t('th_cvd')}</label>
         <label>${t('autoconnect')}</label><span class="switch"><input type="checkbox" id="sAuto" ${cfg.autoConnect ? 'checked' : ''}></span>
         <label>${t('notifications')}</label><span class="switch"><input type="checkbox" id="sNotify" ${cfg.notify ? 'checked' : ''}></span>
         <label>${t('keep_awake')}</label><span class="switch"><input type="checkbox" id="sAwake" ${cfg.keepAwake ? 'checked' : ''}></span>
@@ -689,6 +755,9 @@ const MODALS = {
       <h4>${t('al_set_title')}</h4>
       <div class="chks">${Object.keys(EUI.GROUPS).map(g => `<label><input type="checkbox" data-al="${g}" ${cfg.endAl[g] !== false ? 'checked' : ''}> ${t('al_g_' + g)}</label>`).join('')}<label><input type="checkbox" id="sSound" ${cfg.endSound ? 'checked' : ''}> ${t('al_sound')}</label></div>
       <div class="btns" style="margin-top:.7rem"><button class="btn" id="sTry">${t('al_try')}</button></div>
+      <h4>${t('cl_set')}</h4>
+      <div class="chks" style="grid-template-columns:1fr"><label><input type="checkbox" id="sShare" ${cfg.share !== false ? 'checked' : ''}> ${t('cl_share')}</label></div>
+      <p class="help" style="margin-top:.5rem">${t('cl_share_help')}</p>
       <h4>${t('updates')}</h4>
       <div class="updbox" id="updBox"><span class="help" id="updTxt">${t('version_label', { v: P.version, src: P.source === 'update' ? t('from_update') : '' })}</span>
         <div class="btns"><button class="btn" id="updCheck">${t('check_now')}</button><button class="btn primary hidden" id="updGo">${t('install_now')}</button><button class="btn primary hidden" id="updRestart">${t('restart')}</button></div>
@@ -702,7 +771,9 @@ const MODALS = {
         if (ctl && ctl.model) for (const ss of Object.values(ctl.model.sessions)) if (ss && ss.cls) ss.label = sessionLabel(ss.cls);
         dirty = true; closeModal(); MODALS.settings();
       };
-      b.querySelector('#sLook').onchange = e => { cfg.look = e.target.value; document.body.classList.toggle('sun', cfg.look === 'sun'); saveCfg(); };
+      b.querySelector('#sLook').onchange = e => { cfg.look = e.target.value; applyLook(); saveCfg(); };
+      b.querySelector('#sCvd').onchange = e => { cfg.cvd = e.target.checked; applyLook(); saveCfg(); };
+      b.querySelector('#sShare').onchange = e => { cfg.share = cloud.o.share = e.target.checked; saveCfg(); if (cfg.share) cloud.sync(); };
       b.querySelector('#sAuto').onchange = e => { cfg.autoConnect = e.target.checked; saveCfg(); };
       b.querySelectorAll('[data-al]').forEach(x => x.onchange = () => { cfg.endAl[x.dataset.al] = x.checked; saveCfg(); dirty = true; });
       b.querySelector('#sSound').onchange = e => { cfg.endSound = e.target.checked; saveCfg(); };
@@ -787,23 +858,7 @@ $('#btnFull').onclick = () => ipcRenderer.invoke('fullscreen');
 $('#btnWeb').onclick = () => ipcRenderer.invoke('open-web', circuit().url);
 $('#meName').onclick = () => pickDriver();
 
-// ---------- cerrar evento y exportar ----------
-function closeEvent(name) {
-  if (ctl && ctl.endurance) { exportCSV(); return toast(t('end_no_ranking'), 6000); }
-  if (!ctl || !ctl.model.order.length) return toast(t('no_event_data'));
-  const rows = ctl.model.eventOnlyLevels().filter(r => r.n >= 1);
-  if (rows.length < 5) return toast(t('too_few'));
-  const before = ranking.position(ctl.meKey);
-  const id = 'ev_' + today() + '_' + circuit().id;
-  ranking.data.eventMeta = ranking.data.eventMeta || {};
-  ranking.data.eventMeta[id] = { name: name || id };
-  ranking.addEvent(id, today(), rows); saveRanking();
-  const after = ranking.position(ctl.meKey);
-  exportCSV();
-  dirty = true; closeModal();
-  const extra = after ? t('now_top', { n: after.puesto, before: before ? t('before_top', { n: before.puesto }) : '' }) : '';
-  toast(t('rk_updated', { n: rows.length, extra }), 8000);
-}
+// ---------- exportar ----------
 function exportCSV() {
   if (!ctl) return;
   if (ctl.endurance) return exportEnduranceCSV();
@@ -953,7 +1008,8 @@ ipcRenderer.on('menu', (e, what) => {
   if (what === 'csv') exportCSV();
   if (what === 'report') exportReport();
   if (what === 'web') ipcRenderer.invoke('open-web', circuit().url);
-  if (what === 'sun') { cfg.look = cfg.look === 'sun' ? 'dark' : 'sun'; document.body.classList.toggle('sun', cfg.look === 'sun'); saveCfg(); }
+  if (what === 'sun') { cfg.look = cfg.look === 'sun' ? 'dark' : 'sun'; applyLook(); saveCfg(); }
+  if (what === 'sprint' || what === 'endurance') setMode(what);
 });
 
 // ---------- arranque ----------
@@ -963,11 +1019,17 @@ newController();
 if (cfg.autoConnect) connectLive();
 if (cfg.boxOn) boxStart().catch(e => console.error('box:', e.message));
 window.addEventListener('beforeunload', () => { if (boxSrv) boxSrv.stop(); });
-setInterval(() => { if (dirty || mode === 'live' || (ctl && ctl.pending)) { dirty = false; try { render(); } catch (e) { console.error(e); } } }, 700);
+// clasificación común: al abrir, cada pocos minutos, al volver a la ventana y en cuanto acaba una sesión
+if (!process.env.SRK_SHOT || process.env.SRK_CLOUD) {
+  cloud.sync(); setInterval(() => cloud.sync(), 4 * 60e3);
+  window.addEventListener('focus', () => { if (Date.now() - cloud.st.last > 60e3) cloud.sync(); });
+  setInterval(shareNow, 20e3); setTimeout(shareRecordings, 9000);
+}
+setInterval(() => { if (dirty || mode === 'live' || (ctl && ctl.pending)) { dirty = false; try { render(true); } catch (e) { console.error(e); } } }, 700);
 if (!cfg.helpSeen && !process.env.SRK_DEMO) setTimeout(() => MODALS.help(), 1200);
 if (cfg.autoUpdate) setTimeout(() => checkUpdates(false), 6000);
 setInterval(() => { if (cfg.autoUpdate && !updBusy && (!upd || ['current', 'error'].includes(upd.state))) checkUpdates(false); }, 6 * 3600 * 1000);
-window.__srk = { get ctl() { return ctl; }, get box() { return boxSrv; }, endSnap, render, startDemo, startEndDemo, boxStart, startReplay, connectLive, cfg, MODALS, checkUpdates };
+window.__srk = { get ctl() { return ctl; }, get ranking() { return ranking; }, cloud, setMode, shareNow, shareRecordings, applyLook, get box() { return boxSrv; }, endSnap, render, startDemo, startEndDemo, boxStart, startReplay, connectLive, cfg, MODALS, checkUpdates };
 if (process.env.SRK_DEMO) setTimeout(() => startDemo(+process.env.SRK_DEMO, +(process.env.SRK_UPTO || 0)), 300);
 // para las capturas de prueba (test/shot.js): acceso a la interfaz desde fuera
 if (process.env.SRK_SHOT) window.SRK_DEBUG = { get cfg() { return cfg; }, playMessages, newController, render: () => { dirty = true; } };

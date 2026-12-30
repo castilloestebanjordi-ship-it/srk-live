@@ -4,7 +4,7 @@
 // el ordenador, lo apuntado espera en el móvil y sale al volver.
 (function () {
   const LOCAL = window.SRKBOX_LOCAL || null;
-  const V = window.SRKBOX('endView'), I = window.SRKBOX('i18n'), t = I.t, $ = s => document.querySelector(s);
+  const V = window.SRKBOX('endView'), I = window.SRKBOX('i18n'), TH = window.SRKBOX('themes'), t = I.t, $ = s => document.querySelector(s);
   const BASE = location.pathname.replace(/\/?$/, '/'), store = { get(k) { try { return JSON.parse(sessionStorage.getItem('srk:' + k)); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem('srk:' + k, JSON.stringify(v)); } catch (e) {} } };
   let ws = null, S = null, role = 'view', retry = 0, tab = store.get('tab') || 'Box', queue = store.get('queue') || [], undo = null, seq = 0, lastMsg = 0, sound = false, ac = null, seen = null, off = 0, kartOf = null, dead = false;
   const TABS = [['Box', 'bx_box', 'M4 5h16v14H4zM12 5v14M4 12h16'], ['Stint', 'bx_stint', 'M12 7v5l3 2M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z'], ['Race', 'bx_race', 'M5 20V10M12 20V4M19 20v-7'], ['Drivers', 'bx_drivers', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 4-6 8-6s7 2 8 6']];
@@ -31,7 +31,7 @@
     ws = new WebSocket('ws://' + location.host + BASE + 'ws');
     const me = ws;
     ws.onopen = () => { retry = 0; lastMsg = Date.now(); net(''); queue.slice().forEach(send); };
-    ws.onmessage = ev => { lastMsg = Date.now(); let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (m.t === 'hi') { role = m.role; I.setLang(m.lang); document.body.classList.toggle('sun', m.look === 'sun'); texts(); paint(); } else if (m.t === 's') take(m.s); else if (m.t === 'ack') ack(m); };
+    ws.onmessage = ev => { lastMsg = Date.now(); let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (m.t === 'hi') { role = m.role; I.setLang(m.lang); TH.applyTheme(document.body, m.look, m.cvd); texts(); paint(); } else if (m.t === 's') take(m.s); else if (m.t === 'ack') ack(m); };
     ws.onclose = ev => { if (me !== ws) return; if (ev.code === 4001) { dead = true; net(t('bx_bad'), true); return; } net(t(S ? 'bx_lost' : 'bx_conn'), !!S); setTimeout(connect, Math.min(5000, 700 * (++retry))); };
     ws.onerror = () => {};
   }

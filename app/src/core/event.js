@@ -8,7 +8,7 @@ const { classifySession, sessionLabel, goldCount, pointsFor, interleaveGrid, FOR
 const { simulate, probTop, window5 } = require('./predictor');
 const { simulateRace, chaseList } = require('./projection');
 const { calibrate } = require('./calibrate');
-const { driverKey, isGeneric } = require('./names');
+const { driverKey, isGeneric, titleCase } = require('./names');
 const { t } = require('./i18n');
 const { parseTime: parseLapStr, parseGap } = require('./parse');
 
@@ -127,7 +127,7 @@ class EventController extends EventEmitter {
     const myKartsSeen = mySessions.map(s => ({ session: s.label, kart: meIn(s).kart, key: s.key }));
     const known = Object.entries(this.cfg.myKarts || {}).filter(([, k]) => k).map(([st, k]) => ({ session: st, kart: +k }));
     const focus = this.focus(sessions, fit);
-    const rk = this.ranking ? this.ranking.position(this.meKey) : null;
+    const now = this.rkNow || this.ranking, rk = now ? now.position(this.meKey) : null;
     const out = {
       fit, sessions, current: this.current, focus, rk, myKartsSeen, myKartsKnown: known,
       meKey: this.meKey, apex: this.apex, calib: this._calib,
@@ -279,8 +279,8 @@ class EventController extends EventEmitter {
     if (gs.final && gs.final.tier) this._alert('tier:' + gs.final.tier, gs.final.tier === 'gold' ? 'good' : 'info', gs.final.tier === 'gold' ? t('al_tier_gold') : t('al_tier_silver'));
     // a quién cazas / quién te caza
     if (f.chase) {
-      for (const c of f.chase.catching.slice(0, 2)) if (c.laps <= (f.target.laps || 1)) this._alert('chase:' + this.current + ':' + c.key, 'good', t('al_chase', { name: c.name, n: c.laps.toFixed(1) }));
-      for (const c of f.chase.threat.slice(0, 2)) if (c.laps <= (f.target.laps || 1)) this._alert('threat:' + this.current + ':' + c.key, 'bad', t('al_threat', { name: c.name, n: c.laps.toFixed(1) }));
+      for (const c of f.chase.catching.slice(0, 2)) if (c.laps <= (f.target.laps || 1)) this._alert('chase:' + this.current + ':' + c.key, 'good', t('al_chase', { name: titleCase(c.name || ''), n: c.laps.toFixed(1) }));
+      for (const c of f.chase.threat.slice(0, 2)) if (c.laps <= (f.target.laps || 1)) this._alert('threat:' + this.current + ':' + c.key, 'bad', t('al_threat', { name: titleCase(c.name || ''), n: c.laps.toFixed(1) }));
     }
     // tu mejor vuelta del evento
     const cur = this.model.sessions[this.current];

@@ -5,6 +5,7 @@
 // - Todo se re-estima con cada vuelta: cuantas más sesiones, más sólida la lectura.
 const { cholesky, cholSolve, invDiag } = require('./linalg');
 const { driverKey, isGeneric, makeKeyResolver } = require('./names');
+const { held } = require('./steady');
 
 const DEF = {
   kartPriorSd: 0.30,      // s/vuelta (a 60 s de vuelta)
@@ -71,31 +72,23 @@ class EventModel {
     this.dirty = true;
   }
   // vueltas válidas y ritmo por (piloto, sesión)
+  // Observaciones ya hechas (la clasificación común las recibe así, sin las vueltas una a una)
+  setObs(obs, best) { this._fixed = obs; this._wet(best); for (const o of obs) o.wet = !!this.sessions[o.s].wet; this.dirty = true; }
   observations() {
+    if (this._fixed) return this._fixed;
     const obs = [];
     // sesiones en mojado: mediana de vuelta >10 % más lenta que la mediana del evento
     // Mojado: se compara cada sesión con las demás DESCONTANDO quién corre en ella (un grupo Silver es más
     // lento por pilotos, no por la pista). Mejor vuelta de cada piloto, piloto y sesión por mínimos cuadrados.
-    const meds = {}, bestOf = [];
+    const bestOf = [];
     for (const sk of this.order) {
       const s = this.sessions[sk]; if (s.laps.length < 3 || s.excluded) continue;
       const by = {};
       for (const l of s.laps) by[l.key] = Math.min(by[l.key] || 1e9, l.t);
       const m = quantile(Object.values(by), 0.5);
       for (const [key, t] of Object.entries(by)) if (t < m * 1.15) bestOf.push({ sk, key, t });
-      meds[sk] = m;
     }
-    const sEff = {}, dEff = {};
-    for (const sk of Object.keys(meds)) sEff[sk] = meds[sk];
-    for (let it = 0; it < 12; it++) {
-      const dd = {}, ss = {};
-      for (const b of bestOf) (dd[b.key] = dd[b.key] || []).push(b.t - sEff[b.sk]);
-      for (const [k, a] of Object.entries(dd)) dEff[k] = quantile(a, 0.5);
-      for (const b of bestOf) (ss[b.sk] = ss[b.sk] || []).push(b.t - dEff[b.key]);
-      for (const [k, a] of Object.entries(ss)) sEff[k] = quantile(a, 0.5);
-    }
-    const ref = Math.min(...Object.values(sEff));
-    for (const sk of this.order) { const s = this.sessions[sk]; s.wet = s.wetManual != null ? !!s.wetManual : !!(sEff[sk] != null && isFinite(ref) && sEff[sk] > ref * this.o.wetPct); }
+    this._wet(bestOf);
     for (const sk of this.order) {
       const s = this.sessions[sk]; if (s.excluded || s.laps.length < 3) continue;
       const times = s.laps.map(l => l.t);
@@ -120,6 +113,21 @@ class EventModel {
       }
     }
     return obs;
+  }
+  // Qué sesiones fueron en mojado, descontando quién corría en cada una
+  _wet(bestOf) {
+    const by = {}, sEff = {}, dEff = {};
+    for (const b of bestOf) (by[b.sk] = by[b.sk] || []).push(b.t);
+    for (const sk of Object.keys(by)) sEff[sk] = quantile(by[sk], 0.5);
+    for (let it = 0; it < 12; it++) {
+      const dd = {}, ss = {};
+      for (const b of bestOf) (dd[b.key] = dd[b.key] || []).push(b.t - sEff[b.sk]);
+      for (const [k, a] of Object.entries(dd)) dEff[k] = quantile(a, 0.5);
+      for (const b of bestOf) (ss[b.sk] = ss[b.sk] || []).push(b.t - dEff[b.key]);
+      for (const [k, a] of Object.entries(ss)) sEff[k] = quantile(a, 0.5);
+    }
+    const ref = Math.min(...Object.values(sEff));
+    for (const sk of this.order) { const s = this.sessions[sk]; s.wet = s.wetManual != null ? !!s.wetManual : !!(sEff[sk] != null && isFinite(ref) && sEff[sk] > ref * this.o.wetPct); }
   }
   // Con los parciales se ve si una vuelta se perdió en un solo sector (te encontraste tráfico ahí)
   // en vez de ser una vuelta lenta de verdad. Esas vueltas no dicen nada del ritmo: fuera.
@@ -246,9 +254,12 @@ class EventModel {
       };
     });
     // etiquetas: solo los que están claramente lejos de la media, y como mucho 5 por lado
-    const av = karts.filter(k => k.pAvion >= o.confThr).sort((a, b) => b.pAvion - a.pAvion || a.eff - b.eff).slice(0, o.maxLabel);
-    const po = karts.filter(k => k.pPote >= o.confThr).sort((a, b) => b.pPote - a.pPote || b.eff - a.eff).slice(0, o.maxLabel);
+    // (quien ya la tiene la conserva hasta que deja de estar claro: si no, parpadea al pasar rozando el umbral)
+    const pA = k => k.pAvion + held(this._was, k.kart, 'avion'), pP = k => k.pPote + held(this._was, k.kart, 'pote');
+    const av = karts.filter(k => pA(k) >= o.confThr).sort((a, b) => pA(b) - pA(a) || a.eff - b.eff).slice(0, o.maxLabel);
+    const po = karts.filter(k => pP(k) >= o.confThr).sort((a, b) => pP(b) - pP(a) || b.eff - a.eff).slice(0, o.maxLabel);
     av.forEach(k => k.label = 'avion'); po.forEach(k => k.label = 'pote');
+    this._was = {}; for (const k of karts) if (k.label) this._was[k.kart] = k.label;
     karts = karts.sort((a, b) => a.eff - b.eff);
     // karts que han salido a pista pero aún no tienen vueltas válidas: también se enseñan (sin datos)
     const seenK = new Set(K);

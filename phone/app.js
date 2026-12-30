@@ -2,10 +2,10 @@
 // SRK Live para iPhone — la pantalla. Todo el cálculo es el mismo motor del ordenador (core.js).
 const S = window.SRK;
 const { EventController } = S.event;
-const { Ranking } = S.ranking;
 const { buildEvent } = S.sim;
 const { driverKey, titleCase } = S.names;
-const { sessionLabel } = S.formats;
+const { sessionLabel, formatsOf, modeOf, endFormat, fmtName } = S.formats;
+const TH = S.themes, ST = S.steady, { CloudRanking } = S.cloud;
 const { t, setLang } = S.i18n;
 const V = S.endView, EF = S.endForm, { EnduranceController } = S.enduranceLive;
 const $ = s => document.querySelector(s);
@@ -46,15 +46,15 @@ const CIRCUITS = [
   { id: 'osona', name: "Circuit d'Osona", url: 'https://live.apex-timing.com/circuitosona/' },
   { id: 'vendrell', name: 'Karting Vendrell', url: 'https://live.apex-timing.com/karting-vendrell/' },
 ];
-let cfg = { myName: 'JORDI CASTILLO ESTEBAN', circuitId: 'osona', lang: '', awake: true, notify: true, haptic: true, myKarts: {}, circuits: [], format: 'osona_sprint', end: null, endPresets: [], endManual: {}, endAl: {} };
+let cfg = { myName: 'JORDI CASTILLO ESTEBAN', circuitId: 'osona', lang: '', awake: true, notify: true, haptic: true, myKarts: {}, circuits: [], format: 'osona_sprint', look: 'dark', cvd: false, share: true, kartSort: 'num', end: null, endPresets: [], endManual: {}, endAl: {} };
 let boxUi = null, demoCfg = null, demoAt = null, demoFrom = 0;
-let ranking = null, ctl = null, mode = 'off', client = null, dirty = true, lastPos = null, demoTimer = null;
+let ranking = null, cloud = null, eventNow = null, ctl = null, mode = 'off', client = null, dirty = true, lastPos = null, demoTimer = null;
 
 function allCircuits() { return CIRCUITS.concat((cfg.circuits || []).filter(c => c && c.id && c.url)); }
 function circuit() { return allCircuits().find(c => c.id === cfg.circuitId) || CIRCUITS[0]; }
 function lang() { return cfg.lang || 'es'; }
 function saveCfg() { bridge.set('config.json', cfg); }
-const isEnd = () => cfg.format === 'resistencia';
+const isEnd = () => modeOf(cfg.format) === 'endurance';
 const cfgEnd = () => (cfg.end = cfg.end || JSON.parse(JSON.stringify(EF.DEFAULTS)));
 const endNow = () => mode === 'demo' && demoCfg ? demoCfg : cfgEnd();
 
@@ -70,7 +70,7 @@ function lapStr(x) {
 
 // ---------- conexión en directo ----------
 async function startLive() {
-  mode = 'live'; demoCfg = null;
+  mode = 'live'; demoCfg = null; eventNow = eventId(today(), circuit());
   newController();
   if (ctl.endurance) ctl.recovering(true);
   const n = await evlog.open(cfg.circuitId);
@@ -126,7 +126,7 @@ function feed(msg) {
   if (!ctl) return;
   const ts = Date.now() / 1000;
   ctl.feed(msg, ctl.endurance ? (mode === 'demo' ? demoAt : ts * 1000) : ts);
-  if (mode === 'live') evlog.add(ts, msg);
+  if (mode === 'live') { evlog.add(ts, msg); lastMsgAt = Date.now(); }
   dirty = true;
 }
 
@@ -134,7 +134,7 @@ function feed(msg) {
 // iOS puede cerrar la app en segundo plano a mitad de evento: sin esto se perderían las sesiones anteriores
 // (los karts aprendidos, Gold/Silver, los puntos). Se guarda todo lo que llega, en trozos, y al volver a
 // abrir la app se vuelve a pasar por el motor, igual que hace el ordenador con su grabación.
-const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const today = (d = new Date()) => { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const evlog = {
   key: null, idx: 0, buf: [], bytes: 0, changed: false, sessions: 0,
   dir() { return 'events/' + this.key + '/'; },
@@ -171,13 +171,52 @@ const evlog = {
 };
 setInterval(() => { evlog.flush(); }, 3000);
 
+// ---------- la clasificación común (core/cloud.js): lo mismo que el ordenador ----------
+let lastMsgAt = 0;
+const slugOf = c => { const p = S.apexurl.parseLiveUrl(c.url); return p ? p.slug : ''; };
+const eventId = (d, c) => 'ev_' + d + '_' + slugOf(c);
+function shareNow() {
+  if (mode !== 'live' || !ctl || ctl.endurance) return;
+  const cur = ctl.model.sessions[ctl.current], last = cur ? Math.max(0, ...cur.laps.slice(-5).map(l => (l.ts || 0) * 1000)) : 0, over = cur && cur.finished && Date.now() - last > 60e3;
+  if (cloud.addEvent(ctl.model, slugOf(circuit()), over ? null : ctl.current)) cloud.sync();
+}
+// Eventos de días anteriores guardados en este iPhone que no llegaron a salir
+async function shareSaved() {
+  let n = 0, seen = false;
+  for (let d = 1; d <= 45; d++) for (const c of allCircuits()) {
+    const day = today(new Date(Date.now() - d * 864e5)), key = day + '_' + c.id, meta = await bridge.get('events/' + key + '/meta.json');
+    if (!meta || !meta.chunks || cloud.st.done[key] === meta.chunks) continue;
+    try {
+      const x = new EventController(cloud.ranking(eventId(day, c)), { myName: cfg.myName, format: 'osona_sprint' });
+      for (let i = 0; i < meta.chunks; i++) { const part = await bridge.get('events/' + key + '/c' + i + '.json'); if (Array.isArray(part)) for (const [ts, m] of part) { try { x.feed(m, ts); } catch (e) {} } await new Promise(z => setTimeout(z, 30)); }
+      n += cloud.addEvent(x.model, slugOf(c), null);
+    } catch (e) {}
+    cloud.st.done[key] = meta.chunks; seen = true;
+  }
+  if (seen) cloud._save();
+  if (n) cloud.sync();
+}
+function cloudText() {
+  const s = cloud.status(), ago = s.last ? Math.round((Date.now() - s.last) / 60000) : null, pend = s.pending ? ' ' + t('cl_pending', { n: s.pending }) : '';
+  if (!s.on) return s.pending ? t('cl_off_n', { n: s.pending }) : t('cl_off');
+  if (s.error) return t('cl_err', { t: s.last ? new Date(s.last).toLocaleString(lang(), { dateStyle: 'short', timeStyle: 'short' }) : '—' }) + pend;
+  return (ago == null ? t('cl_wait') : ago < 1 ? t('cl_now') : t('cl_ago', { n: ago })) + pend;
+}
+function paintRank() {
+  if (!cloud || !ranking) return;
+  const me = ranking.get(cfg.myName), rk = me && ranking.position(me.key);
+  $('#rkMe').innerHTML = rk ? `${t('you_are_top', { n: rk.puesto })} <span class="s dim">${t('of_total', { n: rk.total })}</span>` : t('rk_out');
+  $('#rkNext').innerHTML = !rk ? '' : rk.prev ? t('next_up', { name: esc(pretty(rk.prev.name)), pos: rk.prev.puesto, pct: n2(rk.prev.gap, 3), s: n2(rk.prev.gap * 0.6, 3) }) : t('you_are_first');
+  $('#cloudTxt').textContent = cloudText();
+}
+
 // ---------- demo ----------
 function stopDemo() { if (demoTimer) { clearTimeout(demoTimer); demoTimer = null; } }
 function startDemo() {
   if (client) { client.stop = true; try { client.ws.close(); } catch (e) {} client = null; }
   stopDemo();
   evlog.flush(); evlog.key = null;
-  mode = 'demo'; demoCfg = null;
+  mode = 'demo'; demoCfg = null; eventNow = null;
   if (isEnd()) return startEndDemo();
   newController();
   setChip('demo', 'DEMO');
@@ -235,12 +274,23 @@ window.SRKBOX = S.require;
 window.SRKBOX_LOCAL = { start(api) { boxUi = api; dirty = true; }, act: endApply, haptic: k => bridge.haptic(k), settings(on) { document.body.classList.toggle('show-set', on); if (on) showPane('Set'); } };
 function layout() {
   const on = isEnd(); document.body.classList.toggle('mode-end', on); $('#endApp').classList.toggle('hidden', !on);
-  $('#btnEndCfg').classList.toggle('hidden', !on); $('#myFormat').textContent = on ? t('fmt_end') : 'Open Sprint Osona';
+  $('#btnEndCfg').classList.toggle('hidden', !on); $('#myFormat').textContent = fmtName(on ? endFormat(cfgEnd()) : cfg.format);
+  $('#mSprint').classList.toggle('on', !on); $('#mEnd').classList.toggle('on', on);
   if (!on) document.body.classList.remove('show-set');
   if (on && !boxUi) { const s = document.createElement('script'); s.src = 'box.js'; document.body.appendChild(s); } else if (on) { boxUi.reset(); boxUi.texts(); }
 }
 
+// Sprint o resistencia, desde arriba del todo. Cada modo recuerda su formato.
+function setMode(m) {
+  if ((m === 'endurance') === isEnd()) return;
+  cfg.fmtOf = cfg.fmtOf || {}; cfg.fmtOf[isEnd() ? 'endurance' : 'sprint'] = cfg.format;
+  cfg.format = cfg.fmtOf[m] || (m === 'endurance' ? 'resistencia' : 'osona_sprint'); saveCfg();
+  const demo = mode === 'demo'; bridge.haptic('selection'); $('#sheet').classList.add('hidden'); showPane('Pre'); layout(); if (demo) startDemo(); else startLive(); slowAt = 0; render();
+}
+$('#modes').onclick = e => { const b = e.target.closest('[data-mode]'); if (b) setMode(b.dataset.mode); };
+
 // ---------- pantalla ----------
+function applyLook() { TH.applyTheme(document.body, cfg.look, cfg.cvd); document.documentElement.style.background = TH.BG[TH.themeOf(cfg.look)]; for (const b of document.querySelectorAll('#themeSegs button')) b.classList.toggle('on', b.dataset.th === TH.themeOf(cfg.look)); }
 function setChip(kind, text) {
   const el = $('#chip');
   el.className = 'chip ' + kind;
@@ -258,7 +308,9 @@ function newController() {
     });
     dirty = true; return;
   }
-  ctl = new EventController(ranking, { myName: cfg.myName, format: 'osona_sprint', myKarts: cfg.myKarts });
+  ctl = new EventController(cloud.ranking(eventNow), { myName: cfg.myName, format: cfg.format, myKarts: cfg.myKarts });
+  ctl.rkNow = ranking;
+  ctl.on('session', () => { dirty = true; setTimeout(shareNow, 1500); });
   ctl.on('alert', a => {
     if (a.kind === 'bad' || a.kind === 'red') bridge.haptic('warning');
     else if (a.kind === 'good') bridge.haptic('success');
@@ -267,21 +319,26 @@ function newController() {
   dirty = true;
 }
 
-function render() {
+// Los datos salen al momento; lo que es un cálculo (karts, posición esperada) se repinta cada 4 s, para que no baile
+let slowAt = 0, slowKey = '';
+function render(auto) {
   if (!ctl) return;
   if (ctl.endurance) { V.patch($('#alerts'), ''); $('#circuit').textContent = circuit().name; $('#sessTitle').textContent = ctl.cur ? ctl.cur.label || t('end_kind_race') : t('no_session'); $('#eventInfo').textContent = mode === 'demo' ? 'DEMO' : t('ph_event_info', { n: ctl.sessions.length }); if (boxUi) boxUi.take(endSnap()); return; }
-  const v = ctl.view();
-  renderHead(v); renderAlerts(v); renderPre(v); renderYou(v); renderLive(v); renderKarts(v); renderEventInfo(v);
+  const v = ctl.view(), k = ctl.current + '|' + ctl.model.order.length, slow = auto !== true || k !== slowKey || Date.now() - slowAt >= 4000;
+  renderHead(v); renderAlerts(v); renderYou(v, slow); renderLive(v);
+  if (slow) { slowAt = Date.now(); slowKey = k; renderPre(v); renderKarts(v); renderEventInfo(v); } else dirty = true;
 }
 function renderHead(v) {
   const cur = ctl.model.sessions[ctl.current];
   $('#circuit').textContent = circuit().name;
   $('#sessTitle').textContent = cur ? cur.label : (mode === 'off' ? 'SRK Live' : t('no_session'));
 }
+const slotMem = [null];
+$('#alerts').onclick = () => { const l = (ctl && !ctl.endurance && ctl.view().alerts) || []; if (l.length) sheet(t('alerts_title'), l.slice(0, 30).map(a => `<div class="alert big k-${esc(a.kind)}">${esc(a.text)}</div>`).join(''), () => {}); };
 function renderAlerts(v) {
-  V.patch($('#alerts'), v.alerts.slice(0, 6).map(a => `<div class="alert k-${esc(a.kind)}" data-key="${esc(a.id)}">${esc(a.text)}</div>`).join(''));
+  V.patch($('#alerts'), ST.slots(slotMem, v.alerts).map(a => a ? `<div class="alert k-${esc(a.kind)}">${esc(a.text)}</div>` : '<div class="alert void"></div>').join(''));
 }
-function renderYou(v) {
+function renderYou(v, slow) {
   const f = v.focus, tg = f.target, cur = ctl.model.sessions[ctl.current];
   const live = tg && tg.live;
   const me = cur && cur.results && cur.results.find(r => r.key === v.meKey);
@@ -310,7 +367,7 @@ function renderYou(v) {
     const i = list.indexOf(me);
     // En carrera el hueco real; en entrenos, la diferencia de la mejor vuelta (que es lo que se puede comparar).
     const box = (r, up) => {
-      if (!r) return '';
+      if (!r) return `<div class="void"><div class="who">${up ? '▲' : '▼'} —</div><div class="gv">—</div></div>`;
       let val = '—', cls = '';
       if (r.gapS != null && me.gapS != null) val = n2(Math.abs(r.gapS - me.gapS), 1) + ' s';   // lo que te separa en pista
       else if (r.best && me.best) { const d = r.best - me.best; val = 'Δ ' + sgn(d, 2); cls = d < 0 ? 'neg' : 'pos'; }
@@ -318,11 +375,12 @@ function renderYou(v) {
     };
     gaps.innerHTML = box(list[i - 1], true) + box(list[i + 1], false);
   } else gaps.innerHTML = '';
+  if (!slow) return;
   // dónde puedes acabar
   const dist = $('#youDist');
   if (tg && f.mine && !live) {
     const pr = f.mine.probs, mx = Math.max(...pr);
-    dist.innerHTML = pr.map((q, i) => `<div class="b ${i + 1 === f.expPos ? 'exp' : (i < 3 ? 'top' : '')}"><i style="height:${Math.max(2, q / mx * 100)}%"></i><span>${i + 1}</span></div>`).join('');
+    dist.innerHTML = pr.map((q, i) => `<div class="b ${i + 1 === f.expPos ? 'exp' : (i < 3 ? 'top' : '')}"><i style="--h:${Math.max(2, q / mx * 100).toFixed(1)}%"></i><span>${i + 1}</span></div>`).join('');
   } else dist.innerHTML = '';
   // a quién cazas
   const ch = f.chase;
@@ -333,21 +391,15 @@ function renderYou(v) {
       <div class="nm">${esc(pretty(c.name))}${c.kart != null ? ` <span class="gp">#${esc(c.kart)}</span>` : ''}</div>
       <div class="gp">${sgn(c.gap, 1)}</div><div class="lp">${late ? t('not_in_time') : t('in_laps', { n: c.laps.toFixed(1) })}</div></div>`;
   };
-  let html = '';
-  if (ch && ch.catching.length) html += `<div class="sh">${t('you_catch')}</div>` + ch.catching.slice(0, 4).map(c => row(c, true)).join('');
-  if (ch && ch.threat.length) html += `<div class="sh">${t('catches_you')}</div>` + ch.threat.slice(0, 4).map(c => row(c, false)).join('');
-  $('#chase').innerHTML = html || `<div class="empty">${t(ch ? 'chase_nobody' : 'chase_none')}</div>`;
+  // siempre los mismos huecos: dos por delante y dos por detrás
+  const gap = up => `<div class="crow void"><div class="ar">${up ? '▲' : '▼'}</div><div class="nm">—</div></div>`;
+  V.patch($('#chase'), ch ? `<div class="sh">${t('you_catch')}</div>` + [0, 1].map(i => ch.catching[i] ? row(ch.catching[i], true) : gap(true)).join('') + `<div class="sh">${t('catches_you')}</div>` + [0, 1].map(i => ch.threat[i] ? row(ch.threat[i], false) : gap(false)).join('') : `<div class="empty">${t('chase_none')}</div>`);
   // parciales
   const s = v.sectors;
-  const secCard = $('#secCard');
-  if (!s || !s.rows.length || s.rows.every(r => r.loss <= 0.0005)) secCard.classList.add('hidden');
-  else {
-    secCard.classList.remove('hidden');
-    $('#secLbl').innerHTML = `${t('sectors_title')} <span class="sub">${esc(s.session)}</span>`;
-    const mx = Math.max(0.05, ...s.rows.map(r => r.loss));
-    $('#sectors').innerHTML = s.rows.map(r => `<div class="srw"><span>${t('sector_n', { n: r.sector })}</span>
-      <span class="bar"><i style="width:${Math.max(2, r.loss / mx * 100)}%"></i></span><span class="v">${sgn(r.loss, 2)}</span></div>`).join('');
-  }
+  const okS = s && s.rows.length && s.rows.some(r => r.loss > 0.0005), rowsS = okS ? s.rows : [1, 2, 3].map(n => ({ sector: n, loss: null }));
+  $('#secLbl').innerHTML = `${t('sectors_title')} <span class="sub">${okS ? esc(s.session) : ''}</span>`;
+  const mxS = Math.max(0.05, ...rowsS.map(r => r.loss || 0));
+  V.patch($('#sectors'), rowsS.map(r => `<div class="srw"><span>${t('sector_n', { n: r.sector })}</span><span class="bar"><i style="width:${r.loss == null ? 0 : Math.max(2, r.loss / mxS * 100)}%"></i></span><span class="v">${r.loss == null ? '—' : sgn(r.loss, 2)}</span></div>`).join(''));
   // gold/silver y puntos
   const gs = f.gs || {}, gv = $('#gsVal');
   if (gs.single) { gv.textContent = t('not_apply'); gv.className = 'v'; $('#gsSub').textContent = t('single_group'); }
@@ -394,38 +446,41 @@ function renderLive(v) {
   else {
     const km = v.fit.kartMap, bestAll = Math.min(...cur.results.map(r => r.best || 999));
     $('#liveSub').textContent = t('n_drivers', { n: cur.results.length });
-    $('#liveRows').innerHTML = cur.results.map((r, i) => {
+    V.patch($('#liveRows'), cur.results.map((r, i) => {
       const k = km[String(r.kart)];
       return `<div class="lrow ${r.key === v.meKey ? 'isme' : ''}"><span class="p">${r.rank || i + 1}</span>
         <span class="kb ${k ? k.label : ''}">${esc(r.kart)}</span>
         <span class="nm">${esc(pretty(r.name))}</span>
         <span class="tm ${r.best === bestAll ? 'best' : ''}">${lapStr(r.last)}</span></div>`;
-    }).join('');
+    }).join(''));
   }
-  const rows = v.sessions.slice().reverse();
+  const rows = v.sessions;                      // en orden: la nueva se añade abajo y no mueve a las demás
   $('#sessCard').classList.toggle('hidden', !rows.length);
-  $('#sessRows').innerHTML = rows.map(s => {
+  V.patch($('#sessRows'), rows.map(s => {
     const me = s.results && s.results.find(r => r.key === v.meKey);
     const pos = me ? s.results.indexOf(me) + 1 : null;
     return `<div class="srow"><span class="n">${esc(s.label)}</span><span class="r">${pos ? 'P' + pos + (me.kart != null ? ' · ' + t('kart_word').toLowerCase() + ' ' + me.kart : '') : '—'}</span></div>`;
-  }).join('');
+  }).join(''));
 }
+const kartOrd = new ST.KartOrder();
+$('#kartSort').onclick = e => { const b = e.target.closest('[data-ks]'); if (!b) return; cfg.kartSort = b.dataset.ks; kartOrd.reset(); saveCfg(); render(); };
 function renderKarts(v) {
-  const ks = v.fit.karts, el = $('#kartRows');
+  for (const b of document.querySelectorAll('#kartSort button')) b.classList.toggle('on', b.dataset.ks === (cfg.kartSort || 'num'));
+  const ks = kartOrd.sort(v.fit.karts, cfg.kartSort, ST.stampOf(v) + ctl.model.order.length), el = $('#kartRows');
   if (!ks.length) { el.innerHTML = `<div class="empty">${t('karts_empty')}</div>`; $('#kartSub').textContent = ''; $('#kartAdvice').textContent = ''; return; }
   const mine = new Set(v.myKartsSeen.map(k => String(k.kart)).concat(v.myKartsKnown.map(k => String(k.kart))));
   const R = Math.max(0.35, ...ks.map(k => Math.abs(k.eff) + k.sd));
   const solid = ks.reduce((a, k) => a + k.solidez, 0) / ks.length;
   if (v.fit.wetNow) $('#kartSub').dataset.wet = '1'; else delete $('#kartSub').dataset.wet;
-  $('#kartSub').innerHTML = t('karts_sub', { n: ks.length, a: ks.filter(k => k.label === 'avion').length, p: ks.filter(k => k.label === 'pote').length, s: Math.round(solid * 100) }) + (v.fit.wetNow ? ' · <b>' + t('karts_wet_now') + '</b>' : '');
-  el.innerHTML = ks.map(k => {
+  $('#kartSub').innerHTML = t('karts_sub2', { n: ks.length, s: Math.round(solid * 100) }) + (v.fit.wetNow ? ' · <b>' + t('karts_wet_now') + '</b>' : '');
+  V.patch(el, ks.map(k => {
     const mid = 50, w = Math.abs(k.eff) / R * 50, left = k.eff < 0 ? mid - w : mid;
     const lo = (k.eff - k.sd) / R * 50 + mid, hi = (k.eff + k.sd) / R * 50 + mid;
     if (!k.nSes) return `<div class="krow nodata ${mine.has(String(k.kart)) ? 'isme' : ''}"><span class="n">${esc(k.kart)}</span><span class="bar"></span><span class="v">—</span><span class="tg">${t('kart_no_data_s')}</span></div>`;
     return `<div class="krow ${mine.has(String(k.kart)) ? 'isme' : ''}"><span class="n">${esc(k.kart)}</span>
       <span class="bar"><u style="left:${Math.max(0, lo)}%;width:${Math.max(1, hi - lo)}%"></u><i class="${k.label === 'avion' ? 'fast' : k.label === 'pote' ? 'slow' : ''}" style="left:${left}%;width:${Math.max(1.5, w)}%"></i></span>
       <span class="v">${sgn(k.eff, 2)}${k.nSes > 1 && k.trend >= 0.15 ? '<small class="slow">↓</small>' : k.nSes > 1 && k.trend <= -0.15 ? '<small class="fast">↑</small>' : ''}</span><span class="tg ${k.label === 'avion' ? 'fast' : k.label === 'pote' ? 'slow' : ''}">${k.label === 'avion' ? t('tag_fast') : k.label === 'pote' ? t('tag_slow') : ''}</span></div>`;
-  }).join('');
+  }).join(''));
   const ad = v.advice;
   $('#kartAdvice').innerHTML = ad && ad.best && ad.best.length ? t('advice_pick', { good: '<b>' + ad.best.map(k => esc(k.kart)).join(', ') + '</b>', bad: '<b>' + ad.worst.map(k => esc(k.kart)).join(', ') + '</b>' }) : '';
 }
@@ -434,7 +489,11 @@ function renderKarts(v) {
 function applyStatic() {
   const set = (id, k) => { const el = $(id); if (el) el.textContent = t(k); };
   set('#tabPre', 'tab_pre'); set('#tabRace', 'tab_race'); set('#tabLive', 'tab_live'); set('#tabSet', 'tab_settings');
-  set('#lblAddCircuit', 'ph_add_circuit'); set('#lblEndCfg', 'ph_end_cfg'); set('#lblEvent', 'nav_event'); if (isEnd()) set('#myFormat', 'fmt_end'); set('#btnNewEvent', 'ph_new_event');
+  set('#lblAddCircuit', 'ph_add_circuit'); set('#lblEndCfg', 'ph_end_cfg'); set('#lblEvent', 'nav_event'); set('#mSprint', 'mode_sprint'); set('#mEnd', 'mode_end'); $('#myFormat').textContent = fmtName(isEnd() ? endFormat(cfgEnd()) : cfg.format);
+  set('#lblLook', 'look'); set('#lblCvd', 'th_cvd'); set('#lblRank', 'cl_set'); set('#lblShare', 'cl_share'); set('#shareHelp', 'cl_share_help'); set('#btnRank', 'rk_see'); set('#btnCloud', 'cl_go');
+  const kb = document.querySelectorAll('#kartSort button'); kb[0].textContent = t('ks_num'); kb[1].textContent = t('ks_pace');
+  $('#themeSegs').innerHTML = TH.THEMES.map(k => `<button data-th="${k}"><u data-theme="${k}"><i></i></u><span>${esc(t('th_' + k).replace(/ \(.*/, ''))}</span></button>`).join(''); applyLook(); paintRank();
+  set('#btnNewEvent', 'ph_new_event');
   set('#setWho', 'ph_driver'); set('#lblAwake', 'ph_awake'); set('#lblNotify', 'ph_notify'); set('#lblHaptic', 'ph_haptic');
   set('#lblLang', 'language'); set('#lblConn', 'ph_connection'); set('#btnReconnect', 'ph_reconnect'); set('#btnDemo', 'nav_demo');
   set('#sheetClose', 'close');
@@ -518,9 +577,24 @@ function showPane(k) {
   $('#pane' + k).classList.remove('hidden');
   $('#panes').scrollTop = 0;
 }
-$('#btnFormat').onclick = () => sheet(t('format'), [['osona_sprint', 'Open Sprint Osona'], ['resistencia', t('fmt_end')]].map(([k, n]) => `<button class="pick ${cfg.format === k ? 'on' : ''}" data-v="${k}">${n}</button>`).join(''), v => {
-  if (v === cfg.format) return; cfg.format = v; saveCfg(); if (v !== 'resistencia') showPane('Pre'); layout(); startLive();
-});
+// Solo los formatos del modo en el que estás
+$('#btnFormat').onclick = () => {
+  const E = isEnd(), cur = E ? endFormat(cfgEnd()) : cfg.format;
+  sheet(t('format'), `<div class="help">${esc(t(E ? 'fmt_only_end' : 'fmt_only_sprint'))}</div>` + formatsOf(E ? 'endurance' : 'sprint').map(f => `<button class="pick ${f.id === cur ? 'on' : ''}" data-v="${f.id}" ${f.available ? '' : 'disabled'}>${esc(fmtName(f.id))}${f.available ? '' : ' (' + esc(t('fmt_no')) + ')'}</button>`).join(''), v => {
+    if (v === cur) return;
+    if (E) { const f = formatsOf('endurance').find(x => x.id === v); Object.assign(cfgEnd(), f.end); if (v !== 'resistencia_fila' && cfg.end.cols === 1 && v === 'resistencia') cfg.end.cols = EF.DEFAULTS.cols; } else cfg.format = v;
+    saveCfg(); layout(); startLive();
+  });
+};
+$('#themeSegs').onclick = e => { const b = e.target.closest('[data-th]'); if (!b) return; cfg.look = b.dataset.th; saveCfg(); applyLook(); };
+$('#swCvd').onchange = e => { cfg.cvd = e.target.checked; saveCfg(); applyLook(); };
+$('#swShare').onchange = e => { cfg.share = cloud.o.share = e.target.checked; saveCfg(); if (cfg.share) cloud.sync(); };
+$('#btnCloud').onclick = async () => { if (cloud.url) $('#cloudTxt').textContent = t('cl_wait'); await cloud.sync(); paintRank(); };
+$('#btnRank').onclick = () => {
+  const me = ranking.get(cfg.myName);
+  sheet(t('ranking_title'), ranking.data.pilots.map((p, i) => `<div class="rkrow ${me && p.key === me.key ? 'isme' : ''}"><span class="p">${i + 1}</span><span class="nm">${esc(pretty(p.piloto))}</span><span class="g">+${n2(p.gap_pct, 2)} %</span></div>`).join(''), () => {});
+  const m = $('#sheetBody .isme'); if (m) m.scrollIntoView({ block: 'center' });
+};
 $('#btnEndCfg').onclick = () => endForm();
 function endForm(draft) {
   const end = Object.assign({}, cfgEnd(), draft || {});
@@ -550,8 +624,12 @@ async function boot() {
   }
   setLang(cfg.lang);
   $('#swAwake').checked = cfg.awake; $('#swNotify').checked = cfg.notify; $('#swHaptic').checked = cfg.haptic;
-  const rk = await (await fetch('ranking_base.json')).json().catch(() => null);
-  ranking = new Ranking(rk);
+  $('#swCvd').checked = !!cfg.cvd; $('#swShare').checked = cfg.share !== false; applyLook();
+  const rk = await (await fetch('ranking_base.json')).json().catch(() => null), cc = await fetch('cloud.json').then(x => x.json()).catch(() => ({}));
+  cloud = new CloudRanking({ url: window.SRK_CLOUD || cc.url, base: rk || { events: {}, pilots: [] }, share: cfg.share !== false, fetch: (u, o) => fetch(u, o), load: () => bridge.get('clasificacion.json'), save: st => bridge.set('clasificacion.json', st) });
+  await cloud.init(); ranking = cloud.ranking();
+  cloud.on('change', () => { ranking = cloud.ranking(); if (ctl && !ctl.endurance) ctl.rkNow = ranking; dirty = true; paintRank(); });
+  cloud.on('sync', paintRank);
   applyStatic();
   const info = await bridge.info();
   $('#verInfo').textContent = 'v' + (info.app || '—') + (info.shell && info.shell !== info.app ? ' · ' + t('ph_shell', { v: info.shell }) : '');
@@ -559,11 +637,12 @@ async function boot() {
   if (IOS && cfg.notify) setTimeout(() => fetch('/__notify-ask').catch(() => {}), 1200);
   layout();
   await startLive();
-  setInterval(() => { if (dirty || (ctl && ctl.endurance)) { dirty = false; render(); } }, 700);
+  setInterval(() => { if (dirty || (ctl && ctl.endurance)) { dirty = false; render(true); } }, 700);
   render();
   if (IOS) fetch('/__booted').catch(() => {});
+  cloud.sync(); setInterval(() => cloud.sync(), 4 * 60e3); setInterval(shareNow, 20e3); setTimeout(shareSaved, 6000); setInterval(paintRank, 30e3);
 }
-window.SRK_resumed = () => { dirty = true; if (mode === 'live' && (!client || !client.ws || client.ws.readyState > 1)) connect(); };
+window.SRK_resumed = () => { dirty = true; if (cloud && Date.now() - cloud.st.last > 60e3) cloud.sync(); if (mode === 'live' && (!client || !client.ws || client.ws.readyState > 1)) connect(); };
 boot().catch(e => {
   document.body.innerHTML = '<pre style="color:#e8a7ab;padding:1rem;font-size:.8rem">' + esc(e.stack || e.message) + '</pre>';
   if (IOS) fetch('/__bootfail', { method: 'POST', body: String(e && e.stack || e) }).catch(() => {});

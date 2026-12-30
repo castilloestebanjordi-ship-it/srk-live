@@ -7,7 +7,7 @@ import { fileURLToPath } from 'url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CORE = join(ROOT, 'app', 'src', 'core');
 // Solo los módulos de cálculo puro: nada de ficheros, red ni ventanas.
-const MODS = ['parse', 'names', 'linalg', 'ranking', 'formats', 'i18n', 'model', 'predictor', 'projection', 'calibrate', 'apexParser', 'apexurl', 'event', 'sim', 'endurance', 'enduranceLive', 'endsim', 'endmsgs', 'regulation', 'endView', 'endForm'];
+const MODS = ['parse', 'names', 'linalg', 'ranking', 'formats', 'i18n', 'themes', 'steady', 'model', 'standings', 'cloud', 'predictor', 'projection', 'calibrate', 'apexParser', 'apexurl', 'event', 'sim', 'endurance', 'enduranceLive', 'endsim', 'endmsgs', 'regulation', 'endView', 'endForm'];
 
 const EVENTS = `
 // 'events' de Node, lo justo para el navegador
@@ -42,5 +42,6 @@ writeFileSync(join(ROOT, 'phone', 'shared.css'), '/* generado por tools/build-ph
 copyFileSync(join(SRC, 'box', 'box.js'), join(ROOT, 'phone', 'box.js'));
 writeFileSync(join(ROOT, 'phone', 'core.js'), parts.join('\n'));
 copyFileSync(join(ROOT, 'app', 'data', 'ranking_base.json'), join(ROOT, 'phone', 'ranking_base.json'));
+copyFileSync(join(ROOT, 'app', 'data', 'cloud.json'), join(ROOT, 'phone', 'cloud.json'));
 copyFileSync(join(ROOT, 'app', 'VERSION'), join(ROOT, 'phone', 'VERSION'));
 console.log('· phone/core.js', (readFileSync(join(ROOT, 'phone', 'core.js')).length / 1024).toFixed(0) + ' KB');
