@@ -76,14 +76,14 @@ table.rk th small { font-weight: 400; }
 .ksum .kc { border: 0; font-weight: 700; font-size: 1.12rem; font-variant-numeric: tabular-nums; min-width: 2.4rem; padding: .18rem .4rem; border-radius: var(--r1); background: var(--chip); color: var(--txt); text-align: center; } .ksum .kc:hover { background: var(--chip2); } .ksum .kc.mine { box-shadow: inset 0 -3px 0 var(--accent); }
 .ksum .none { color: var(--mut); font-size: .86rem; line-height: 1.8rem; }
 .kart-list { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; margin: 0 -.5rem; padding: 0 .5rem; }
-.krow { display: grid; grid-template-columns: 2.4rem 1fr 4.6rem 3.6rem; align-items: center; gap: .8rem; height: 2.42rem; padding: 0 .55rem; border-radius: var(--r1); position: relative; }
+.krow { display: grid; grid-template-columns: 2.4rem 1fr 5rem 3.6rem; align-items: center; gap: .8rem; height: 2.42rem; padding: 0 .55rem; border-radius: var(--r1); position: relative; }
 .krow + .krow { box-shadow: 0 -1px 0 var(--line); } .krow.mine { background: var(--accent-soft); } .krow.mine::before { content: ''; position: absolute; left: 0; top: .25rem; bottom: .25rem; width: .2rem; border-radius: 1rem; background: var(--accent); }
 .krow.flash { background: var(--s3); }
 .knum { font-weight: 700; font-size: 1.12rem; text-align: center; font-variant-numeric: tabular-nums; }
 .kbar { position: relative; height: .62rem; } .kbar .axis { position: absolute; left: 50%; top: -.25rem; bottom: -.25rem; width: 1px; background: var(--line2); }
 .kbar .ci { position: absolute; top: 0; bottom: 0; background: var(--s3); border-radius: 1rem; opacity: .75; } .kbar .bar { position: absolute; top: 0; bottom: 0; border-radius: 1rem; }
 .kbar .bar.fast { background: var(--fast); } .kbar .bar.slow { background: var(--slow); } .kbar .bar.neutral { background: var(--barn); }
-.kval { font-weight: 600; font-size: .96rem; text-align: right; font-variant-numeric: tabular-nums; line-height: 1.2; } .kval small { display: block; font-size: .74rem; color: var(--dim); font-weight: 400; }
+.kval { font-weight: 600; font-size: .96rem; text-align: right; font-variant-numeric: tabular-nums; line-height: 1.2; } .kval small { white-space: nowrap; display: block; font-size: .74rem; color: var(--dim); font-weight: 400; }
 .ktag { font-size: .84rem; font-weight: 600; text-align: right; color: var(--q); } .ktag.none { color: transparent; }
 .advice { min-height: 2.5rem; font-size: .88rem; color: var(--mut); background: var(--s2); border-radius: var(--r2); margin-top: .7rem; padding: .6rem .8rem; flex: none; } .advice b { color: var(--txt); }
 

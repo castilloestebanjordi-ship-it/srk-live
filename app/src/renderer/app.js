@@ -470,7 +470,7 @@ $('#alerts').addEventListener('click', e => {
   dismissed.add(row.dataset.id); dirty = true;
 });
 // un kart que ha cambiado mucho desde la primera vez que se vio (cae o mejora)
-function trendTxt(k) { return k.nSes > 1 && k.trend >= 0.15 ? ` · <span class="pote">${t('kart_trend_down')}</span>` : k.nSes > 1 && k.trend <= -0.15 ? ` · <span class="avion">${t('kart_trend_up')}</span>` : ''; }
+function trendTxt(k) { return k.nSes > 1 && k.trend >= 0.15 ? ` <span class="pote" title="${esc(t('kart_trend_down'))}">↓</span>` : k.nSes > 1 && k.trend <= -0.15 ? ` <span class="avion" title="${esc(t('kart_trend_up'))}">↑</span>` : ''; }
 const sumHtml = (fast, slow) => { const none = `<span class="none">${t('sum_none')}</span>`; return `<div class="avion"><div class="lab">${t('sum_fast')}</div><div class="chips">${fast.join('') || none}</div></div><div class="pote"><div class="lab">${t('sum_slow')}</div><div class="chips">${slow.join('') || none}</div></div>`; };
 const kartOrd = new ST.KartOrder();
 $('#kartSort').onclick = e => { const b = e.target.closest('[data-ks]'); if (!b) return; cfg.kartSort = b.dataset.ks; kartOrd.reset(); saveCfg(); render(); };
