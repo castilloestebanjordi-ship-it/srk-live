@@ -7,6 +7,12 @@ name: Instaladores (Windows y Mac)
 # Se lanza solo después de «Publicar actualización», o a mano desde la pestaña Actions.
 on:
   workflow_dispatch:
+    inputs:
+      mac:
+        description: "Tipo de Mac de GitHub (si uno no arranca, probar otro)"
+        required: false
+        type: string
+        default: macos-15-intel
   workflow_call:
 
 permissions:
@@ -33,7 +39,8 @@ jobs:
         run: gh release upload "v$(cat app/VERSION)" "$HOME/Downloads/SRK-Live-Windows.zip" --clobber --repo "$GITHUB_REPOSITORY"
 
   mac:
-    runs-on: macos-15-intel
+    runs-on: ${{ inputs.mac || 'macos-15-intel' }}
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
