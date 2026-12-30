@@ -152,6 +152,9 @@
 @container (max-width: 700px) { .tb .bst { display: none; } }
 @container (max-width: 520px) { .tb td, .tb th { padding-left: .35rem; padding-right: .35rem; } }
 
+/* huecos reservados: lo que aún no tiene datos ocupa lo mismo, y la barra de desplazamiento no empuja nada */
+.scroll { scrollbar-gutter: stable; } #endFc { min-height: 9.8rem; } #endRj { min-height: 4.7rem; } #endRv { min-height: 9rem; }
+
 
 /* ---------- el box en el móvil ---------- */
 body.box { margin: 0; background: var(--bg); color: var(--txt); font: 16px/1.4 'Inter', -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; padding-bottom: calc(4.6rem + env(safe-area-inset-bottom)); }

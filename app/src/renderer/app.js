@@ -60,7 +60,7 @@ function applyLook() { const id = TH.applyTheme(document.body, cfg.look, cfg.cvd
 const RK_BASE = readJSON(path.join(P.appDir, 'data', 'ranking_base.json')) || readJSON(path.join(P.bundledDir, 'data', 'ranking_base.json'));
 const CLOUD_F = path.join(DATA, 'clasificacion.json');
 const cloudCfg = readJSON(path.join(P.appDir, 'data', 'cloud.json'), {}) || {};
-const cloud = new CloudRanking({ url: process.env.SRK_CLOUD || cloudCfg.url, base: RK_BASE || { events: {}, pilots: [] }, share: cfg.share !== false, fetch: (u, o) => fetch(u, o), load: () => readJSON(CLOUD_F, null), save: st => writeJSON(CLOUD_F, st) });
+const cloud = new CloudRanking({ url: process.env.SRK_CLOUD || cloudCfg.url, base: RK_BASE || { events: {}, pilots: [] }, share: cfg.share !== false, ver: P.version, fetch: (u, o) => fetch(u, o), load: () => readJSON(CLOUD_F, null), save: st => writeJSON(CLOUD_F, st) });
 cloud.restore(readJSON(CLOUD_F, null));
 let ranking = cloud.ranking();
 cloud.on('change', () => { ranking = cloud.ranking(); if (ctl && !ctl.endurance) ctl.rkNow = ranking; dirty = true; paintCloud(); });

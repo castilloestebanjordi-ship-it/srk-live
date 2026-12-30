@@ -65,6 +65,7 @@ verified update, and `src/boot.js` is the real main process — keep that split,
 - Endurance never counts. An event needs at least one race and 3 drivers already in the ranking; one whose order
   contradicts what is known is left out. To remove a session for everyone, add its id under `/v1/x` in the database.
 - The event being raced is left out of the starting point used to read karts, so it is not counted twice.
+- Never fold events that are already in the cloud into `ranking_base.json`: they would count twice.
 - `SRK_CLOUD=<url>` points the app at another database for testing; `test/cloudmock.js` imitates it.
 
 ## Two update sources (one per owner)

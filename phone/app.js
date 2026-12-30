@@ -627,7 +627,7 @@ async function boot() {
   $('#swAwake').checked = cfg.awake; $('#swNotify').checked = cfg.notify; $('#swHaptic').checked = cfg.haptic;
   $('#swCvd').checked = !!cfg.cvd; $('#swShare').checked = cfg.share !== false; applyLook();
   const rk = await (await fetch('ranking_base.json')).json().catch(() => null), cc = await fetch('cloud.json').then(x => x.json()).catch(() => ({}));
-  cloud = new CloudRanking({ url: window.SRK_CLOUD || cc.url, base: rk || { events: {}, pilots: [] }, share: cfg.share !== false, fetch: (u, o) => fetch(u, o), load: () => bridge.get('clasificacion.json'), save: st => bridge.set('clasificacion.json', st) });
+  cloud = new CloudRanking({ url: window.SRK_CLOUD || cc.url, base: rk || { events: {}, pilots: [] }, share: cfg.share !== false, ver: (await bridge.info()).app || 'dev', fetch: (u, o) => fetch(u, o), load: () => bridge.get('clasificacion.json'), save: st => bridge.set('clasificacion.json', st) });
   await cloud.init(); ranking = cloud.ranking();
   cloud.on('change', () => { ranking = cloud.ranking(); if (ctl && !ctl.endurance) ctl.rkNow = ranking; dirty = true; paintRank(); });
   cloud.on('sync', paintRank);

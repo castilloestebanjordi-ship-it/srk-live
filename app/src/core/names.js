@@ -3,8 +3,12 @@
 // Un mismo piloto sale escrito de muchas formas («CASTILLO ESTEBAN, JORDI», «Jordi Castillo», una errata) y dos
 // pilotos distintos pueden parecerse mucho («Jordi García Sandoval» y «Jordi García López»). Confundirlos estropea la
 // clasificación, así que ante la duda NO se juntan.
+const seen = new Map();
 function norm(s) {
-  return String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
+  s = String(s || ''); let r = seen.get(s); if (r === undefined) { if (seen.size > 4000) seen.clear(); seen.set(s, r = norm0(s)); } return r;
+}
+function norm0(s) {
+  return s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
     .replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 const ALIAS = { 'ERIC GARCIA': 'ERIC GARCIA SANCHEZ', 'NOE TORELLO': 'NOE TORELLO MOREL', 'IAN REVERTE': 'IAN REVERTE BARCELO', 'LLAN SZEKELY': 'ILAN SZEKELY' };

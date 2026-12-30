@@ -14,17 +14,20 @@ class CloudRanking extends EventEmitter {
     super();
     this.o = Object.assign({ url: '', share: true, now: () => Date.now(), timeout: 15000 }, o);
     this.url = String(this.o.url || '').replace(/\/+$/, '');
-    this.st = { entries: {}, out: {}, voids: [], cursor: 0, last: 0, done: {} };
+    this.st = { entries: {}, out: {}, voids: [], cursor: 0, last: 0, done: {}, memo: {}, ver: '' };
     this.busy = null; this.error = null; this._cache = {};
   }
-  restore(s) { if (s && typeof s === 'object') for (const k of Object.keys(this.st)) if (s[k] != null && typeof s[k] === typeof this.st[k]) this.st[k] = s[k]; this._touch(); return this; }
+  restore(s) { if (s && typeof s === 'object') for (const k of Object.keys(this.st)) if (s[k] != null && typeof s[k] === typeof this.st[k]) this.st[k] = s[k];
+    // con otra versión de la app la cuenta puede ser otra: no se aprovecha nada de lo calculado
+    const v = String(this.o.ver || ''); if (this.st.ver !== v || !v) { this.st.memo = {}; this.st.ver = v; }
+    this._touch(); return this; }
   async init() { return this.restore(await this.o.load()); }
   _touch() { this._cache = {}; this.ver = (this.ver || 0) + 1; }
   _save() { return Promise.resolve(this.o.save(this.st)).catch(() => {}); }
   // ---------- la clasificación, con todo lo que se sabe ahora ----------
   data(exclude) {
     const k = exclude || '';
-    if (!this._cache[k]) { const m = Object.assign({}, this.st.entries, this.st.out); this._cache[k] = compute(this.o.base, Object.entries(m).map(([id, x]) => ({ id, e: x.e })), { void: this.st.voids, now: this.o.now(), exclude }); }
+    if (!this._cache[k]) { const m = Object.assign({}, this.st.entries, this.st.out); this._cache[k] = compute(this.o.base, Object.entries(m).map(([id, x]) => ({ id, e: x.e })), { void: this.st.voids, now: this.o.now(), exclude, memo: this.st.memo }); }
     return this._cache[k];
   }
   ranking(exclude) { return new Ranking(JSON.parse(JSON.stringify(this.data(exclude)))); }

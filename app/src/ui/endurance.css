@@ -99,3 +99,6 @@
 .tbox { container-type: inline-size; }
 @container (max-width: 700px) { .tb .bst { display: none; } }
 @container (max-width: 520px) { .tb td, .tb th { padding-left: .35rem; padding-right: .35rem; } }
+
+/* huecos reservados: lo que aún no tiene datos ocupa lo mismo, y la barra de desplazamiento no empuja nada */
+.scroll { scrollbar-gutter: stable; } #endFc { min-height: 9.8rem; } #endRj { min-height: 4.7rem; } #endRv { min-height: 9rem; }

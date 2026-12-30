@@ -310,14 +310,14 @@ class EventModel {
     return n ? s / n : 0;
   }
   // nivel de cada piloto SOLO con este evento (para actualizar la clasificación al final)
-  eventOnlyLevels() {
+  eventOnlyLevels(once) {
     const saved = this.ranking; this.ranking = null; this.dirty = true;
     const r = this.fit();
     this.ranking = saved; this.dirty = true;
     const best = Math.min(...r.drivers.map(d => d.eff));
     const counts = {}; for (const ob of r.obs) counts[ob.key] = (counts[ob.key] || 0) + 1;
     const out = r.drivers.filter(d => !d.key.startsWith('K#')).map(d => ({ key: d.key, name: d.name, pct: (d.eff - best) / r.L * 100, n: counts[d.key] || 0 }));
-    this.fit();
+    if (!once) this.fit();
     return out;
   }
   toJSON() { return { sessions: this.sessions, order: this.order, names: this.names }; }

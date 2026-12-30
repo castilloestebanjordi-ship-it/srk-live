@@ -73,8 +73,12 @@ mods["names"] = function (module, exports, require) {
 // Un mismo piloto sale escrito de muchas formas («CASTILLO ESTEBAN, JORDI», «Jordi Castillo», una errata) y dos
 // pilotos distintos pueden parecerse mucho («Jordi García Sandoval» y «Jordi García López»). Confundirlos estropea la
 // clasificación, así que ante la duda NO se juntan.
+const seen = new Map();
 function norm(s) {
-  return String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
+  s = String(s || ''); let r = seen.get(s); if (r === undefined) { if (seen.size > 4000) seen.clear(); seen.set(s, r = norm0(s)); } return r;
+}
+function norm0(s) {
+  return s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
     .replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 const ALIAS = { 'ERIC GARCIA': 'ERIC GARCIA SANCHEZ', 'NOE TORELLO': 'NOE TORELLO MOREL', 'IAN REVERTE': 'IAN REVERTE BARCELO', 'LLAN SZEKELY': 'ILAN SZEKELY' };
@@ -1371,14 +1375,14 @@ class EventModel {
     return n ? s / n : 0;
   }
   // nivel de cada piloto SOLO con este evento (para actualizar la clasificación al final)
-  eventOnlyLevels() {
+  eventOnlyLevels(once) {
     const saved = this.ranking; this.ranking = null; this.dirty = true;
     const r = this.fit();
     this.ranking = saved; this.dirty = true;
     const best = Math.min(...r.drivers.map(d => d.eff));
     const counts = {}; for (const ob of r.obs) counts[ob.key] = (counts[ob.key] || 0) + 1;
     const out = r.drivers.filter(d => !d.key.startsWith('K#')).map(d => ({ key: d.key, name: d.name, pct: (d.eff - best) / r.L * 100, n: counts[d.key] || 0 }));
-    this.fit();
+    if (!once) this.fit();
     return out;
   }
   toJSON() { return { sessions: this.sessions, order: this.order, names: this.names }; }
@@ -1516,7 +1520,7 @@ function eventLevels(sessions, keyOf) {
     for (const r of s.rows) { const key = keyOf(r[0]); if (!key) continue; m.names[key] = r[0]; obs.push({ s: sk, key, kart: r[1], pace: r[2] / 1000, k: r[3], n: r[4], wet: false }); best.push({ sk, key, t: r[5] / 1000 }); }
   });
   m.setObs(obs, best);
-  return m.eventOnlyLevels();
+  return m.eventOnlyLevels(true);
 }
 // ¿Se parece a lo que ya sabemos de esos pilotos? Un evento al revés es un error (o una broma), no una carrera
 function rankCorr(a, b) {
@@ -1527,12 +1531,13 @@ function rankCorr(a, b) {
 
 // ---------- 5) todo junto ----------
 // entries: [{id, e}]. opts.void: ids anulados. opts.exclude: evento que no se cuenta (el que se está corriendo).
+// opts.memo: lo ya calculado de cada evento (depende solo de sus sesiones y de quién es quién), para no rehacerlo cada vez.
 function compute(base, entries, opts) {
   opts = opts || {};
   const B = cleanBase(base || { events: {}, pilots: [] }), { D, idx } = B, bad = new Set(opts.void || []), issues = [];
   const uniq = {}; for (const x of entries || []) if (x && valid(x.e, opts.now) && idOf(x.e) === x.id) uniq[x.id] = x;
   const ses = mergeSessions(Object.values(uniq)).filter(s => !s.ids.some(i => bad.has(i)));
-  const evs = {}; for (const s of ses) { const d = new Date(s.a + 36e5).toISOString().slice(0, 10), id = 'ev_' + d + '_' + s.c; (evs[id] = evs[id] || { id, d, c: s.c, s: [] }).s.push(s); }
+  const used = new Set(), evs = {}; for (const s of ses) { const d = new Date(s.a + 36e5).toISOString().slice(0, 10), id = 'ev_' + d + '_' + s.c; (evs[id] = evs[id] || { id, d, c: s.c, s: [] }).s.push(s); }
   const list = Object.values(evs).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : a.c < b.c ? -1 : 1);
   let gen = String((base && base.generated) || ''); const R = new Ranking({ events: B.events, eventMeta: B.meta, pilots: D.pilots });
   const today = () => { const last = Object.values(B.events).sort().pop() || gen; return gen > last ? gen : last; };
@@ -1555,7 +1560,10 @@ function compute(base, entries, opts) {
     // hace falta al menos una carrera: unos entrenos sueltos (o los de una resistencia) no son un evento
     if (!ev.s.some(s => s.k !== 'Q')) { issues.push({ ev: ev.id, why: 'norace' }); continue; }
     if (known < O.minKnown || total < O.minEvent) { issues.push({ ev: ev.id, why: 'few', known, total }); continue; }
-    const lv = eventLevels(ev.s, n => map[norm(n)]).filter(r => r.n >= 1 && isFinite(r.pct));
+    const mk = opts.memo && hash(JSON.stringify([ev.s.map(s => s.ids), Object.entries(map)]));
+    let raw = mk && opts.memo[mk]; if (!Array.isArray(raw)) { raw = eventLevels(ev.s, n => map[norm(n)]).map(r => [r.key, r.pct, r.n]); if (mk) opts.memo[mk] = raw; }
+    used.add(mk);
+    const lv = raw.map(r => ({ key: r[0], pct: r[1], n: r[2] })).filter(r => r.n >= 1 && isFinite(r.pct));
     const anc = lv.filter(r => D.byKey[r.key] && D.byKey[r.key].lvl != null && D.byKey[r.key].carreras > 0);
     if (anc.length >= 6 && rankCorr(anc.map(r => D.byKey[r.key].lvl), anc.map(r => r.pct)) < (anc.length >= 10 ? 0.1 : -0.2)) { issues.push({ ev: ev.id, why: 'odd' }); continue; }
     const real = {}; for (const [key, name] of fresh) { if (AWAY.has(ev.c)) continue; const p = newPerson(D, idx, name); if (p) real[key] = p.key; else issues.push({ ev: ev.id, name, why: 'ambiguous' }); }
@@ -1563,6 +1571,7 @@ function compute(base, entries, opts) {
     for (const r of lv) { const p = D.byKey[real[r.key] || r.key]; if (!p) continue; p[ev.id] = +r.pct.toFixed(3); p['n_' + ev.id] = r.n; }
     B.events[ev.id] = ev.d; B.meta[ev.id] = meta; R.data.pilots = D.pilots; R._index(); R.recompute(today());
   }
+  if (opts.memo && !opts.exclude) for (const k of Object.keys(opts.memo)) if (!used.has(k)) delete opts.memo[k];
   return Object.assign(R.toJSON(), { generated: today(), base: gen, issues, nEntries: Object.keys(uniq).length });
 }
 
@@ -1586,17 +1595,20 @@ class CloudRanking extends EventEmitter {
     super();
     this.o = Object.assign({ url: '', share: true, now: () => Date.now(), timeout: 15000 }, o);
     this.url = String(this.o.url || '').replace(/\/+$/, '');
-    this.st = { entries: {}, out: {}, voids: [], cursor: 0, last: 0, done: {} };
+    this.st = { entries: {}, out: {}, voids: [], cursor: 0, last: 0, done: {}, memo: {}, ver: '' };
     this.busy = null; this.error = null; this._cache = {};
   }
-  restore(s) { if (s && typeof s === 'object') for (const k of Object.keys(this.st)) if (s[k] != null && typeof s[k] === typeof this.st[k]) this.st[k] = s[k]; this._touch(); return this; }
+  restore(s) { if (s && typeof s === 'object') for (const k of Object.keys(this.st)) if (s[k] != null && typeof s[k] === typeof this.st[k]) this.st[k] = s[k];
+    // con otra versión de la app la cuenta puede ser otra: no se aprovecha nada de lo calculado
+    const v = String(this.o.ver || ''); if (this.st.ver !== v || !v) { this.st.memo = {}; this.st.ver = v; }
+    this._touch(); return this; }
   async init() { return this.restore(await this.o.load()); }
   _touch() { this._cache = {}; this.ver = (this.ver || 0) + 1; }
   _save() { return Promise.resolve(this.o.save(this.st)).catch(() => {}); }
   // ---------- la clasificación, con todo lo que se sabe ahora ----------
   data(exclude) {
     const k = exclude || '';
-    if (!this._cache[k]) { const m = Object.assign({}, this.st.entries, this.st.out); this._cache[k] = compute(this.o.base, Object.entries(m).map(([id, x]) => ({ id, e: x.e })), { void: this.st.voids, now: this.o.now(), exclude }); }
+    if (!this._cache[k]) { const m = Object.assign({}, this.st.entries, this.st.out); this._cache[k] = compute(this.o.base, Object.entries(m).map(([id, x]) => ({ id, e: x.e })), { void: this.st.voids, now: this.o.now(), exclude, memo: this.st.memo }); }
     return this._cache[k];
   }
   ranking(exclude) { return new Ranking(JSON.parse(JSON.stringify(this.data(exclude)))); }
@@ -4403,7 +4415,7 @@ function standings(S, o) {
   const cls = { end_th_pos_s: 'w-p', end_th_last: 'w-t', end_th_gap: 'w-g', end_th_stops: 'w-n', end_th_kart: 'w-k', end_th_stint: 'w-s', end_th_laps: 'w-n' }, th = (k, f, c) => `<th class="${c || ''} ${cls[k] || ''}" title="${esc(t(f || k))}">${t(k)}</th>`;
   return `<table class="tb ${o.compact ? 'compact' : ''}"><thead><tr>${th('end_th_pos_s', 'end_th_pos')}${th(st ? 'end_th_team' : 'end_th_driver', null, 'l')}${o.compact ? '' : th('end_th_last') + th('end_th_best', null, 'bst w-t')}${th('end_th_gap')}${st ? th('end_th_stops') + th('end_th_kart') + th('end_th_stint') : th('end_th_laps')}${o.edit && st ? '<th class="w-a"></th>' : ''}</tr></thead><tbody>` + rows.map((r, i) => {
     const gap = eq ? (r.eqPos === 1 ? '—' : '+' + gapStr(r.eqGap)) : esc(r.gap);
-    return `<tr class="${r.tag} ${r.inPit ? 'inpit' : ''}"><td class="p">${esc(eq ? r.eqPos || '' : r.pos)}</td><td class="l"><b class="no">${esc(r.id)}</b><span class="nm">${esc(st ? r.name : person(r.name))}${st && r.driver ? `<small>${esc(person(r.driver))}</small>` : ''}</span></td>${o.compact ? '' : `<td>${esc(r.last)}</td><td class="bst">${esc(r.best)}</td>`}<td class="${eq ? 'eq' : ''}">${gap}</td>` +
+    return `<tr class="${r.tag || ''} ${r.inPit ? 'inpit' : ''}"><td class="p">${esc(eq ? r.eqPos || '' : r.pos)}</td><td class="l"><b class="no">${esc(r.id)}</b><span class="nm">${esc(st ? r.name : person(r.name))}${st && r.driver ? `<small>${esc(person(r.driver))}</small>` : ''}</span></td>${o.compact ? '' : `<td>${esc(r.last)}</td><td class="bst">${esc(r.best)}</td>`}<td class="${eq ? 'eq' : ''}">${gap}</td>` +
       (st ? `<td>${r.stops == null ? '' : r.stops}${r.left != null ? `<small>/${r.stops + r.left}</small>` : ''}</td><td>${r.cat ? `<span class="q ${r.cat}">${sgn(r.eff, 2)}</span>` : ''}</td><td>${r.inPit ? `<span class="q pit">${t('end_in_pit')} ${mmss(r.pitSec)}</span>` : r.stintSec ? mmss(r.stintSec) : ''}</td>` : `<td>${esc(r.laps)}</td>`) +
       (o.edit && st ? `<td class="act"><button class="ib ${r.tag === 'mine' ? 'on mine' : ''}" data-mark="mine" data-t="${esc(r.id)}" title="${esc(t('end_mark_mine'))}">${t('end_mine_short')}</button><button class="ib ${r.tag === 'rival' ? 'on rival' : ''}" data-mark="rival" data-t="${esc(r.id)}" title="${esc(t('end_mark_rival'))}">${t('end_rival_short')}</button></td>` : '') + '</tr>';
   }).join('') + '</tbody></table>';

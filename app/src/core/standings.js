@@ -125,7 +125,7 @@ function eventLevels(sessions, keyOf) {
     for (const r of s.rows) { const key = keyOf(r[0]); if (!key) continue; m.names[key] = r[0]; obs.push({ s: sk, key, kart: r[1], pace: r[2] / 1000, k: r[3], n: r[4], wet: false }); best.push({ sk, key, t: r[5] / 1000 }); }
   });
   m.setObs(obs, best);
-  return m.eventOnlyLevels();
+  return m.eventOnlyLevels(true);
 }
 // ¿Se parece a lo que ya sabemos de esos pilotos? Un evento al revés es un error (o una broma), no una carrera
 function rankCorr(a, b) {
@@ -136,12 +136,13 @@ function rankCorr(a, b) {
 
 // ---------- 5) todo junto ----------
 // entries: [{id, e}]. opts.void: ids anulados. opts.exclude: evento que no se cuenta (el que se está corriendo).
+// opts.memo: lo ya calculado de cada evento (depende solo de sus sesiones y de quién es quién), para no rehacerlo cada vez.
 function compute(base, entries, opts) {
   opts = opts || {};
   const B = cleanBase(base || { events: {}, pilots: [] }), { D, idx } = B, bad = new Set(opts.void || []), issues = [];
   const uniq = {}; for (const x of entries || []) if (x && valid(x.e, opts.now) && idOf(x.e) === x.id) uniq[x.id] = x;
   const ses = mergeSessions(Object.values(uniq)).filter(s => !s.ids.some(i => bad.has(i)));
-  const evs = {}; for (const s of ses) { const d = new Date(s.a + 36e5).toISOString().slice(0, 10), id = 'ev_' + d + '_' + s.c; (evs[id] = evs[id] || { id, d, c: s.c, s: [] }).s.push(s); }
+  const used = new Set(), evs = {}; for (const s of ses) { const d = new Date(s.a + 36e5).toISOString().slice(0, 10), id = 'ev_' + d + '_' + s.c; (evs[id] = evs[id] || { id, d, c: s.c, s: [] }).s.push(s); }
   const list = Object.values(evs).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : a.c < b.c ? -1 : 1);
   let gen = String((base && base.generated) || ''); const R = new Ranking({ events: B.events, eventMeta: B.meta, pilots: D.pilots });
   const today = () => { const last = Object.values(B.events).sort().pop() || gen; return gen > last ? gen : last; };
@@ -164,7 +165,10 @@ function compute(base, entries, opts) {
     // hace falta al menos una carrera: unos entrenos sueltos (o los de una resistencia) no son un evento
     if (!ev.s.some(s => s.k !== 'Q')) { issues.push({ ev: ev.id, why: 'norace' }); continue; }
     if (known < O.minKnown || total < O.minEvent) { issues.push({ ev: ev.id, why: 'few', known, total }); continue; }
-    const lv = eventLevels(ev.s, n => map[norm(n)]).filter(r => r.n >= 1 && isFinite(r.pct));
+    const mk = opts.memo && hash(JSON.stringify([ev.s.map(s => s.ids), Object.entries(map)]));
+    let raw = mk && opts.memo[mk]; if (!Array.isArray(raw)) { raw = eventLevels(ev.s, n => map[norm(n)]).map(r => [r.key, r.pct, r.n]); if (mk) opts.memo[mk] = raw; }
+    used.add(mk);
+    const lv = raw.map(r => ({ key: r[0], pct: r[1], n: r[2] })).filter(r => r.n >= 1 && isFinite(r.pct));
     const anc = lv.filter(r => D.byKey[r.key] && D.byKey[r.key].lvl != null && D.byKey[r.key].carreras > 0);
     if (anc.length >= 6 && rankCorr(anc.map(r => D.byKey[r.key].lvl), anc.map(r => r.pct)) < (anc.length >= 10 ? 0.1 : -0.2)) { issues.push({ ev: ev.id, why: 'odd' }); continue; }
     const real = {}; for (const [key, name] of fresh) { if (AWAY.has(ev.c)) continue; const p = newPerson(D, idx, name); if (p) real[key] = p.key; else issues.push({ ev: ev.id, name, why: 'ambiguous' }); }
@@ -172,6 +176,7 @@ function compute(base, entries, opts) {
     for (const r of lv) { const p = D.byKey[real[r.key] || r.key]; if (!p) continue; p[ev.id] = +r.pct.toFixed(3); p['n_' + ev.id] = r.n; }
     B.events[ev.id] = ev.d; B.meta[ev.id] = meta; R.data.pilots = D.pilots; R._index(); R.recompute(today());
   }
+  if (opts.memo && !opts.exclude) for (const k of Object.keys(opts.memo)) if (!used.has(k)) delete opts.memo[k];
   return Object.assign(R.toJSON(), { generated: today(), base: gen, issues, nEntries: Object.keys(uniq).length });
 }
 
