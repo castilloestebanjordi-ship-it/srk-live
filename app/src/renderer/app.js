@@ -773,7 +773,7 @@ const MODALS = {
         if (ctl && ctl.model) for (const ss of Object.values(ctl.model.sessions)) if (ss && ss.cls) ss.label = sessionLabel(ss.cls);
         dirty = true; closeModal(); MODALS.settings();
       };
-      b.querySelector('#sLook').onclick = e => { const x = e.target.closest('[data-th]'); if (!x) return; cfg.look = x.dataset.th; applyLook(); saveCfg(); $('#sLook').innerHTML = TH.swatches(cfg.look, esc); };
+      b.querySelector('#sLook').onclick = e => { const x = e.target.closest('[data-th]'); if (!x) return; cfg.look = x.dataset.th; applyLook(); saveCfg(); b.querySelector('#sLook').innerHTML = TH.swatches(cfg.look, esc); };
       b.querySelector('#sCvd').onchange = e => { cfg.cvd = e.target.checked; applyLook(); saveCfg(); };
       b.querySelector('#sShare').onchange = e => { cfg.share = cloud.o.share = e.target.checked; saveCfg(); if (cfg.share) cloud.sync(); };
       b.querySelector('#sAuto').onchange = e => { cfg.autoConnect = e.target.checked; saveCfg(); };
