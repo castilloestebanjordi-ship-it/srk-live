@@ -4343,11 +4343,14 @@ function counts(S) {
   return `<div class="cnts">${bar(S.onTrack, t('end_on_track'))}${bar(S.inBox, t('end_in_box'))}</div>`;
 }
 // Últimas entradas a box: aquí se apunta de qué columna sale cada uno
-function stopLog(S, edit, n) {
+// n: cuántas se enseñan. ring: cuántas caben sin mover la lista; esas son las que tienen casilla fija, para que la
+// última siempre se vea. Las más viejas van debajo.
+function stopLog(S, edit, n, ring) {
   // Cada parada tiene su casilla y no se mueve de ella: la nueva ocupa la de la más vieja. Así, al ir a tocar una
   // columna, la fila no se escapa del dedo porque entre otro equipo.
-  const need = S.assign === 'draw' && S.cols > 1, N = n || 8, L = []; S.log.slice(0, N).forEach(l => { L[l.n % N] = l; });
-  const newest = S.log[0]; for (let i = 0; i < Math.min(N, S.log.length); i++) if (!L[i]) L[i] = null;
+  const need = S.assign === 'draw' && S.cols > 1, N = n || 8, R = Math.max(1, Math.min(N, ring || N)), L = []; S.log.slice(0, R).forEach(l => { L[l.n % R] = l; });
+  const newest = S.log[0]; for (let i = 0; i < Math.min(R, S.log.length); i++) if (!L[i]) L[i] = null;
+  L.push(...S.log.slice(R, N));
   if (!S.log.length) return `<div class="empty small">${t('end_log_none')}</div>`;
   return `<div class="log">` + L.map((l, i) => {
     if (!l) return `<div class="lg void"></div>`;
@@ -4471,7 +4474,15 @@ function same(a, b) {
   kids(a, b);
 }
 
-module.exports = { snapshot, hero, boxGrid, counts, stopLog, forecast, rejoin, rivals, standings, drivers, practice, score, raceClock, alertText, verdict, why, patch, esc, mmss, hmm, sgn, n1, colName, letter, person, clock };
+// Cuántas filas de paradas caben desde donde empieza la lista hasta el borde de abajo. Se mide una vez por tamaño de
+// ventana (key): si cambiara a cada momento, las casillas también.
+function ringSize(mem, key, el, bottom) {
+  if (mem.key === key && mem.n) return mem.n;
+  const row = el.querySelector('.lg:not(.void)'); if (!row) return mem.n || 6;
+  const h = row.getBoundingClientRect().height, top = el.getBoundingClientRect().top; if (!h || !(bottom > 0)) return mem.n || 6;
+  mem.key = key; mem.n = Math.max(3, Math.min(10, Math.floor((bottom - top) / h))); return mem.n;
+}
+module.exports = { ringSize, snapshot, hero, boxGrid, counts, stopLog, forecast, rejoin, rivals, standings, drivers, practice, score, raceClock, alertText, verdict, why, patch, esc, mmss, hmm, sgn, n1, colName, letter, person, clock };
 
 };
 mods["endForm"] = function (module, exports, require) {

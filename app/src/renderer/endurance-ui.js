@@ -3,6 +3,7 @@
 const { t } = require('../core/i18n');
 const V = require('../core/endView');
 
+const ringMem = {};
 function renderEndurance(S, h) {
   const { $, end } = h, P = V.patch, slow = h.slow !== false;
   const need = !end.nKarts;
@@ -15,7 +16,7 @@ function renderEndurance(S, h) {
   if (slow) P($('#endBox'), S.started ? V.boxGrid(S) : `<div class="empty">${t('end_waiting')}</div>`);
   if (slow) P($('#endCounts'), V.counts(S));
   $('#endLogTitle').textContent = t('end_log_title'); $('#endLogSub').textContent = S.assign === 'draw' && S.cols > 1 ? t('end_log_sub') : '';
-  P($('#endLog'), S.started ? V.stopLog(S, true, 14) : '');
+  P($('#endLog'), S.started ? V.stopLog(S, true, 14, V.ringSize(ringMem, innerWidth + 'x' + innerHeight + S.cols + S.box.length + (S.box[0] || []).length, $('#endLog'), ($('#endLog').closest('.scroll') || document.body).getBoundingClientRect().bottom)) : '');
   // previsión y rivales
   const ids = S.mine.map(m => m.id), cur = ids.includes(end.fcTeam) ? end.fcTeam : ids[0], m = S.mine.find(x => x.id === cur);
   $('#endFcTitle').textContent = t('end_fc_title'); $('#endFcSub').textContent = m && m.pts ? t('end_fc_sub') : '';

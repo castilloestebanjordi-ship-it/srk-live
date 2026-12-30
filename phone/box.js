@@ -87,6 +87,7 @@
   }
 
   // ---------- pintar ----------
+  const ring = {};
   function mini() {       // en la pestaña del box, el titular de cada equipo tuyo en una línea
     return S.mine.map(m => { const v = V.verdict(m); return `<div class="mini1 tone-${v.tone}" data-key="m${V.esc(m.id)}"><b>${V.esc(m.id)}</b><strong>${V.esc(v.txt)}</strong><span>${m.inPit ? '' : V.mmss(m.stintSec)}</span></div>`; }).join('');
   }
@@ -99,7 +100,7 @@
     if (LOCAL || (ws && ws.readyState === 1)) net(S.stale > 25 ? t('end_stale', { t: V.mmss(S.stale) }) : '', S.stale > 25);
     $('#sLog').textContent = !edit ? t('bx_view') : S.assign === 'draw' && S.cols > 1 ? t('end_log_sub') : '';
     $('#bWet').textContent = t('wet_' + (S.wetMode || 'auto')); $('#bWet').disabled = !edit; $('#bWet').className = 'ib' + (S.wetMode === 'wet' ? ' on wet' : '');
-    V.patch($('#xMine'), mini()); V.patch($('#xLog'), S.started ? V.stopLog(S, edit, 10) : `<div class="empty small">${t('bx_wait')}</div>`);
+    V.patch($('#xMine'), mini()); V.patch($('#xLog'), S.started ? V.stopLog(S, edit, 10, V.ringSize(ring, innerWidth + 'x' + innerHeight + S.mine.length, $('#xLog'), scrollY > 4 ? 0 : innerHeight - 76)) : `<div class="empty small">${t('bx_wait')}</div>`);
     V.patch($('#xBox'), V.boxGrid(S)); V.patch($('#xCnt'), V.counts(S));
     V.patch($('#xHero'), V.hero(S)); const m = S.mine[0]; V.patch($('#xFc'), V.forecast(m, S)); V.patch($('#xRj'), V.rejoin(m));
     V.patch($('#xRv'), V.rivals(S)); V.patch($('#xTb'), V.standings(S, { compact: true })); V.patch($('#xDr'), V.drivers(S));

@@ -102,3 +102,5 @@
 
 /* huecos reservados: lo que aún no tiene datos ocupa lo mismo, y la barra de desplazamiento no empuja nada */
 .scroll { scrollbar-gutter: stable; } #endFc { min-height: 9.8rem; } #endRj { min-height: 4.7rem; } #endRv { min-height: 9rem; }
+/* el titular ocupa siempre dos líneas de explicación, haya una o dos */
+.h-what { min-height: 7.45rem; } .heroes.n2 .h-what, .heroes.n3 .h-what { min-height: 6.6rem; } .lg-t b { min-width: 1.35rem; }
