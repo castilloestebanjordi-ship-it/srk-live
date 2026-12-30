@@ -1,7 +1,7 @@
 /* generado por tools/build-phone.mjs: no se edita a mano */
 /* Colores y medidas de SRK Live: los usan el ordenador, el box en el móvil y el iPhone.
    Fondo neutro y color solo donde dice algo: verde = rápido, rojo = lento, ámbar = cuidado, rojo SRK = tú. */
-:root, [data-theme="dark"] {
+:root, [data-theme] {
   color-scheme: dark;
   --bg: #0b0d10; --s1: #13161b; --s2: #1a1e25; --s3: #232831; --line: rgba(255,255,255,.065); --line2: rgba(255,255,255,.13);
   --txt: #eef1f4; --mut: #a7afba; --dim: #7d8692;
@@ -49,6 +49,10 @@
 .cvd.light { --fast: #0b5cc0; --fast-soft: rgba(11,92,192,.12); --slow: #a84a00; --slow-soft: rgba(200,95,0,.15); --info: #6a3fb8; --info-soft: rgba(106,63,184,.11); }
 /* Pantalla quieta: nada se desliza ni parpadea. Lo que cambia, cambia en su sitio. */
 *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+/* elegir tema */
+.ths { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; align-items: start; } .ths button { border: 0; background: none; padding: .2rem 0; font-size: .78rem; line-height: 1.25; color: var(--mut); cursor: pointer; }
+.ths u { display: grid; align-content: center; gap: .28rem; height: 3.4rem; padding: 0 .7rem; margin-bottom: .35rem; border-radius: var(--r2); background: var(--s1); box-shadow: inset 0 0 0 .3rem var(--bg), inset 0 0 0 calc(.3rem + 1px) var(--line2); text-decoration: none; } .ths u i { display: block; height: .32rem; width: 45%; border-radius: 1rem; background: var(--barn); } .ths u .f { width: 100%; background: var(--fast); } .ths u .s { width: 70%; background: var(--slow); }
+.ths button.on { color: var(--txt); font-weight: 700; } .ths button.on u { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* Piezas del modo resistencia (endView.js). En rem: el ordenador y el móvil las escalan a su manera. */
 .avion { --q: var(--fast); --qs: var(--fast-soft); } .pote { --q: var(--slow); --qs: var(--slow-soft); } .neutro { --q: var(--mut); --qs: var(--s3); }

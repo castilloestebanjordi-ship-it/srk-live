@@ -685,7 +685,7 @@ const S = {
   cl_auto: ['No tienes que hacer nada: cada sesión entra sola en la clasificación común al terminar. Si varias personas graban la misma carrera, cuenta una vez.', 'No has de fer res: cada sessió entra sola a la classificació comuna quan acaba. Si diverses persones graven la mateixa cursa, compta un cop.', 'Nothing to do: each session joins the shared ranking on its own when it ends. If several people record the same race, it counts once.'],
   cl_set: ['Clasificación común', 'Classificació comuna', 'Shared ranking'],
   cl_share: ['Enviar las carreras que siga esta copia', 'Envia les curses que segueixi aquesta còpia', 'Send the races this copy follows'],
-  cl_share_help: ['Se envían el circuito, la sesión y, de cada piloto, su nombre, su kart y su ritmo, tal como salen en el live timing. Lo ve cualquiera que tenga la app. Nada tuyo ni de tu ordenador.', 'S\'envien el circuit, la sessió i, de cada pilot, el nom, el kart i el ritme, tal com surten al live timing. Ho veu qualsevol que tingui l\'app. Res teu ni del teu ordinador.', 'It sends the circuit, the session and each driver\'s name, kart and pace, as shown in the live timing. Anyone with the app can see it. Nothing about you or your computer.'],
+  cl_share_help: ['Se envían el circuito, la sesión y, de cada piloto, su nombre, su kart y su ritmo, tal como salen en el live timing. Lo ve cualquiera que tenga la app. No se envía nada más.', 'S\'envien el circuit, la sessió i, de cada pilot, el nom, el kart i el ritme, tal com surten al live timing. Ho veu qualsevol que tingui l\'app. No s\'envia res més.', 'It sends the circuit, the session and each driver\'s name, kart and pace, as shown in the live timing. Anyone with the app can see it. Nothing else is sent.'],
   ranking_help2: ['{n} pilotos, {e} eventos. Ritmo sin contar el kart ni la pista, en % de vuelta respecto al más rápido. Lo reciente pesa más.', '{n} pilots, {e} esdeveniments. Ritme sense comptar el kart ni la pista, en % de volta respecte al més ràpid. El més recent pesa més.', '{n} drivers, {e} events. Pace with kart and track removed, as % of a lap from the fastest. Recent races count more.'],
   ks_num: ['Por número', 'Per número', 'By number'],
   ks_pace: ['Por ritmo', 'Per ritme', 'By pace'],
@@ -700,7 +700,7 @@ const S = {
   th_night: ['Azul noche', 'Blau nit', 'Midnight blue'],
   th_light: ['Claro', 'Clar', 'Light'],
   th_paper: ['Papel', 'Paper', 'Paper'],
-  th_sun: ['Sol (máximo contraste)', 'Sol (màxim contrast)', 'Sun (highest contrast)'],
+  th_sun: ['Sol', 'Sol', 'Sun'],
   th_cvd: ['Azul y naranja en vez de verde y rojo (daltonismo)', 'Blau i taronja en lloc de verd i vermell (daltonisme)', 'Blue and orange instead of green and red (colour blindness)'],
   // toasts
   recovered: ['Recuperadas {n} actualizaciones de hoy', 'Recuperades {n} actualitzacions d\'avui', 'Recovered {n} updates from today'],
@@ -1000,14 +1000,15 @@ const { t } = require('./i18n');
 const THEMES = ['dark', 'night', 'light', 'paper', 'sun'];
 const isLight = id => id === 'light' || id === 'paper';
 const themeOf = id => THEMES.includes(id) ? id : 'dark';
-const options = (cur, esc) => THEMES.map(k => `<option value="${k}" ${themeOf(cur) === k ? 'selected' : ''}>${esc(t('th_' + k))}</option>`).join('');
+// muestras para elegir: cada una se pinta con sus propios colores
+const swatches = (cur, esc) => THEMES.map(k => `<button type="button" data-th="${k}" class="${themeOf(cur) === k ? 'on' : ''}" aria-pressed="${themeOf(cur) === k}"><u data-theme="${k}"><i class="f"></i><i></i><i class="s"></i></u><span>${esc(t('th_' + k))}</span></button>`).join('');
 function applyTheme(body, id, cvd) {
   id = themeOf(id); body.dataset.theme = id; body.classList.toggle('light', isLight(id)); body.classList.toggle('cvd', !!cvd);
   const m = body.ownerDocument && body.ownerDocument.querySelector('meta[name=theme-color]'); if (m) m.content = BG[id];
   return id;
 }
 const BG = { dark: '#0b0d10', night: '#0a1020', light: '#eef0f3', paper: '#f1ece2', sun: '#000000' };
-module.exports = { THEMES, themeOf, isLight, options, applyTheme, BG };
+module.exports = { THEMES, themeOf, isLight, swatches, applyTheme, BG };
 
 };
 mods["steady"] = function (module, exports, require) {

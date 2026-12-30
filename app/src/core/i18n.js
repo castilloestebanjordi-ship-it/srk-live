@@ -303,7 +303,7 @@ const S = {
   cl_auto: ['No tienes que hacer nada: cada sesión entra sola en la clasificación común al terminar. Si varias personas graban la misma carrera, cuenta una vez.', 'No has de fer res: cada sessió entra sola a la classificació comuna quan acaba. Si diverses persones graven la mateixa cursa, compta un cop.', 'Nothing to do: each session joins the shared ranking on its own when it ends. If several people record the same race, it counts once.'],
   cl_set: ['Clasificación común', 'Classificació comuna', 'Shared ranking'],
   cl_share: ['Enviar las carreras que siga esta copia', 'Envia les curses que segueixi aquesta còpia', 'Send the races this copy follows'],
-  cl_share_help: ['Se envían el circuito, la sesión y, de cada piloto, su nombre, su kart y su ritmo, tal como salen en el live timing. Lo ve cualquiera que tenga la app. Nada tuyo ni de tu ordenador.', 'S\'envien el circuit, la sessió i, de cada pilot, el nom, el kart i el ritme, tal com surten al live timing. Ho veu qualsevol que tingui l\'app. Res teu ni del teu ordinador.', 'It sends the circuit, the session and each driver\'s name, kart and pace, as shown in the live timing. Anyone with the app can see it. Nothing about you or your computer.'],
+  cl_share_help: ['Se envían el circuito, la sesión y, de cada piloto, su nombre, su kart y su ritmo, tal como salen en el live timing. Lo ve cualquiera que tenga la app. No se envía nada más.', 'S\'envien el circuit, la sessió i, de cada pilot, el nom, el kart i el ritme, tal com surten al live timing. Ho veu qualsevol que tingui l\'app. No s\'envia res més.', 'It sends the circuit, the session and each driver\'s name, kart and pace, as shown in the live timing. Anyone with the app can see it. Nothing else is sent.'],
   ranking_help2: ['{n} pilotos, {e} eventos. Ritmo sin contar el kart ni la pista, en % de vuelta respecto al más rápido. Lo reciente pesa más.', '{n} pilots, {e} esdeveniments. Ritme sense comptar el kart ni la pista, en % de volta respecte al més ràpid. El més recent pesa més.', '{n} drivers, {e} events. Pace with kart and track removed, as % of a lap from the fastest. Recent races count more.'],
   ks_num: ['Por número', 'Per número', 'By number'],
   ks_pace: ['Por ritmo', 'Per ritme', 'By pace'],
@@ -318,7 +318,7 @@ const S = {
   th_night: ['Azul noche', 'Blau nit', 'Midnight blue'],
   th_light: ['Claro', 'Clar', 'Light'],
   th_paper: ['Papel', 'Paper', 'Paper'],
-  th_sun: ['Sol (máximo contraste)', 'Sol (màxim contrast)', 'Sun (highest contrast)'],
+  th_sun: ['Sol', 'Sol', 'Sun'],
   th_cvd: ['Azul y naranja en vez de verde y rojo (daltonismo)', 'Blau i taronja en lloc de verd i vermell (daltonisme)', 'Blue and orange instead of green and red (colour blindness)'],
   // toasts
   recovered: ['Recuperadas {n} actualizaciones de hoy', 'Recuperades {n} actualitzacions d\'avui', 'Recovered {n} updates from today'],

@@ -748,7 +748,7 @@ const MODALS = {
     openModal(`<h3>${t('settings')}</h3>
       <div class="setrow">
         <label>${t('language')}</label><select id="sLang">${langOpts}</select>
-        <label>${t('look')}</label><select id="sLook">${TH.options(cfg.look, esc)}</select>
+        <label>${t('look')}</label><div class="ths" id="sLook">${TH.swatches(cfg.look, esc)}</div>
         <label></label><label class="switch"><input type="checkbox" id="sCvd" ${cfg.cvd ? 'checked' : ''}> ${t('th_cvd')}</label>
         <label>${t('autoconnect')}</label><span class="switch"><input type="checkbox" id="sAuto" ${cfg.autoConnect ? 'checked' : ''}></span>
         <label>${t('notifications')}</label><span class="switch"><input type="checkbox" id="sNotify" ${cfg.notify ? 'checked' : ''}></span>
@@ -773,7 +773,7 @@ const MODALS = {
         if (ctl && ctl.model) for (const ss of Object.values(ctl.model.sessions)) if (ss && ss.cls) ss.label = sessionLabel(ss.cls);
         dirty = true; closeModal(); MODALS.settings();
       };
-      b.querySelector('#sLook').onchange = e => { cfg.look = e.target.value; applyLook(); saveCfg(); };
+      b.querySelector('#sLook').onclick = e => { const x = e.target.closest('[data-th]'); if (!x) return; cfg.look = x.dataset.th; applyLook(); saveCfg(); $('#sLook').innerHTML = TH.swatches(cfg.look, esc); };
       b.querySelector('#sCvd').onchange = e => { cfg.cvd = e.target.checked; applyLook(); saveCfg(); };
       b.querySelector('#sShare').onchange = e => { cfg.share = cloud.o.share = e.target.checked; saveCfg(); if (cfg.share) cloud.sync(); };
       b.querySelector('#sAuto').onchange = e => { cfg.autoConnect = e.target.checked; saveCfg(); };

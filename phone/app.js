@@ -493,7 +493,7 @@ function applyStatic() {
   set('#lblAddCircuit', 'ph_add_circuit'); set('#lblEndCfg', 'ph_end_cfg'); set('#lblEvent', 'nav_event'); set('#mSprint', 'mode_sprint'); set('#mEnd', 'mode_end'); $('#myFormat').textContent = fmtName(isEnd() ? endFormat(cfgEnd()) : cfg.format);
   set('#lblLook', 'look'); set('#lblCvd', 'th_cvd'); set('#lblRank', 'cl_set'); set('#lblShare', 'cl_share'); set('#shareHelp', 'cl_share_help'); set('#btnRank', 'rk_see'); set('#btnCloud', 'cl_go');
   const kb = document.querySelectorAll('#kartSort button'); kb[0].textContent = t('ks_num'); kb[1].textContent = t('ks_pace');
-  $('#themeSegs').innerHTML = TH.THEMES.map(k => `<button data-th="${k}"><u data-theme="${k}"><i></i></u><span>${esc(t('th_' + k).replace(/ \(.*/, ''))}</span></button>`).join(''); applyLook(); paintRank();
+  $('#themeSegs').innerHTML = TH.swatches(cfg.look, esc); applyLook(); paintRank();
   set('#btnNewEvent', 'ph_new_event');
   set('#setWho', 'ph_driver'); set('#lblAwake', 'ph_awake'); set('#lblNotify', 'ph_notify'); set('#lblHaptic', 'ph_haptic');
   set('#lblLang', 'language'); set('#lblConn', 'ph_connection'); set('#btnReconnect', 'ph_reconnect'); set('#btnDemo', 'nav_demo');
