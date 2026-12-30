@@ -196,7 +196,7 @@ async function shareRecordings() {
 function cloudText() {
   const s = cloud.status(), ago = s.last ? Math.round((Date.now() - s.last) / 60000) : null;
   if (!s.on) return s.pending ? t('cl_off_n', { n: s.pending }) : t('cl_off');
-  if (s.error) return t('cl_err', { t: s.last ? new Date(s.last).toLocaleString(lang(), { dateStyle: 'short', timeStyle: 'short' }) : '—' }) + (s.pending ? ' ' + t('cl_pending', { n: s.pending }) : '');
+  if (s.error) return (s.last ? t('cl_err', { t: new Date(s.last).toLocaleString(lang(), { dateStyle: 'short', timeStyle: 'short' }) }) : t('cl_err0')) + (s.pending ? ' ' + t('cl_pending', { n: s.pending }) : '');
   if (ago == null) return t('cl_wait');
   return (ago < 1 ? t('cl_now') : t('cl_ago', { n: ago })) + (s.pending ? ' ' + t('cl_pending', { n: s.pending }) : '');
 }

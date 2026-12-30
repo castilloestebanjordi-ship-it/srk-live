@@ -296,6 +296,7 @@ const S = {
   cl_ago: ['Al día hace {n} min.', 'Al dia fa {n} min.', 'Up to date {n} min ago.'],
   cl_wait: ['Buscando carreras nuevas…', 'Buscant curses noves…', 'Looking for new races…'],
   cl_err: ['Sin conexión. Última actualización: {t}.', 'Sense connexió. Última actualització: {t}.', 'Offline. Last update: {t}.'],
+  cl_err0: ['Sin conexión. Se actualizará en cuanto haya red.', 'Sense connexió. S\'actualitzarà quan hi hagi xarxa.', 'Offline. It will update as soon as there is a connection.'],
   cl_pending: ['Sesiones por enviar: {n}.', 'Sessions per enviar: {n}.', 'Sessions waiting to be sent: {n}.'],
   cl_off: ['La clasificación en la nube aún no está activada en esta versión.', 'La classificació al núvol encara no està activada en aquesta versió.', 'The cloud ranking is not switched on in this version yet.'],
   cl_off_n: ['La nube aún no está activada. Sesiones guardadas para enviar: {n}.', 'El núvol encara no està activat. Sessions desades per enviar: {n}.', 'The cloud is not switched on yet. Sessions saved to send: {n}.'],
