@@ -82,7 +82,7 @@
   function alerts() {
     const L = S.alerts || []; if (!seen) { seen = new Set(L.map(a => a.id)); return; }
     const nw = L.filter(a => !seen.has(a.id)); nw.forEach(a => seen.add(a.id)); if (!nw.length) return;
-    const a = nw[0], el = $('#bAlert'); el.textContent = a.text; el.className = 'balert k-' + a.kind; clearTimeout(alerts.h); alerts.h = setTimeout(() => el.classList.add('hidden'), 12000);
+    const a = nw[0], el = $('#bAlert'); el.innerHTML = `<span>${V.esc(a.text)}</span>`; el.className = 'balert k-' + a.kind; el.onclick = () => el.classList.add('hidden'); clearTimeout(alerts.h); alerts.h = setTimeout(() => el.classList.add('hidden'), 12000);
     beep(a.kind); if (!LOCAL && navigator.vibrate) navigator.vibrate(a.kind === 'info' ? 40 : [90, 60, 90]);
   }
 
