@@ -167,6 +167,8 @@ const eventId = (d, c) => 'ev_' + d + '_' + slugOf(c);
 // Al acabar cada sesión se apunta y se manda sola. La que aún corre se salta; con la bandera a cuadros y un minuto
 // sin vueltas ya está cerrada.
 function shareNow() {
+  // lo grabado en modo resistencia no es para esta clasificación: se apunta para no repasarlo luego
+  if (mode === 'live' && ctl && ctl.endurance && recFile) { const f = path.basename(recFile); if (cloud.st.done[f] !== -1) { cloud.st.done[f] = -1; cloud._save(); } return; }
   if (mode !== 'live' || !ctl || ctl.endurance) return;
   const cur = ctl.model.sessions[ctl.current], over = cur && cur.finished && Date.now() - lastMsgAt > 0 && Date.now() - Math.max(0, ...cur.laps.slice(-5).map(l => l.ts || 0)) > 60e3;
   if (cloud.addEvent(ctl.model, slugOf(circuit()), over ? null : ctl.current)) cloud.sync();
@@ -178,7 +180,7 @@ async function shareRecordings() {
   for (const f of fsn) {
     if (f.slice(0, 10) < from || (recFile && path.basename(recFile) === f)) continue;
     const p = path.join(dirs.rec, f), c = cfg.circuits.find(x => x.id === f.slice(11, -6)); let size = 0; try { size = fs.statSync(p).size; } catch (e) {}
-    if (!c || !size || cloud.st.done[f] === size) continue;
+    if (!c || !size || cloud.st.done[f] === size || cloud.st.done[f] === -1) continue;
     await new Promise(r => setTimeout(r, 400));
     try {
       const x = new EventController(cloud.ranking(eventId(f.slice(0, 10), c)), { myName: cfg.myName, format: 'osona_sprint' });
@@ -620,7 +622,7 @@ function renderSessions(v) {
 }
 
 // ---------- ventanas de ajustes ----------
-function openModal(html, onMount) { $('#modalBody').innerHTML = html; $('#modal').classList.remove('hidden'); if (onMount) onMount($('#modalBody')); }
+function openModal(html, onMount) { $('#modalBody').innerHTML = html; $('#modal').classList.remove('hidden'); $('.modal-box').scrollTop = 0; if (onMount) onMount($('#modalBody')); }
 function closeModal() { $('#modal').classList.add('hidden'); }
 $('#modalClose').onclick = closeModal;
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });

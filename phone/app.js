@@ -176,6 +176,7 @@ let lastMsgAt = 0;
 const slugOf = c => { const p = S.apexurl.parseLiveUrl(c.url); return p ? p.slug : ''; };
 const eventId = (d, c) => 'ev_' + d + '_' + slugOf(c);
 function shareNow() {
+  if (mode === 'live' && ctl && ctl.endurance && evlog.key && cloud.st.done[evlog.key] !== -1) { cloud.st.done[evlog.key] = -1; cloud._save(); }   // una resistencia no es para esta clasificación
   if (mode !== 'live' || !ctl || ctl.endurance) return;
   const cur = ctl.model.sessions[ctl.current], last = cur ? Math.max(0, ...cur.laps.slice(-5).map(l => (l.ts || 0) * 1000)) : 0, over = cur && cur.finished && Date.now() - last > 60e3;
   if (cloud.addEvent(ctl.model, slugOf(circuit()), over ? null : ctl.current)) cloud.sync();
@@ -185,7 +186,7 @@ async function shareSaved() {
   let n = 0, seen = false;
   for (let d = 1; d <= 45; d++) for (const c of allCircuits()) {
     const day = today(new Date(Date.now() - d * 864e5)), key = day + '_' + c.id, meta = await bridge.get('events/' + key + '/meta.json');
-    if (!meta || !meta.chunks || cloud.st.done[key] === meta.chunks) continue;
+    if (!meta || !meta.chunks || cloud.st.done[key] === meta.chunks || cloud.st.done[key] === -1) continue;
     try {
       const x = new EventController(cloud.ranking(eventId(day, c)), { myName: cfg.myName, format: 'osona_sprint' });
       for (let i = 0; i < meta.chunks; i++) { const part = await bridge.get('events/' + key + '/c' + i + '.json'); if (Array.isArray(part)) for (const [ts, m] of part) { try { x.feed(m, ts); } catch (e) {} } await new Promise(z => setTimeout(z, 30)); }

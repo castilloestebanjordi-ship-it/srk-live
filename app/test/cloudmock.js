@@ -7,6 +7,7 @@ module.exports = function mock() {
     const u = new URL(q.url, 'http://x'), p = u.pathname.replace(/^\/v1\//, '').replace(/\.json$/, '').split('/');
     const send = (c, j) => { r.writeHead(c, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); r.end(JSON.stringify(j)); };
     let b = ''; q.on('data', d => b += d); q.on('end', () => {
+      if (q.method === 'OPTIONS') { r.writeHead(204, { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, PUT', 'access-control-allow-headers': '*' }); return r.end(); }
       if (st.down) return q.socket.destroy();
       if (st.fail > 0) { st.fail--; return send(503, { error: 'x' }); }
       const now = st.clock();

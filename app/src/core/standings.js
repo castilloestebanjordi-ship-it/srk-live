@@ -11,7 +11,8 @@ const O = {
   minRows: 5,        // pilotos con nombre para que una sesión sirva
   minKnown: 3,       // de ellos, cuántos tienen que estar ya en la clasificación (si no, no hay con qué compararla)
   minEvent: 8,       // pilotos distintos en el evento
-  maxMin: 60,        // una sesión sprint no dura más de una hora
+  maxMin: 45,        // una sesión sprint no dura más
+  maxLaps: 60,       // ni nadie da tantas vueltas
   maxAgeDays: 800,   // lo de hace más de dos años ya no pesa
 };
 // circuitos de fuera: lo que se corre allí cuenta para los de aquí, pero no mete a gente nueva en la lista
@@ -37,7 +38,8 @@ function contribution(model, sk, slug) {
     .map(o => [String(model.names[o.key] || o.key).trim().slice(0, 48), o.kart, Math.round(o.pace * 1000), o.k, o.n, Math.round((by[o.key + '|' + o.kart] || o.pace) * 1000)])
     .sort((a, b) => a[2] - b[2] || (a[0] < b[0] ? -1 : 1));
   const ts = s.laps.map(l => l.ts < 1e11 ? Math.round(l.ts * 1000) : l.ts).filter(Boolean); if (!ts.length || rows.length < O.minRows) return null;
-  if (Math.max(...ts) - Math.min(...ts) > O.maxMin * 6e4) return null;          // una resistencia: aquí no pinta nada
+  // una resistencia aquí no pinta nada: dura más, o el live timing pone el tiempo de cada piloto junto al nombre
+  if (Math.max(...ts) - Math.min(...ts) > O.maxMin * 6e4 || rows.some(r => r[4] > O.maxLaps || /\[\d+:\d\d\]/.test(r[0]))) return null;
   const T = s.titles || {};
   return { v: V, c: slug, t: [T.title1 || '', T.title2 || ''].map(x => String(x).slice(0, 80)), k: s.cls.type, g: s.cls.group || '', r: s.cls.tier || '', m: s.mode || '', a: Math.min(...ts), b: Math.max(...ts), w: s.wetManual != null ? (s.wetManual ? 1 : 0) : -1, rows };
 }
@@ -56,7 +58,7 @@ function valid(e, now) {
   if (!num(e.a, 1.5e12, 4e12) || !num(e.b, e.a, e.a + O.maxMin * 6e4)) return false;
   if (now && (e.a > now + DAY || e.a < now - O.maxAgeDays * DAY)) return false;
   if (e.k === 'PROMO') return false;
-  for (const r of e.rows) if (!Array.isArray(r) || r.length !== 6 || typeof r[0] !== 'string' || !person(r[0]) || !num(r[2], 15e3, 3e5) || !num(r[3], 1, 3) || !num(r[4], 1, 2000) || !num(r[5], 15e3, 3e5) || r[5] > r[2] + 1) return false;
+  for (const r of e.rows) if (!Array.isArray(r) || r.length !== 6 || typeof r[0] !== 'string' || !person(r[0]) || !num(r[2], 15e3, 3e5) || !num(r[3], 1, 3) || !num(r[4], 1, O.maxLaps) || !num(r[5], 15e3, 3e5) || r[5] > r[2] + 1) return false;
   return true;
 }
 
@@ -159,6 +161,8 @@ function compute(base, entries, opts) {
       else { const key = '+' + n; idx2.push({ key, toks: n.split(' ') }); fresh.push([key, x.name]); place(n, x, key); }
     }
     const total = new Set(Object.values(map)).size, meta = { name: titleCase(ev.s.map(s => s.t[0]).filter(Boolean)[0] || ev.c), c: ev.c, pilots: total, sessions: ev.s.length, by: Math.max(...ev.s.map(s => s.n)) };
+    // hace falta al menos una carrera: unos entrenos sueltos (o los de una resistencia) no son un evento
+    if (!ev.s.some(s => s.k !== 'Q')) { issues.push({ ev: ev.id, why: 'norace' }); continue; }
     if (known < O.minKnown || total < O.minEvent) { issues.push({ ev: ev.id, why: 'few', known, total }); continue; }
     const lv = eventLevels(ev.s, n => map[norm(n)]).filter(r => r.n >= 1 && isFinite(r.pct));
     const anc = lv.filter(r => D.byKey[r.key] && D.byKey[r.key].lvl != null && D.byKey[r.key].carreras > 0);

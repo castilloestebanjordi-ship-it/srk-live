@@ -13,7 +13,7 @@ The app is Jordi-centric: everything revolves around him. The configured name ca
 - **No list of good or bad karts from other events, under any circumstances.** (A test checks this.) Number plates are swapped between events: kart 23 may be good one day and slow the next. Every event starts all karts from 0.
 - Karts known in advance can be entered (Evento); otherwise they are taken from the live timing.
 - Formats: only "Open Sprint Osona" is implemented, from the 2026 rules (Normativa Open Karting Velocitat v1.2): 8-min timed qualifying, then Prefinal, Final 1 and Final 2. With more than 60 entries there are 2 groups, and after the Prefinal drivers are split into Gold and Silver with a new kart draw. Qualifying and Prefinal use the same kart; later sessions use the next kart in sequence. Points 40-36-33-31-30… down to 34th = 1. Ties are broken by Final 2. Other formats (SKC, conventional sprint…) appear as "(No disponible)".
-- The Catalonia pace ranking (`data/ranking_base.json`, 207 drivers) is updated at the end of each event with the data collected. The header always shows "Eres el top XX de Cataluña" and the gap to the next driver up.
+- The Catalonia pace ranking starts from `data/ranking_base.json` and every finished sprint session is added to it automatically (see "Shared ranking"). There is no manual "close event" step any more. The header always shows "Eres el top XX de Cataluña" and the gap to the next driver up.
 
 ## Design
 - Sober and professional look: neutral dark background, a single typeface (Inter), colour only where it carries information (green = fast, red = slow, red line = Jordi). Jordi has rejected flashy designs.
@@ -41,6 +41,31 @@ verified update, and `src/boot.js` is the real main process — keep that split,
 - `test/fixtures/endurance-real.json.gz` is that race without names. Any change to the engine must keep its test green:
   the simulator alone did not reveal the problem.
 - `endsim.js`/`endmsgs.js` simulate a race as events / as Apex messages (also the demo).
+
+## Version 2.4: modes, still screen, themes
+- Sprint / Endurance is switched from the header (`setMode`), never from a menu. Every format in `core/formats.js` has a
+  `mode`; each mode only lists its own formats. Endurance formats are the four ways of handing out karts; the variant
+  lives in `cfg.end.assign/cols`, and `cfg.format` stays `resistencia` for all of them.
+- **The screen must stay still.** No transitions or animations (a test checks it). New data goes into a fixed slot:
+  alerts and pit entries keep their place (`core/steady.js`), kart lists are ordered by number (by pace only re-sorts
+  between sessions), tables have fixed column widths, optional blocks keep their space when empty. Measured facts
+  repaint at once; computed panels repaint every 4 s. Labels and table order have hysteresis.
+- Themes are only colour variables in `ui/theme.css` (`core/themes.js` has the list), shared by desktop, QR page and
+  iPhone. Green = fast and red = slow in all of them; `.cvd` swaps them for blue and orange. A test checks contrast.
+
+## Shared ranking (2.4)
+- `core/standings.js` is a pure function: base + finished sessions → ranking. Same data, same result, on any device and
+  in any order. **Every device computes it**; the cloud only stores sessions. If you change the maths, everyone must
+  update, or they will see different rankings until they do.
+- `core/cloud.js` sends finished sessions and downloads other people's. Ids are a hash of the content and the database
+  only allows adding (`nube/reglas.json`), so sending twice or losing a reply does no harm. Unsent sessions are kept.
+- The database address is `data/cloud.json`. Empty = everything works, but only with what each device records.
+- The same session recorded by several people is merged, matching by time or by identical best laps. Names go through
+  `core/names.js` (surname first, typos, missing surnames). An ambiguous name is left out rather than guessed.
+- Endurance never counts. An event needs at least one race and 3 drivers already in the ranking; one whose order
+  contradicts what is known is left out. To remove a session for everyone, add its id under `/v1/x` in the database.
+- The event being raced is left out of the starting point used to read karts, so it is not counted twice.
+- `SRK_CLOUD=<url>` points the app at another database for testing; `test/cloudmock.js` imitates it.
 
 ## Two update sources (one per owner)
 The app is owned by two people, so it checks **two** GitHub update channels (`app/update_sources.json`),

@@ -38,7 +38,7 @@ Funciona en **Mac** (Intel y Apple Silicon) y en **Windows**, y se actualiza sol
 1. Abre la app: se conecta sola al circuito elegido (⚙ Circuito para cambiarlo).
 2. En ⚙ Evento pon tu nombre (o elígete de la lista) y, si los sabes, tus karts.
 3. Mira la pantalla: izquierda los karts, centro tú, derecha la pista y las sesiones.
-4. Al acabar el evento: **Evento → Cerrar evento y actualizar clasificación**.
+4. Al acabar no hay que hacer nada: cada sesión entra sola en la clasificación común (core/standings.js, core/cloud.js).
 
 ## Desarrollo
 ```bash

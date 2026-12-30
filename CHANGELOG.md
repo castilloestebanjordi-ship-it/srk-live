@@ -1,5 +1,14 @@
 # SRK Live · cambios
 
+## 2.4.0 — 30/12/2026
+- Sprint o Resistencia se elige arriba, sin entrar en menús. Cada modo solo enseña sus formatos.
+- La pantalla ya no se mueve: karts por número, avisos y paradas con sitio fijo, columnas de ancho fijo y sin
+  animaciones. Los tiempos salen al momento; los cálculos se repintan cada 4 segundos.
+- Clasificación automática: cada carrera sprint entra sola al terminar. Si varias personas graban la misma, cuenta
+  una vez. Se han juntado los pilotos que salían repetidos por una errata.
+- Temas: oscuro, azul noche, claro, papel y sol. También azul y naranja en vez de verde y rojo.
+- El iPhone tiene lo mismo, y ahora enseña tu puesto y la clasificación entera.
+
 ## 2.3.0 — 29/12/2026
 - Diseño nuevo en ordenador, iPhone y box: menos ruido, números grandes para lo que se decide en marcha.
 - Resistencia: previsión de qué kart te tocaría según cuándo pares, dónde sales a pista, y rivales con ritmo y
