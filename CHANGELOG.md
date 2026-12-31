@@ -1,6 +1,6 @@
 # SRK Live · cambios
 
-## 2.4.0 — 30/12/2026
+## 2.4.0 — 31/12/2026
 - Sprint o Resistencia se elige arriba, sin entrar en menús. Cada modo solo enseña sus formatos.
 - La pantalla ya no se mueve: karts por número, avisos y paradas con sitio fijo, columnas de ancho fijo y sin
   animaciones. Los tiempos salen al momento; los cálculos se repintan cada 4 segundos.
